@@ -42,11 +42,11 @@ def read():
 def vault(ref):
     if not ref:return ''
     if not re.fullmatch('[0-9a-f]{32}',ref):raise ValueError('Invalid credential reference')
-    import win32cred
+    import vault as win32cred
     return win32cred.CredRead(PREFIX+ref,1)['CredentialBlob'].decode('utf-16le')
 
 def store(key):
-    import win32cred
+    import vault as win32cred
     ref=secrets.token_hex(16)
     win32cred.CredWrite(dict(Type=1,TargetName=PREFIX+ref,CredentialBlob=key,Persist=2),0)
     return ref
@@ -54,7 +54,7 @@ def store(key):
 def forget(ref):
     if ref:
         if not re.fullmatch('[0-9a-f]{32}',ref):raise ValueError('Invalid credential reference')
-        import win32cred
+        import vault as win32cred
         win32cred.CredDelete(PREFIX+ref,1,0)
 
 def status():
@@ -115,6 +115,8 @@ def call(c,key,task=None):
             body=dict(model=model,messages=[dict(role='user',content=task)])
     else:raise ValueError('Unknown protocol')
     conn=(http.client.HTTPSConnection if u.scheme=='https' else http.client.HTTPConnection)(u.hostname,u.port,timeout=180 if task else 10)
+    import usage
+    data=None
     try:
         conn.request('POST' if task else 'GET',u.path.rstrip('/')+path,json.dumps(body).encode() if body else None,headers)
         r=conn.getresponse()
@@ -130,7 +132,10 @@ def call(c,key,task=None):
         raise ValueError('连接失败，请检查网络、证书和基础地址。') from None
     except (KeyError,IndexError,TypeError,AttributeError,json.JSONDecodeError,UnicodeError):
         raise ValueError('响应与所选协议不匹配，可手动输入模型 ID。') from None
-    finally:conn.close()
+    finally:
+        import sys as _sys
+        if task:usage.record('external:'+c.get('id','custom'),model,data,_sys.exc_info()[0] is None)
+        conn.close()
 
 def valid_model(s):
     return isinstance(s,str) and bool(re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9._:/@+-]{0,159}',s))

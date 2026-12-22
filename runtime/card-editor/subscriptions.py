@@ -25,8 +25,10 @@ def model_pool(variants):
 
 def agy(refresh=False):
     if cached and not refresh:return cached
-    exe=Path(os.getenv('LOCALAPPDATA') or Path.home()/'AppData/Local')/'agy/bin/agy.exe'
+    import clients
+    exe=clients.agy()
     try:
+        if not exe:raise FileNotFoundError
         result=subprocess.run([str(exe),'models'],capture_output=True,timeout=10,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0),check=True)
         groups={}
         for line in result.stdout.decode('utf8','replace').splitlines():

@@ -135,11 +135,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply('Session expired',403)
             self.server.ticket=None
             return self.reply(self.server.key)
-        if self.path not in ('/external','/scope-list','/options','/check','/models','/signin','/language') or self.headers.get('X-Session')!=self.server.key:
+        if self.path not in ('/usage','/external','/scope-list','/options','/check','/models','/signin','/language') or self.headers.get('X-Session')!=self.server.key:
             return self.reply('请重新打开桌面快捷方式',403)
         self.server.last=time.monotonic()
         try:
             import card_scope
+            if self.path=='/usage':
+                import usage, sqlite3
+                if save:return self.reply('GET only',405)
+                try:return self.reply(usage.summary())
+                except sqlite3.Error:return self.reply('Usage database unavailable',503)
             if self.path=='/external':
                 size=int(self.headers.get('Content-Length','0'))
                 if not save or not 0<size<65536:return self.reply('Invalid request',400)

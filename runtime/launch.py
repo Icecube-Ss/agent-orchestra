@@ -21,13 +21,49 @@ def start():
         child.wait()
         sys.exit("Editor startup timed out. Check your local Python installation.")
 
-if __name__ == "__main__":
-    if sys.argv[1:] not in (["settings"], ["settings", "--iab"]):
-        sys.exit("agent-orchestra settings [--iab]")
-    url = start()
-    if not url.startswith("http://127.0.0.1:"):
-        sys.exit("Editor failed to start. Check Python and installation.")
-    if "--iab" in sys.argv:
-        print(url)
+def main():
+    import argparse, json
+    sys.path.insert(0,str(ROOT/"card-editor"))
+    parser=argparse.ArgumentParser()
+    commands=parser.add_subparsers(dest="command",required=True)
+    commands.add_parser("settings").add_argument("--iab",action="store_true")
+    commands.add_parser("mcp")
+    commands.add_parser("choose")
+    commands.add_parser("usage").add_argument("--clear",action="store_true")
+    migrate=commands.add_parser("import-plan")
+    migrate.add_argument("path",type=Path)
+    migrate.add_argument("--apply",action="store_true")
+    migrate.add_argument("--bind",action="append",default=[],metavar="external:provider-1=external:target")
+    commands.add_parser("rollback").add_argument("revision")
+    args=parser.parse_args()
+    if args.command=="settings":
+        url=start()
+        if not url.startswith("http://127.0.0.1:"):
+            sys.exit("Editor failed to start. Check Python and installation.")
+        if args.iab:
+            print(url)
+        elif os.name=="nt":
+            os.startfile(url)
+        else:
+            import webbrowser
+            if not webbrowser.open(url):sys.exit("Browser unavailable. Use settings --iab in a private terminal.")
+        return
+    if args.command=="usage":
+        import usage
+        result=usage.summary(args.clear)
+    elif args.command in ("import-plan","rollback"):
+        import migration
+        if args.command=="rollback":
+            result=migration.rollback(args.revision)
+        else:
+            result=migration.import_plan(args.path,args.apply,dict(b.split("=",1) for b in args.bind))
     else:
-        os.startfile(url)
+        import bridge
+        if args.command=="mcp":return bridge.mcp()
+        result=bridge.terminal()
+    print(json.dumps(result,ensure_ascii=False))
+
+if __name__=="__main__":
+    try:main()
+    except (ValueError,KeyError,OSError,IndexError) as exc:
+        sys.exit(f"Operation stopped ({type(exc).__name__}). Check settings, bindings and input.")

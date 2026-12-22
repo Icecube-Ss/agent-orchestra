@@ -6,3 +6,7 @@ runtime/card-editor/*.json
 !runtime/card-editor/en.json
 runtime/card-editor/accounts/
 runtime/card-editor/language.txt
+
+runtime/card-editor/*.sqlite3*
+runtime/card-editor/*.lock
+runtime/card-editor/*.bak

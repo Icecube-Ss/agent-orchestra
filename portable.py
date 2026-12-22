@@ -9,7 +9,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 PAGE = "OrchestraLab-20261222-Codex-V0.4.html"
-if not hasattr(__loader__, "archive"):
+if not hasattr(__loader__, "archive") and (ROOT/"runtime/card-editor").is_dir():
     sys.path.insert(0, str(ROOT / "runtime/card-editor"))
 
 from orchestra_core import (HOST, CHANNELS, SERVICES, FIXED, SMART, TRIGGERS, Surface,

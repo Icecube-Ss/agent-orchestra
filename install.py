@@ -1,8 +1,9 @@
-"""Per-user Windows setup. Preserve previous preferences and unrelated instructions."""
+"""Per-user setup. Preserve previous preferences and unrelated instructions."""
 import argparse
 import os
 from pathlib import Path
 import subprocess
+import shlex
 import sys
 import tempfile
 
@@ -16,10 +17,10 @@ def replace(path, data):
         f.write(data)
     os.replace(f.name, path)
 
-def install(home):
+def install(home, standalone=False):
     target = home/"agent-orchestra"
     instructions = home/"AGENTS.md"
-    previous = instructions.read_bytes() if instructions.exists() else b""
+    previous = instructions.read_bytes() if not standalone and instructions.exists() else b""
     try:
         text = previous.decode("utf-8")
     except UnicodeDecodeError:
@@ -41,37 +42,48 @@ def install(home):
         raise SystemExit("Directory already in use. No changes made.")
     block = (SOURCE/"instructions.md").read_text(encoding="utf8").strip()
     python = "& '" + sys.executable.replace("'", "''") + "' -X utf8"
+    if os.name != "nt":
+        python = shlex.quote(sys.executable) + " -X utf8"
     block = block.replace("python -X utf8",python)
     new = (before+BEGIN+"\n"+block+"\n"+END+after).encode()
     if len(new)>32768:
         raise SystemExit("AGENTS.md would exceed 32 KiB. Shorten it before installing.")
     names = ["launch.py", "settings.ico", "scripts/collaboration_card_gate.py"]
     names.extend("card-editor/"+n for n in (
-        "orchestra_core.py","external.py","task_input.py","index.html","en.json","editor.py","card_scope.py","model_settings.py",
+        "migration.py","bridge.py","usage.py","vault.py","clients.py","orchestra_core.py","external.py","task_input.py","index.html","en.json","editor.py","card_scope.py","model_settings.py",
         "providers.py","direct.py","subscriptions.py","signin.py","zchannels.py"))
     names.extend(f"adapters/{name}/scripts/invoke.py" for name in ("google-ai","ark-deepseek","zcode-ai"))
     files={Path(n):(SOURCE/n).read_bytes() for n in names}
+    files[Path("card-editor/portable.py")]=(SOURCE.parent/"portable.py").read_bytes()
     for name, data in files.items():
         if name.suffix==".py":
             compile(data,str(name),"exec")
-    replace(target/".managed",b"0.3\n")
+    target.mkdir(mode=0o700,parents=True,exist_ok=True)
+    replace(target/".managed",b"0.4\n")
     for name, data in files.items():
         replace(target/name,data)
     launch = target/"launch.py"
     replace(target/"python.txt",sys.executable.encode())
     command = r"""@echo off
 setlocal
-if /I not "%~1"=="settings" exit /b 2
+set "AO_ACTION="
+for %%a in (settings choose mcp usage) do if /I "%~1"=="%%a" set "AO_ACTION=%%a"
+if not defined AO_ACTION exit /b 2
 set "AO_ROOT=%~dp0.."
-powershell.exe -NoProfile -NonInteractive -Command "& (Get-Content -LiteralPath (Join-Path $env:AO_ROOT python.txt) -Raw -Encoding UTF8) -X utf8 (Join-Path $env:AO_ROOT launch.py) settings; exit $LASTEXITCODE"
+powershell.exe -NoProfile -NonInteractive -Command "& (Get-Content -LiteralPath (Join-Path $env:AO_ROOT python.txt) -Raw -Encoding UTF8) -X utf8 (Join-Path $env:AO_ROOT launch.py) $env:AO_ACTION; exit $LASTEXITCODE"
 """
-    replace(target/"bin/agent-orchestra.cmd", command.replace("\n","\r\n").encode())
+    if os.name=="nt":
+        replace(target/"bin/agent-orchestra.cmd", command.replace("\n","\r\n").encode())
+    else:
+        script = target/"bin/agent-orchestra"
+        replace(script, ('#!/bin/sh\nexec '+shlex.join([sys.executable, "-X","utf8",str(launch)])+' "$@"\n').encode())
+        script.chmod(0o700)
     options = target/"card-editor/options.json"
     if not options.exists():
         replace(options, b'{"enabled":[],"rows":' + subprocess.check_output(
             [sys.executable,"-X","utf8","-c","import json,editor;print(json.dumps(editor.defaults()))"],
             cwd=options.parent).strip()+b'}')
-    if previous != new:
+    if not standalone and previous != new:
         if previous:
             with tempfile.NamedTemporaryFile(dir=home,prefix="AGENTS-before-orchestra-",suffix=".bak",delete=False) as backup:
                 backup.write(previous)
@@ -117,14 +129,26 @@ def create_link(launch,shell,folder):
 
 if __name__=="__main__":
     ap=argparse.ArgumentParser()
+    ap.add_argument("--standalone", action="store_true", help="Leave Codex instructions unchanged")
     ap.add_argument("--desktop", action="store_true")
     ap.add_argument("--interactive", action="store_true")
     args=ap.parse_args()
-    if os.name!="nt" or sys.version_info<(3,10):
-        sys.exit("Windows + Python 3.10+ required")
+    if sys.version_info<(3,10):
+        sys.exit("Python 3.10+ required")
     home=Path.home()/".codex"
     if Path(os.getenv("CODEX_HOME") or home).resolve()!=home.resolve():
         sys.exit("Custom CODEX_HOME not supported yet.")
+    if os.name!="nt":
+        if args.desktop:sys.exit("--desktop requires Windows")
+        link=Path.home()/".local/bin/agent-orchestra"
+        script=home/"agent-orchestra/bin/agent-orchestra"
+        if (link.exists() or link.is_symlink()) and not (link.is_symlink() and link.readlink()==script):
+            sys.exit("An unrelated launcher already exists. No changes made.")
+        install(home,args.standalone)
+        link.parent.mkdir(parents=True,exist_ok=True)
+        if not link.is_symlink():link.symlink_to(script)
+        print(f"Installed. Run {shlex.quote(str(link))} settings")
+        sys.exit(0)
     if args.interactive:
         print("将安装到当前用户的 .codex，添加协作规则及用户 PATH，按需安装 pywin32。默认不启用外部服务。")
         desktop=input("创建桌面快捷方式？ [y/N] ").strip().lower()=="y"
@@ -135,8 +159,8 @@ if __name__=="__main__":
     except ImportError:
         if os.getenv("AO_PIP_RESTARTED") or subprocess.call([sys.executable,"-m","pip","install","pywin32"]):
             sys.exit("Could not load pywin32. Check pip and your Python environment, then retry.")
-        raise SystemExit(subprocess.call([sys.executable,"-X","utf8",__file__]+(["--desktop"] if desktop else []),
+        raise SystemExit(subprocess.call([sys.executable,"-X","utf8",__file__]+(["--desktop"] if desktop else [])+(["--standalone"] if args.standalone else []),
                                         env=dict(os.environ,AO_PIP_RESTARTED="1")))
-    launch=install(home)
+    launch=install(home,args.standalone)
     integrate(launch,desktop)
-    print("安装完成。请在 Codex 新会话中输入「打开协作设置」，或在新终端运行 agent-orchestra settings。")
+    print("安装完成。请在新终端运行 agent-orchestra settings。" if args.standalone else "安装完成。请在 Codex 新会话中输入「打开协作设置」，或在新终端运行 agent-orchestra settings。")

@@ -24,7 +24,7 @@ def location(s):
     return None
 
 def command(s,provider):
-    local=Path(os.getenv('LOCALAPPDATA') or Path.home()/'AppData/Local')
+    import clients
     env=os.environ.copy()
     if s=='Codex CLI':
         cmd=[p.codex_path(),'login']
@@ -33,14 +33,13 @@ def command(s,provider):
         cmd=[shutil.which('claude.exe' if os.name=='nt' else 'claude'),'auth','login']
         env={k:v for k,v in env.items() if not k.upper().startswith(('ANTHROPIC_','CLAUDE_'))}
     elif s=='Antigravity':
-        exe=local/'agy/bin/agy.exe'
-        cmd=[str(exe) if exe.is_file() else shutil.which('agy'),'login']
+        cmd=[clients.agy(),'login']
     elif s=='ZCode' and provider in ('bigmodel','zai'):
-        roots=[os.getenv('ZCODE_INSTALL_DIR'),local/'Programs/ZCode',local/'ZCode']
-        root=next((Path(r) for r in roots if r and (Path(r)/'ZCode.exe').is_file() and (Path(r)/'resources/glm/zcode.cjs').is_file()),None)
-        if not root:raise FileNotFoundError()
-        env.update(ELECTRON_RUN_AS_NODE='1',ZCODE_BUILTIN_PROVIDER_CONFIG_FILE=str(root/'resources/config/provider/zcode-builtin.json'),ZCODE_CREDENTIALS_FILE=str(zfile()))
-        cmd=[str(root/'ZCode.exe'),str(root/'resources/glm/zcode.cjs'),'login',provider]
+        found=clients.zcode()
+        if not found:raise FileNotFoundError()
+        exe,cjs,builtin=found
+        env.update(ELECTRON_RUN_AS_NODE='1',ZCODE_BUILTIN_PROVIDER_CONFIG_FILE=str(builtin),ZCODE_CREDENTIALS_FILE=str(zfile()))
+        cmd=[str(exe),str(cjs),'login',provider]
     else:raise ValueError()
     if not cmd[0]:raise FileNotFoundError()
     return cmd,env

@@ -33,7 +33,8 @@ p.notice::before{content:"*";position:absolute;inset-inline-start:0}
 #backupRow[hidden],#retryHelp[hidden],#poolHelp[hidden]{display:none!important}
 </style>
 <header><div><h1>协作卡片设置</h1><p class="notice">本机所有工作区 · 保存后下次弹卡生效</p></div>
-<div class="row"><select id="appearance"></select><button id="language" lang="en">English</button><span id="msg" role="status">加载中…</span><button id="save" disabled>保存更改</button></div></header>
+<div class="row"><select id="appearance"></select><button id="usageTab" aria-controls="usagePage"></button><button id="language" lang="en">English</button><span id="msg" role="status">加载中…</span><button id="save" disabled>保存更改</button></div></header>
+<div id="settingsPage">
 <style>
 #connections{margin-top:24px}summary{cursor:pointer;min-height:44px;line-height:1.6;padding:10px 0;font-weight:600}
 #panel{display:grid;grid-template-columns:minmax(230px,1fr) 2fr;gap:24px;margin:16px 0}
@@ -234,6 +235,54 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 <footer><button id="reset">恢复默认一项</button><button id="undo">撤销未保存更改</button></footer>
 </section></main>
 <p class="notice">仅第一项固定保留「<span id="defaultName">当前会话区模型</span>」，60 秒未选择时使用。外部服务会收到必要内容。OpenAI API 和 Claude API 按用量计费。</p>
+</div>
+<section id="usagePage" hidden aria-labelledby="usageTitle">
+  <div class="bar"><h2 id="usageTitle"></h2><div class="row"><select id="uYear"></select><button id="uRefresh"></button></div></div>
+  <p id="uMessage" role="status"></p>
+  <div id="uData" hidden>
+    <div id="uNumbers"></div>
+    <div id="uMonths" aria-hidden="true"></div>
+    <div id="uHeat" aria-hidden="true"></div>
+    <div class="bar"><p id="uLegend"></p><p id="uDay"></p></div>
+    <details><summary id="uTableTitle"></summary><div id="uDates"></div></details>
+    <div class="bar"><h2 id="uTrendTitle"></h2><select id="uRange"><option value="7"></option><option value="30"></option></select></div>
+    <div id="uChart">
+      <div><div id="uTrend"></div><div class="bar" id="uEndpoints"></div></div>
+      <div id="uRing" aria-hidden="true"></div>
+      <div id="uModels"></div>
+    </div>
+  </div>
+  <p id="uNote"></p>
+</section>
+<style>
+#usagePage{margin-top:24px;padding:clamp(16px,3vw,32px)}
+#usagePage select{width:auto}
+#usagePage [hidden],#usagePage[hidden],#settingsPage[hidden]{display:none!important}
+#usagePage p{margin:10px 0}
+#usagePage details{margin:8px 0 28px}
+#usagePage summary{color:var(--accent);cursor:pointer;min-height:44px;padding:9px 0}
+#uNumbers{display:grid;grid-template-columns:repeat(auto-fit,minmax(134px,1fr));gap:12px;margin:18px 0 28px}
+#uNumbers div{background:var(--bg);padding:16px;border-radius:12px}
+#uNumbers strong{display:block;font-size:clamp(18px,2vw,26px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#uMonths{display:grid;grid-template-columns:repeat(12,1fr);font-size:.8rem;color:var(--note);margin-bottom:6px}
+#uHeat{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:clamp(1px,.25vw,4px)}
+#uHeat i{aspect-ratio:1;border-radius:2px}
+#uChart{display:grid;grid-template-columns:minmax(220px,1.6fr) 160px minmax(190px,1fr);gap:28px;align-items:center;margin:18px 0}
+#uTrend{height:164px;display:flex;align-items:flex-end;gap:clamp(2px,.5vw,8px);border-bottom:1px solid var(--line);background:repeating-linear-gradient(to top,transparent 0 40px,var(--line) 40px 41px)}
+#uTrend i{flex:1;min-width:0;border-radius:4px 4px 0 0;overflow:hidden}
+#uTrend span{display:block}
+#uEndpoints{color:var(--note);font-size:.85rem;margin-top:6px}
+#uRing{width:158px;aspect-ratio:1;border-radius:50%;display:grid;place-content:center}
+#uRing:after{content:'';width:114px;height:114px;background:var(--panel);border-radius:50%}
+#uModels>div{display:flex;align-items:baseline;gap:8px;overflow-wrap:anywhere;padding:6px 0}
+#uModels strong{margin-left:auto;white-space:nowrap}
+#uModels i{flex-shrink:0;width:10px;height:10px;border-radius:50%}
+#uDates{max-height:245px;overflow:auto;font-variant-numeric:tabular-nums}
+#uDates table{width:100%;text-align:left}
+#uDates td,#uDates th{padding:5px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+@media(max-width:850px){#uChart{grid-template-columns:160px 1fr}#uChart>div:first-child{grid-column:1/-1}}
+@media(max-width:520px){#uChart{grid-template-columns:minmax(0,1fr)}#uRing{justify-self:center}#uMonths{font-size:10px}}
+</style>
 <script>
 
 const $=id=>document.getElementById(id)
@@ -297,7 +346,7 @@ $('eye').onclick=async()=>{
  try{
  const info=await localPost('/signin',{action:'path',service:pathService})
  if(id!==pathVersion||document.hidden||!$('expand').open)return
- const labels={profile:bi('ZCode 客户端配置','ZCode client profile'),env:bi('环境变量','Environment variable'),vault:bi('Windows 凭据管理器 · 目标名称','Windows Credential Manager · Target name')}
+ const labels={profile:bi('ZCode 客户端配置','ZCode client profile'),env:bi('环境变量','Environment variable'),vault:bi('系统凭据库 · 目标名称','System credential store · Target name')}
  $('paths').textContent=info.kind?labels[info.kind]+' · '+info.target:bi('授权记录 · ','Authorization record · ')+info.path+'\n'+bi('客户端凭据 · ','Client credentials · ')+(info.native||bi('由官方客户端管理，未确认文件路径','Managed by the official client. File path unavailable.'))
  $('eye').setAttribute('aria-pressed','true')
  $('eye').title=$('eye').ariaLabel=bi('隐藏存储位置','Hide storage locations')
@@ -466,7 +515,7 @@ L('用量受 ChatGPT 套餐、工作区和额外额度设置影响。这里不�
 'OpenAI API':[
 L('使用 API Key · 适合希望独立管理模型、项目和 API 账单的用户。通过 Responses API 发送文本，不直接操作本机。'),
 L('与 ChatGPT 订阅分开计费。先检查 API 组织、项目和余额，根据模型的输入、输出用量估算费用。不会自动切换到订阅。'),
-[L('在 OpenAI 开发者平台选择组织和项目，确认计费设置与可用模型，再创建项目密钥。'),L('在自己的 PowerShell 运行下方命令，输入模型 ID 和密钥。输入密钥时不回显，保存在本机凭据管理器。也可由启动进程提供 OPENAI_API_KEY 和 OPENAI_MODEL，本机凭据优先。'),L('重新检测并启用，补齐组合后保存。仅在选用该服务时发送任务。需要 Python 和 pywin32，使用环境变量时无需 pywin32。')],
+[L('在 OpenAI 开发者平台选择组织和项目，确认计费设置与可用模型，再创建项目密钥。'),L('在自己的终端 运行下方命令，输入模型 ID 和密钥。输入密钥时不回显，保存在本机凭据管理器。也可由启动进程提供 OPENAI_API_KEY 和 OPENAI_MODEL，本机凭据优先。'),L('重新检测并启用，补齐组合后保存。仅在选用该服务时发送任务。Windows 需要 pywin32，macOS 和 Linux 需要 keyring，使用环境变量时无需 pywin32。')],
 'python -X utf8 "$HOME/.codex/agent-orchestra/card-editor/providers.py" --setup-api',
 [[L('创建密钥'),'https://platform.openai.com/api-keys'],[L('模型与定价'),'https://developers.openai.com/api/docs/pricing'],[L('账单区别'),'https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform'],[L('官方接入'),'https://developers.openai.com/api/docs/quickstart']]],
 'Antigravity':[
@@ -1163,7 +1212,7 @@ function configureExt(){
  $('modelInput').value='';$('extModel').replaceChildren();addModels(cfg.models||[])
  if(saved)$('extModel').value=saved.model
  $('extHelp').textContent=bi('ID 以小写字母开头，可含数字和短横线。基础地址含版本号，省略具体接口路径。获取模型会把密钥发送到所填地址。','Use a lowercase ID with digits and hyphens. Include the version in the base URL, omit the operation path. Fetch sends the key to this address.')
- feedback(empty?(id?bi('恢复内置入口，需手动启用。已删除的卡片不会恢复。','Restores the built-in entry only. Enable it manually.'):($('office').options.length>1?bi('仅列出尚未添加的官方服务。选择后将查询该服务商的官方文档。','Only missing providers appear. Selection checks the official docs.'):bi('所有官方服务均已添加。','All official providers added.'))):bi('密钥保存在 Windows 凭据管理器。创建后请手动启用，调用可能计费。','Keys use Windows Credential Manager. Enable separately. Calls may incur charges.'))
+ feedback(empty?(id?bi('恢复内置入口，需手动启用。已删除的卡片不会恢复。','Restores the built-in entry only. Enable it manually.'):($('office').options.length>1?bi('仅列出尚未添加的官方服务。选择后将查询该服务商的官方文档。','Only missing providers appear. Selection checks the official docs.'):bi('所有官方服务均已添加。','All official providers added.'))):bi('密钥保存在 系统凭据库。创建后请手动启用，调用可能计费。','Keys use System credential store. Enable separately. Calls may incur charges.'))
  if(!preset)return
  $('docLink').href=preset.docs
  $('docState').textContent=bi('正在检索官方文档…','Checking official documentation…')
@@ -1267,5 +1316,115 @@ async function sync(save){
 }
 $('save').onclick=async()=>{await chain;sync(true)}
 window.onbeforeunload=e=>{if(dirty()){e.preventDefault();e.returnValue=true}}
+function usagePanel(){
+ const el=(name,value='')=>{const n=document.createElement(name);n.textContent=value;return n}
+ const colors=['#528bea','#2da77b','#a880ea','#ef9552','#db6470','#46b2c9','#b99d48']
+ const button=$('usageTab'),year=$('uYear'),range=$('uRange')
+ const title=bi('用量统计','Usage'), unavailable=bi('未返回','Not reported')
+ const fmt=n=>n==null?unavailable:n.toLocaleString()
+ const iso=d=>d.toISOString().slice(0,10)
+ const text=(id,s)=>$(id).textContent=s
+ let rows=[]
+ text('usageTab',title)
+ text('usageTitle',bi('全部服务 · 年度用量','All services · Annual usage'))
+ text('uRefresh',bi('刷新','Refresh'))
+ text('uTableTitle',bi('查看按日明细','View daily details'))
+ text('uTrendTitle',bi('近期趋势与模型占比','Recent activity and model share'))
+ text('uNote',bi('仅统计本机适配器记录的调用，包括连接测试和重试。未返回的 Token 不计入合计。当前对话的宿主用量和账户余额请在服务商处查看。','Local adapter attempts, including tests and retries. Totals exclude unreported tokens. Check your provider for host usage and account balances.'))
+ year.setAttribute('aria-label',bi('统计年份','Year'))
+ range.setAttribute('aria-label',bi('近期范围','Recent period'))
+ range.options[0].textContent=bi('近 7 天','Last 7 days')
+ range.options[1].textContent=bi('近 30 天','Last 30 days')
+ function draw(){
+  const totals=new Map(),sum=(data,key)=>data.reduce((n,x)=>n+(x[key]||0),0)
+  for(const r of rows)if(r.tokens!=null)totals.set(r.day,(totals.get(r.day)||0)+r.tokens)
+  const yearly=rows.filter(r=>r.day.startsWith(year.value+'-'))
+  const reported=sum(yearly,'reported'),attempts=sum(yearly,'calls')
+  $('uNumbers').replaceChildren()
+  for(const [label,value] of [[bi('已报告 Token','Reported tokens'),reported?fmt(sum(yearly,'tokens')):'—'],[bi('已报告 / 总调用','Reported / calls'),fmt(reported)+' / '+fmt(attempts)],[bi('未返回用量','Unreported'),fmt(attempts-reported)],[bi('失败次数','Failed attempts'),fmt(sum(yearly,'failures'))]]){
+   const n=el('div');n.append(el('small',label),el('strong',value));$('uNumbers').append(n)
+  }
+  const table=el('table'),head=el('tr')
+  for(const v of [bi('日期','Day'),bi('服务 / 模型','Service / model'),'Token',bi('已报告 / 调用','Reported / calls')])head.append(el('th',v))
+  table.append(head)
+  for(const r of yearly.slice().reverse()){
+   const tr=el('tr')
+   for(const v of [r.day,r.service+' / '+r.model,fmt(r.tokens),r.reported+' / '+r.calls])tr.append(el('td',v))
+   table.append(tr)
+  }
+  $('uDates').replaceChildren(table)
+  $('uMonths').replaceChildren(...Array.from({length:12},(_,i)=>el('span',i+1+(english?'':'月'))))
+  const heat=$('uHeat'),daily=new Set(yearly.map(r=>r.day))
+  const peak=Math.max(1,...Array.from(daily,d=>totals.get(d)||0))
+  heat.replaceChildren()
+  const date=new Date(Date.UTC(+year.value,0,1))
+  for(let i=0;i<(date.getUTCDay()+6)%7;i++)heat.append(el('i'))
+  for(;date.getUTCFullYear()===+year.value;date.setUTCDate(date.getUTCDate()+1)){
+   const day=iso(date),n=totals.get(day),cell=el('i')
+   cell.title=day+' · '+(!daily.has(day)?bi('无调用','No calls'):n==null?unavailable:fmt(n)+' Token')
+   cell.style.background=n==null?(daily.has(day)?'#c68c40':'var(--line)'):'var(--accent)'
+   cell.style.opacity=n==null?(daily.has(day)?1:.44):.25+.75*Math.sqrt(n/peak)
+   cell.onmouseenter=()=>text('uDay',cell.title)
+   heat.append(cell)
+  }
+  text('uDay','')
+  text('uLegend',bi('蓝色越深用量越高 · 橙色表示均未返回 · 灰色表示无调用','Blue intensity indicates usage · Amber unreported · Gray no calls'))
+  const now=new Date(),end=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())
+  const days=Array.from({length:+range.value},(_,i)=>iso(new Date(end-(+range.value-i-1)*86400000)))
+  const recent=rows.filter(r=>days.includes(r.day)&&r.tokens!=null)
+  const models=new Map()
+  for(const r of recent)models.set(r.model,(models.get(r.model)||0)+r.tokens)
+  const order=Array.from(models).sort((a,b)=>b[1]-a[1]),total=sum(recent,'tokens')
+  let last=0
+  $('uModels').replaceChildren()
+  const stops=order.map(([model,n],i)=>{
+   const color=colors[i%colors.length],start=last
+   last+=total?100*n/total:0
+   const row=el('div'),dot=el('i');dot.style.background=color
+   row.append(dot,el('span',model+' · '+fmt(n)),el('strong',total?(last-start).toFixed(1)+'%':'—'))
+   $('uModels').append(row)
+   return color+' '+start+'% '+last+'%'
+  })
+  if(!order.length)text('uModels',bi('近期暂无已报告用量','No reported usage in this period'))
+  $('uRing').style.background=total?'conic-gradient('+stops.join(',')+')':'var(--line)'
+  const max=Math.max(1,...days.map(d=>totals.get(d)||0))
+  $('uTrend').replaceChildren()
+  for(const day of days){
+   const value=totals.get(day),bar=el('i')
+   bar.title=day+' · '+(value!=null?fmt(value)+' Token':rows.some(r=>r.day===day)?unavailable:bi('无调用','No calls'))
+   bar.setAttribute('role','img');bar.setAttribute('aria-label',bar.title)
+   bar.style.height=(100*(value||0)/max)+'%'
+   if(value)order.forEach(([model],i)=>{
+    const n=sum(recent.filter(r=>r.day===day&&r.model===model),'tokens')
+    if(n){const part=el('span');part.style.height=(100*n/value)+'%';part.style.background=colors[i%colors.length];bar.append(part)}
+   })
+   $('uTrend').append(bar)
+  }
+  $('uEndpoints').replaceChildren(el('span',days[0]),el('span',days.at(-1)))
+ }
+ async function refresh(){
+  text('uMessage',bi('加载中…','Loading…'));$('uRefresh').disabled=true
+  try{
+   const res=await fetch('/usage',{headers:{'X-Session':token}})
+   if(!res.ok)throw Error()
+   rows=await res.json()
+   const old=year.value,years=[...new Set([String(new Date().getFullYear()),...rows.map(r=>r.day.slice(0,4))])].sort().reverse()
+   year.replaceChildren(...years.map(y=>new Option(y,y)))
+   if(years.includes(old))year.value=old
+   $('uData').hidden=!rows.length
+   text('uMessage',rows.length?'':bi('暂无记录。首次调用后，点击刷新查看用量。','No calls recorded. Refresh after your first call.'))
+   if(rows.length)draw()
+  }catch{$('uData').hidden=true;text('uMessage',bi('无法读取统计，请刷新或重新打开设置。','Usage unavailable. Refresh or reopen settings.'))}
+  finally{$('uRefresh').disabled=false}
+ }
+ year.onchange=range.onchange=draw;$('uRefresh').onclick=refresh
+ button.onclick=()=>{
+  const show=$('usagePage').hidden
+  $('settingsPage').hidden=show;$('usagePage').hidden=!show
+  $('save').hidden=show;button.textContent=show?bi('返回设置','Back to settings'):title
+  if(show)refresh()
+ }
+}
+usagePanel()
 openEditor()
 </script></html>

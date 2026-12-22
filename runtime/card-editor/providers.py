@@ -10,7 +10,7 @@ TARGET='AgentOrchestra/CardEditor/OpenAI'
 SILENT=getattr(subprocess,'CREATE_NO_WINDOW',0)
 def credential(name):
     try:
-        import win32cred
+        import vault as win32cred
         return win32cred.CredRead(name,1)
     except Exception:
         return None
@@ -22,7 +22,7 @@ def settings():
     return os.getenv('OPENAI_MODEL',''),os.getenv('OPENAI_API_KEY','')
 
 def setup(ark=False):
-    try:import win32cred
+    try:import vault as win32cred
     except ImportError:sys.exit('此接入方式需要 pywin32，请先运行 python -m pip install pywin32')
     if not sys.stdin.isatty():sys.exit('请在自己的交互式终端中运行')
     target='AgentOrchestra/Ark-DeepSeek/API' if ark else TARGET
@@ -38,7 +38,7 @@ def setup(ark=False):
     if not key or (not ark and not key.startswith('sk-')) or not key.isascii() or not key.isprintable():sys.exit('请核对 API Key')
     if credential(target) and input('替换已保存的服务凭据？输入 YES 确认: ')!='YES':return
     win32cred.CredWrite(dict(Type=1,TargetName=target,UserName=model,CredentialBlob=key,Persist=2),0)
-    print('已保存到 Windows 凭据管理器。请在设置页重新检测。')
+    print('已保存到 系统凭据管理器。请在设置页重新检测。')
 
 def codex_path():
     return shutil.which('codex.exe') or shutil.which('codex.cmd') or shutil.which('codex')
@@ -61,14 +61,12 @@ def detect():
         out[name]=dict(ok=bool(ok),note=msg)
     def wrapper(name):
         return (SKILLS/name/'scripts/invoke.py').is_file()
-    local=Path(os.environ.get('LOCALAPPDATA',HOME/'AppData/Local'))
-    agy=local/'agy/bin/agy.exe'
-    ag=agy.exists() and wrapper('google-ai')
+    import clients
+    ag=clients.agy() and wrapper('google-ai')
     mark('Antigravity',ag,'已找到 CLI 和本机适配器' if ag else '缺少 CLI 或本机适配器')
     ark=wrapper('ark-deepseek') and ((SKILLS/'ark-deepseek/model.txt').is_file() or Path(__file__).with_name('models.json').is_file()) and bool(credential('AgentOrchestra/Ark-DeepSeek/API'))
     mark('Ark DeepSeek',ark,'已找到模型配置和凭据' if ark else '需要适配器、模型 ID 和凭据')
-    roots=[Path(x) for x in [os.getenv('ZCODE_INSTALL_DIR'),local/'Programs/ZCode',local/'ZCode'] if x]
-    z=wrapper('zcode-ai') and any(all((p/f).is_file() for f in ['ZCode.exe','resources/glm/zcode.cjs','resources/config/provider/zcode-builtin.json']) for p in roots)
+    z=wrapper('zcode-ai') and clients.zcode() is not None
     native=zchannels.config()
     file=Path(__file__).with_name('models.json')
     prefs=json.loads(file.read_bytes()) if file.exists() else {}
@@ -93,7 +91,8 @@ def detail():
         ok=subscribed()
         status[CLI]=dict(ok=ok,note='已通过 ChatGPT 登录' if ok else '未确认 ChatGPT 登录，检查 codex login status')
     if status['Antigravity']['ok']:
-        agy=Path(os.environ['LOCALAPPDATA'])/'agy/bin/agy.exe'
+        import clients
+        agy=clients.agy()
         ok=probe([str(agy),'login','--status'],b'signed in as')
         # Match --menu eligibility. A transient login probe cannot disable a configured role.
         status['Antigravity'].update(loginConfirmed=ok,note='已找到登录会话' if ok else '未确认登录，已保留协作选项。请重新检测或运行 agy login --status 检查登录。')
@@ -105,6 +104,8 @@ def ask_api(task):
     model,key=settings()
     if not model or not key:sys.exit('请先配置 OpenAI API 和模型 ID')
     conn=http.client.HTTPSConnection('api.openai.com',timeout=300)
+    import usage
+    data=None
     try:
         body=json.dumps(dict(model=model,input=task,store=False)).encode()
         conn.request('POST','/v1/responses',body,{'Authorization':'Bearer '+key,'Content-Type':'application/json'})
@@ -113,7 +114,9 @@ def ask_api(task):
         data=json.load(r)
         if data.get('status')!='completed':sys.exit('API 响应未完成')
         return '\n'.join(p['text'] for x in data['output'] if x.get('type')=='message' for p in x['content'] if p.get('type')=='output_text')
-    finally:conn.close()
+    finally:
+        usage.record(API,model,data,sys.exc_info()[0] is None)
+        conn.close()
 
 def ask_cli(task,policy=None):
     return subscriptions.invoke(CLI,lambda model,level:_ask_cli(task,model,level),policy)
@@ -124,8 +127,10 @@ def _ask_cli(task,model,level):
         path=Path(d)/'answer.txt'
         flags=['--model',model] if model else []
         if level:flags+=['-c','model_reasoning_effort='+json.dumps(level)]
-        p=subprocess.run([codex_path(),'exec',*flags,'--ignore-user-config','--ephemeral','--skip-git-repo-check','--sandbox','read-only','-o',str(path),'-'],
+        p=subprocess.run([codex_path(),'exec','--json',*flags,'--ignore-user-config','--ephemeral','--skip-git-repo-check','--sandbox','read-only','-o',str(path),'-'],
             input=('仅用当前 Codex 只读处理，不弹卡、不再分派、不执行外部动作。\n'+task).encode(),env=cli_env(),capture_output=True,creationflags=SILENT,timeout=900)
+        import usage
+        usage.record(CLI, model, usage.codex_events(p.stdout), not p.returncode and path.is_file())
         if p.returncode:raise subprocess.CalledProcessError(p.returncode,"codex",stderr=p.stderr)
         if not path.is_file():sys.exit('Codex CLI 调用失败，请核对登录、版本和额度。未切换 API。')
         return path.read_text(encoding='utf8').strip()

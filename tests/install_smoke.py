@@ -1,4 +1,4 @@
-"""Windows smoke test, isolated home, synthetic thread and no provider calls."""
+"""Cross-platform smoke test, isolated home, synthetic thread and no provider calls."""
 import json, os, subprocess, sys, tempfile, uuid
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -18,6 +18,10 @@ def editor(root,env):
         request=Request(url+'open',b'',{'X-Session':token})
         token=json.load(urlopen(request))
         try:urlopen(request)
+        except HTTPError as e:assert e.code==403
+        else:raise AssertionError
+        assert json.load(urlopen(Request(url+'usage',headers={'X-Session':token})))==[]
+        try:urlopen(url+'usage')
         except HTTPError as e:assert e.code==403
         else:raise AssertionError
         def api(data=None,key=token):

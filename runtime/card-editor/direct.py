@@ -34,7 +34,7 @@ def endpoint(service,url):
     raise ValueError('请使用该服务的官方接口地址。百炼仅支持北京地域。')
 
 def read(service):
-    import win32cred
+    import vault as win32cred
     try:item=win32cred.CredRead(PREFIX+service,1)
     except Exception:return {},''
     try:
@@ -93,6 +93,8 @@ def request(service,cfg,key,task,test=False):
         if test:body['max_completion_tokens' if service in MM else 'max_tokens']=16
         if cfg['effort']:body['reasoning_effort']=cfg['effort']
     conn=http.client.HTTPSConnection(host,timeout=35 if test else 600)
+    import usage
+    data=None
     try:
         conn.request('POST','/'+path,json.dumps(body).encode(),headers)
         r=conn.getresponse()
@@ -103,7 +105,10 @@ def request(service,cfg,key,task,test=False):
         else:answer=data['choices'][0]['message'].get('content')
         if not test and not answer:raise ValueError('未返回正文，请检查输出限制')
         return answer
-    finally:conn.close()
+    finally:
+        import sys as _sys
+        usage.record(service,cfg['model'],data,_sys.exc_info()[0] is None)
+        conn.close()
 
 def change(d):
     s=d['service']
@@ -131,7 +136,7 @@ def change(d):
     if d['action']=='directTest':
         request(s,cfg,key,'Reply OK',True)
     elif d['action']=='directSave':
-        import win32cred
+        import vault as win32cred
         win32cred.CredWrite(dict(Type=1,TargetName=PREFIX+s,UserName=s,CredentialBlob=json.dumps(dict(cfg,key=key)),Persist=2),0)
     else:raise ValueError('未知操作')
 
@@ -150,7 +155,15 @@ def claude(task=None,policy=None):
         def invoke(model,level):
             flags=['--model',model] if model else []
             if level:flags+=['--effort',level]
-            return run(['-p',*flags,'--restricted','--tools','','--strict-mcp-config','--no-session-persistence','--output-format','text'],600).strip()
+            import usage
+            data=None
+            try:
+                data=json.loads(run(['-p',*flags,'--restricted','--tools','','--strict-mcp-config','--no-session-persistence','--output-format','json'],600))
+                if data.get('is_error'):raise ValueError('Claude Code failed')
+                return data['result'].strip()
+            finally:
+                import sys
+                usage.record(CODE,model,data,sys.exc_info()[0] is None)
 
         return subscriptions.invoke(CODE,invoke,policy)
 

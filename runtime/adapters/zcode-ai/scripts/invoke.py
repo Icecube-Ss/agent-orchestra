@@ -12,20 +12,10 @@ RULES = """只执行下述授权任务，遵守当前会话和项目范围。不
 
 
 def find_zcode():
-    candidates = [
-        os.environ.get("ZCODE_INSTALL_DIR"),
-        str(Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "ZCode"),
-        str(Path(os.environ.get("LOCALAPPDATA", "")) / "ZCode"),
-    ]
-    for raw in candidates:
-        if not raw:
-            continue
-        root = Path(raw).expanduser()
-        exe = root / "ZCode.exe"
-        cjs = root / "resources" / "glm" / "zcode.cjs"
-        builtin = root / "resources" / "config" / "provider" / "zcode-builtin.json"
-        if exe.is_file() and cjs.is_file() and builtin.is_file():
-            return exe, cjs, builtin
+    import clients
+    result = clients.zcode()
+    if result:
+        return result
     raise RuntimeError("ZCode installation not found. Set ZCODE_INSTALL_DIR to the ZCode app directory.")
 
 
@@ -77,7 +67,7 @@ def main():
     creationflags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
 
     with tempfile.TemporaryDirectory(prefix="card-zcode-") as folder:
-        cfg=Path.home()/".codex/agent-orchestra/card-editor/models.json"
+        cfg=Path(__file__).resolve().parents[3]/'card-editor/models.json'
         prefs=json.loads(cfg.read_text(encoding="utf8")) if cfg.is_file() else {}
         route=prefs.get('routes',{}).get('ZCode',{})
         source=json.loads(personal.read_text(encoding="utf-8-sig"))
@@ -107,32 +97,23 @@ def main():
             local=Path(folder)/"provider_config.json"
             local.write_text(json.dumps(data,ensure_ascii=False),encoding="utf8")
             env["ZCODE_PERSONAL_PROVIDER_CONFIG_FILE"]=str(local)
+        import usage
+        data=None
+        ok=False
         try:
-            result = subprocess.run(
-                command,
-                env=env,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                timeout=900,
-                creationflags=creationflags,
-            )
-        except subprocess.TimeoutExpired:
-            sys.stderr.write("ZCode task timed out after 15 minutes.\n")
-            return 124
-    if result.returncode:
-        print("ZCode CLI failed. Check client sign-in.",file=sys.stderr)
-        return result.returncode
-
-    try:
-        data = json.loads(result.stdout.decode("utf-8-sig"))
-    except json.JSONDecodeError:
-        print("Invalid ZCode response",file=sys.stderr)
-        return 1
-
-    if not isinstance(data,dict):return 1
-    if data.get('error') or str(data.get('status','')).upper() in ('ERROR','FAILED','FAILURE'):
-        print(json.dumps(data,ensure_ascii=False))
-        return 1
+            result=subprocess.run(command,env=env,capture_output=True,timeout=900,creationflags=creationflags)
+            if result.returncode:
+                print("ZCode CLI failed. Check client sign-in.",file=sys.stderr)
+                return result.returncode
+            data=json.loads(result.stdout.decode("utf-8-sig"))
+            if not isinstance(data,dict) or data.get('error') or str(data.get('status','')).upper() in ('ERROR','FAILED','FAILURE'):
+                return 1
+            ok=True
+        except (subprocess.TimeoutExpired,ValueError):
+            print("ZCode timeout or invalid response",file=sys.stderr)
+            return 1
+        finally:
+            usage.record(zchannels.KEY if args.api_key_profile else "ZCode",model or original,data,ok)
     data["channel"]="api_key" if args.api_key_profile else "subscription"
     data["selected_model"]=model or original
     data.setdefault("status", "SUCCESS")

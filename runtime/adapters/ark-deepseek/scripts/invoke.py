@@ -4,11 +4,11 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[3]/'card-editor'))
 
 def ask_model(model, task, preview, effort=""):
-    import http.client, win32cred
+    import http.client, vault as win32cred
     try:
         key = win32cred.CredRead("AgentOrchestra/Ark-DeepSeek/API", 1)["CredentialBlob"].decode("utf-16le")
     except Exception:
-        sys.exit("无法读取 Ark 的 Windows 凭据")
+        sys.exit("无法读取 Ark 的 系统凭据")
     if not key or not key.isascii() or not key.isprintable():
         sys.exit("Ark 凭据格式错误")
     payload = {"model": model, "messages": [{"role":"user","content":task}]}
@@ -21,6 +21,8 @@ def ask_model(model, task, preview, effort=""):
         print(json.dumps({"dry_run":True,"model":model,"credential_loaded":True,"reasoning_effort":effort or "auto"}))
         return
     conn = http.client.HTTPSConnection("ark.cn-beijing.volces.com", timeout=600)
+    import usage
+    result=None
     try:
         conn.request("POST", "/api/v3/chat/completions", body, {"Authorization":"Bearer "+key,"Content-Type":"application/json"})
         r = conn.getresponse()
@@ -34,6 +36,7 @@ def ask_model(model, task, preview, effort=""):
     except (OSError, http.client.HTTPException, ValueError, KeyError, IndexError, TypeError):
         sys.exit("Ark 网络或响应异常，未自动重试")
     finally:
+        usage.record('Ark DeepSeek',model,result,sys.exc_info()[0] is None)
         conn.close()
 
 def main():
@@ -44,7 +47,7 @@ def main():
     group.add_argument("--card-policy",choices=('main','alt'))
     args = parser.parse_args()
     config = Path(__file__).resolve().parents[1] / "model.txt"
-    profile = Path.home()/'.codex/agent-orchestra/card-editor/models.json'
+    profile = Path(__file__).resolve().parents[3]/'card-editor/models.json'
     saved = json.loads(profile.read_text(encoding='utf8')) if profile.exists() else {}
     if saved and saved.get('url')!='https://ark.cn-beijing.volces.com/api/v3/chat/completions':
         sys.exit('不支持的 Ark 接口地址')
@@ -58,11 +61,11 @@ def main():
     task = read_task()
     if not task:
         parser.error("缺少任务")
-    if not model.startswith('ep-') or saved.get('model')==model:
+    if os.name!='nt' or not model.startswith('ep-') or saved.get('model')==model:
         effort = saved.get('arkEffort','') if saved.get('model')==model else ''
         return ask_model(model, task, args.dry_run, effort)
     runner = Path(os.environ["APPDATA"]) / "npm/node_modules/@volcengine/ark-cli/scripts/run.js"
-    node = shutil.which("node.exe")
+    node = shutil.which("node")
     if not runner.is_file() or not node:
         parser.error("Ark CLI 或 Node.js 未找到")
     cmd = [node, str(runner), "+chat", "--profile", "platform_cn-beijing_accountwide",
@@ -73,7 +76,7 @@ def main():
     if len(subprocess.list2cmdline(cmd).encode("utf-16-le")) >= 60000:
         parser.error("输入过长，请缩短或分段")
     p = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True,
-                       timeout=600, creationflags=subprocess.CREATE_NO_WINDOW)
+                       timeout=600, creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
     if p.returncode:
         sys.exit(f"Ark CLI 调用失败，退出码 {p.returncode}，请核对授权、模型及协议")
     data = json.loads(p.stdout)

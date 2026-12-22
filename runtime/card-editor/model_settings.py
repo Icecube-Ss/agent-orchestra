@@ -128,7 +128,7 @@ def change(d):
             test(model,key,prefs["arkEffort"])
             return public()
         if key:
-            import win32cred
+            import vault as win32cred
             win32cred.CredWrite(dict(Type=1,TargetName=TARGET,UserName=model,CredentialBlob=key,Persist=2),0)
         elif not providers.credential(TARGET):raise ValueError('请先填写 API Key')
         cfg.update(model=model,url=URL,**prefs)
