@@ -4,6 +4,8 @@
 
 [快速开始](#快速开始) · [功能图集](docs/gallery.md) · [架构设计](docs/architecture.md) · [参与贡献](CONTRIBUTING.md) · [商用联系](#商用与许可)
 
+> **商用须事先取得作者书面许可。** [申请授权](mailto:ice980906@hotmail.com) · [查看许可条款](LICENSE)
+
 ![协作示例：Codex 主导，ZCode 执行，Antigravity 独立复核](docs/intro.png)
 
 > **V0.2 · 离线交互原型**
@@ -43,6 +45,8 @@
 
 ## 商用与许可
 
-**商用请联系 [ice980906@hotmail.com](mailto:ice980906@hotmail.com)**
+本版本采用 [Agent Orchestra 非商业使用许可协议 1.0](LICENSE)。个人学习、非商业教学、研究和社区交流可按协议免费使用、修改和分享。分发时请保留版权声明和许可全文，并注明修改。
 
-欢迎咨询商业合作、企业集成与定制支持。项目采用 [MIT 许可证](LICENSE)，按许可条款使用无需另行取得授权。分发软件副本或实质性部分时，请保留原版权和许可声明。
+**商用请联系 [ice980906@hotmail.com](mailto:ice980906@hotmail.com)，取得书面授权后再使用。** 企业内部业务使用、商业产品集成、收费服务和客户交付均须授权，即使没有单独收取软件费用。申请时请说明使用主体、版本、用途和范围。
+
+本项目公开提供源码，商业使用受限。新条款自引入本协议的提交起适用，不追溯以前按 MIT 发布的版本。此前版本的许可见 [58049af 的 LICENSE](https://github.com/Icecube-Ss/agent-orchestra/blob/58049af8184bf0cc22103c2855304b1faa276309/LICENSE)。
