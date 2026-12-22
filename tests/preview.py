@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 docs = Path(__file__).resolve().parents[1] / "docs"
 url = (docs / "AgentOrchestra-20261222-Codex-V0.2.html").as_uri()
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(channel="msedge", headless=True)
+    browser = pw.chromium.launch(executable_path=pw.chromium.executable_path, headless=True)
     for width, height, theme in [(1220, 950, "dark"), (393, 852, "light")]:
         p = browser.new_page(viewport=dict(width=width, height=height), color_scheme=theme, offline=True)
         errors = []
@@ -16,12 +16,8 @@ with sync_playwright() as pw:
             p.locator("nav button").nth(index).click()
             assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
         tab(0)
-        if width > 800:
-            p.screenshot(path=docs / "preview.png", full_page=True)
         p.click("#usageTab")
         assert p.locator("#total").text_content() == "664,000"
-        if width > 800:
-            p.screenshot(path=docs / "usage-tab.png", full_page=True)
         p.click("#range button:last-child")
         assert p.locator("#view").count() == 0
         assert p.locator("#list .row").count() == 4

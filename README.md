@@ -1,75 +1,74 @@
-# Agent Orchestra · 多模型协作中心
+<h1 align="center"><img src="docs/intro.png" alt="Agent Orchestra V0.4 跨平台试用版。用一张卡片安排项目主导、实际执行和独立复核。" width="100%"></h1>
 
-**V0.4 本机试用版** 支持 Windows、macOS 和 Linux。保存常用分工，按任务选择协作卡片，在同一页查看各服务报告的用量。
+**Agent Orchestra** 是一个本机运行的多模型协作工具。把常用分工存成卡片，发任务时再选。改错字可以只用 Codex，改代码可以让 Codex 主导并执行，再请 ZCode 独立复核。
 
-[安装指南](docs/install.md) · [其他宿主与 MCP](docs/install.md#终端网页和其他宿主) · [迁移与回滚](docs/install.md#迁移与回滚) · [自动化测试](https://github.com/Icecube-Ss/agent-orchestra/actions/workflows/portable.yml)
+[安装指南](docs/install.md) · [功能图集](docs/gallery.md) · [宿主兼容性](#宿主兼容性) · [测试记录](docs/verification.md) · [参与贡献](CONTRIBUTING.md) · [非商业许可](#商用与许可)
 
-> [!IMPORTANT]
-> **安装 V0.4 并启用 Codex 会话规则后，在 Codex 新会话中发送下面这句话，即可在内置浏览器打开配置页。**
+> [!TIP]
+> **已安装并启用 Codex 会话规则？** 在支持本地命令和内置浏览器的 Codex 新会话里发送
 >
-> ## 打开协作设置
+> ```text
+> 打开协作设置
+> ```
 >
-> [查看安装步骤](docs/install.md) · 无需创建桌面快捷方式。V0.2 离线演示不支持此入口。
-
-用一张卡片安排 AI 的主导、执行和复核分工，在发出任务前预演模型选择与额度不足时的处理方式。
-
-[快速开始](#快速开始) · [功能图集](docs/gallery.md) · [架构设计](docs/architecture.md) · [参与贡献](CONTRIBUTING.md) · [商用联系](#商用与许可)
-
-> **商用须事先取得作者书面许可。** [申请授权](mailto:ice980906@hotmail.com) · [查看许可条款](LICENSE)
-
-![协作示例：Codex 主导，ZCode 执行，Antigravity 独立复核](docs/intro.png)
+> 也可以在新终端执行 `agent-orchestra settings`。桌面快捷方式可选。
 
 ## 快速开始
 
-### 三系统安装
+准备 **Python 3.10+** 和 pip，下载 [main 分支 ZIP](https://github.com/Icecube-Ss/agent-orchestra/archive/refs/heads/main.zip) 并完整解压。安装前请查看[安装脚本](install.py)和[将写入的会话规则](runtime/instructions.md)。
 
-1. 准备 Python 3.10 或更新版本。从仓库 **Code → Download ZIP** 下载并解压到普通目录。
-2. 阅读 [安装说明](docs/install.md)。Windows 双击根目录的 **install.cmd**。根据提示选择是否创建桌面快捷方式。macOS 和 Linux 按[安装指南](docs/install.md#macos-与-linux-安装)创建虚拟环境并用该环境的 Python 运行 `install.py`。
-3. 在支持本地命令的 Codex **新会话**输入「打开协作设置」。也可在新终端执行 `agent-orchestra settings`，或双击桌面的 Agent Orchestra。
-4. 在「服务与接入」配置并启用一个服务，在「卡片选项」新增或补齐分工，然后点「保存更改」。新用户默认只有 Codex，一项时不会弹卡。
-5. 回到 Codex 发起普通任务。支持交互卡片的会话会按配置询问本轮分工。只有选中含外部角色的方案才会向该服务发送必要任务内容，可能计费。
-
-自动弹卡依赖 Codex 的本地会话事件和交互能力。其他宿主可手动使用终端、一次性网页或 MCP。未上架插件市场。三系统测试使用隔离目录与模拟服务，不能替代每个桌面客户端及真实账号的验证。
-
-[跨平台分工预演](docs/OrchestraLab-20261222-Codex-V0.4.html) · [技术设计与验收边界](docs/portable-design.md)
-
-### 只体验界面 · V0.2 离线交互原型
-
-> 无需账号或 API Key。演示使用模拟数据，不调用真实模型，不修改本机配置。刷新页面后，所有改动都会重置。
-
-1. 打开 [单文件 HTML](docs/AgentOrchestra-20261222-Codex-V0.2.html)，点击 **Download raw file** 下载。
-2. 用浏览器打开下载的文件。在「协作设置」里选择项目主导、实际执行和独立复核方。
-3. 在「本轮预演」里选择 **Antigravity 主模型额度不足**，观察智能切换和固定默认模型的区别。
-
-如果只想看界面，可直接查看[协作设置截图](docs/preview.png)和[用量统计截图](docs/usage-tab.png)。
-
-## 可以试什么
-
-| 场景 | 试一试 | 预期结果 |
+| 系统 | 如何安装 | API 密钥存储 |
 | --- | --- | --- |
-| 分工冲突 | 让复核方同时负责执行 | 取消冲突的复核人，提示重新选择 |
-| 渠道切换 | 将 ZCode 从订阅切到 API Key | 分工名称不变，出现计费提醒 |
-| 额度用尽 | 模拟 ZCode 订阅额度不足 | 停止对应流程，不自动改用 API Key |
-| 弹卡范围 | 全局关闭，单个会话允许 | 空闲后续消息按会话设置预演，自动化仍跳过 |
+| Windows | 双击 [install.cmd](install.cmd)，按提示操作 | Windows 凭据管理器 |
+| macOS | 按[安装步骤](docs/install.md#macos-与-linux-安装)创建虚拟环境，安装 `keyring` 并运行 `install.py` | 钥匙串 |
+| Linux | 使用[相同的命令](docs/install.md#macos-与-linux-安装)，保存密钥需解锁桌面密钥环 | Secret Service |
 
-## 用量统计
+默认安装会备份并更新用户级 `~/.codex/AGENTS.md`。首次安装只用终端或 MCP 时，可加 `--standalone` 跳过写入。安装器不会自动登录或启用外部服务。
 
-切换到右上角的「用量统计」，先用年度热力图查看活跃日期，再按近 7 天或 30 天比较所有服务的 Token 用量。本机版统计适配器收到的 Token，未上报的请求单独计数。下图来自独立演示，示例数字仅用于展示。
+**想先体验？** 下载 [V0.4 离线预演](docs/OrchestraLab-20261222-Codex-V0.4.html) 后用浏览器打开。无需密钥，能模拟选卡、服务不可用和超时，不会发送任务或写入本机设置。
 
-![全部服务用量示例：年度活跃热力图、近七天趋势和四个服务的 Token 用量](docs/analytics.png)
+## 配置第一张协作卡片
 
-## 版本范围
+1. 在「服务与接入」选择 ZCode，完成客户端登录，检测通过后点「启用服务」。也可以[添加其他官方服务或自定义 API](docs/install.md#管理外部服务)。
+2. 在「卡片选项」点「新增选项」，项目主导和实际执行都选 Codex，独立复核勾选 ZCode，再为卡片取名。核对「调用预览」中的模型与渠道，再点「保存更改」。
+3. 回到允许弹卡的 Codex 会话，发送一条新任务，选择刚保存的卡片。**只有一个可用选项时不会弹卡。**
 
-仓库提供离线演示、[架构与验收方案](docs/architecture.md)和[交互测试](tests/preview.py)。[图集](docs/gallery.md)还展示了本机编辑器的设计和保存流程。本机版支持保存分工与调用已配置的渠道。演示 HTML 和本机版相互独立。
+[![分工示例。Codex 沿用当前会话的模型，ZCode 按默认模型独立复核，预览阶段不会发起请求。](docs/posters/01-cover.png)](docs/gallery.md)
 
-## 参与贡献
+同一服务的订阅与 API Key 只能启用一个。要切换渠道，在目标页点「启用服务」并保存，卡片分工会保留。**直接停用服务会删除关联卡片**。只想暂时隐藏一个组合时，请用「停用选项」。
 
-欢迎通过 [Issues](https://github.com/Icecube-Ss/agent-orchestra/issues) 反馈问题或建议。提交改动前请阅读[贡献指南](CONTRIBUTING.md)，了解本地测试方法和截图脱敏要求。
+[选择模型和备选策略](docs/gallery.md#模型与额度) · [设置弹卡时机与范围](docs/gallery.md#时机与范围) · [查看完整设置页](docs/orchestra-settings.png)
+
+## 宿主兼容性
+
+三个系统都有本机安装入口。能否在对话中自动弹卡，取决于宿主提供的消息事件和交互能力。
+
+| 使用入口 | 可以做什么 | 使用条件 |
+| --- | --- | --- |
+| Codex 会话 | 按工作区、会话和消息时机询问分工 | 需加载会话规则并支持本地事件和交互卡片 |
+| 终端或本机网页 | `choose` 或 `web` 手动选卡，返回分工 | 选卡本身不发送任务 |
+| 终端单步执行 | `run` 选择一个步骤，检查文本后输入 `SEND` | 一次只确认这一步 |
+| Antigravity 等 MCP 宿主 | `orchestra_menu` 读取卡片，`orchestra_step` 请求单步执行 | 需支持 stdio 和表单确认才能发送外部请求 |
+
+**Antigravity 验证进度**　Windows 和 Linux 的 SDK 模拟均能读取卡片。无界面测试中的确认请求被取消，未向复核方发送内容。已登录 IDE 的原生弹窗和真实账号调用仍待验证。[查看对比结果](docs/verification.md) · [配置 MCP](docs/install.md#终端网页和其他宿主)
+
+## 全部服务用量
+
+在设置页右上角打开「用量统计」。热力图按年显示每天的 Token 用量，趋势和模型占比可切换近 7 天或 30 天。图中使用示例数据。
+
+[![全部服务年度热力图、近 30 天每日用量和各模型占比。已报告和未返回用量的调用分别计数。](docs/analytics.png)](docs/orchestra-usage.png)
+
+统计只覆盖本机适配器记录的调用。未返回的 Token 不计入合计，宿主聊天用量、完整账单和套餐余额请到对应平台查看。[统计范围与清理方法](docs/install.md#本机统计)
+
+## 隐私与帮助
+
+- 外部角色会收到执行该步骤所需的内容，可能产生费用。连接测试也可能计费。调用失败不会自动转到另一计费渠道。
+- 订阅登录由厂商客户端管理。请勿分享本机设置链接、密钥、原始配置或用量数据库。详见[数据与权限](docs/install.md#数据与权限)。
+- [首次使用排查](docs/install.md#第一次打开) · [迁移与回滚](docs/install.md#迁移与回滚) · [停用与卸载](docs/install.md#停用与卸载) · [跨平台设计](docs/portable-design.md)
+- 由 [Icecube-Ss](https://github.com/Icecube-Ss) 维护。普通问题请提交 [Issue](https://github.com/Icecube-Ss/agent-orchestra/issues)，代码和文档改动请按[贡献指南](CONTRIBUTING.md)提交 Pull Request。敏感问题请[私下报告](SECURITY.md)。
 
 ## 商用与许可
 
-本版本采用 [Agent Orchestra 非商业使用许可协议 1.0](LICENSE)。个人学习、非商业教学、研究和社区交流可按协议免费使用、修改和分享。分发时请保留版权声明和许可全文，并注明修改。
+本项目公开源码，采用 [Agent Orchestra 非商业使用许可协议 1.0](LICENSE)。允许按协议用于个人学习、非商业教学、研究和社区交流。分发时须保留版权声明和许可全文，并注明修改。
 
-**商用请联系 [ice980906@hotmail.com](mailto:ice980906@hotmail.com)，取得书面授权后再使用。** 企业内部业务使用、商业产品集成、收费服务和客户交付均须授权，即使没有单独收取软件费用。申请时请说明使用主体、版本、用途和范围。
-
-本项目公开提供源码，商业使用受限。
+**商用须事先取得作者书面许可。** 企业内部业务使用、商业产品集成、收费服务和客户交付请联系 [ice980906@hotmail.com](mailto:ice980906@hotmail.com)，说明使用主体、版本、用途和范围。

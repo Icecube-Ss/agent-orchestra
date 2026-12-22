@@ -1,73 +1,96 @@
-# 协作卡片图集
+# Agent Orchestra 功能图集
 
-[返回项目首页](../README.md) · 选择标题展开海报，点击图片查看大图。海报包含设计示例和本机编辑器截图，离线版功能以首页说明为准。
+[返回首页](../README.md) · [安装与使用](install.md) · [服务与渠道](#服务与渠道) · [模型与额度](#模型与额度) · [时机与范围](#时机与范围) · [用量统计](#用量统计) · [离线预演](#离线预演)
+
+下图取自 V0.4 本机编辑器，使用示例配置和模拟用量。为便于阅读，局部视图按功能重新排版。点击图片可放大。
+
+## 一次代码复核
+
+假设要修改一段导出逻辑。让 Codex 负责判断需求和修改代码，ZCode 只检查结果。先看预览，确认服务、模型和分工。
+
+![本轮由 Codex 主导并执行，ZCode 独立复核。调用预览不会发起请求。](posters/01-cover.png)
+
+### 保存常用组合
+
+为不同任务保存不同分工。停用一个选项会保留配置，重新启用后还能继续用。
+
+![卡片选项列表。第二张是代码开发与独立复核，其他任务可选方案评审或多方复核。](posters/02-presets.png)
+
+### 分配角色
+
+主导和执行可以由同一方负责。独立复核可多选，已承担主导或执行的角色不能再复核自己。
+
+![项目主导与实际执行均为 Codex，独立复核使用 ZCode 默认模型。](posters/03-roles.png)
+
+## 服务与渠道
+
+切换标签页只改变正在查看的配置。要更换调用渠道，直接启用目标渠道并保存。先停用原服务会删除关联卡片。
+
+![ZCode 订阅与 API Key 共用一个服务入口，示例中启用了订阅。](posters/04-channels.png)
 
 <details>
-<summary>01 · 封面：Codex 主导，ZCode 执行，Antigravity 独立复核</summary>
+<summary><strong>添加外部服务</strong> · 查看官方目录和自定义 API 入口</summary>
 
-<a href="posters/01-cover.png"><img src="posters/01-cover.png" width="520" alt="封面：Codex 主导，ZCode 执行，Antigravity 独立复核"></a>
+选择官方目录里的服务，或在「自定义模型 API」里填写服务 ID、显示名称、协议和基础地址。可手动添加模型，也可从信任的服务获取模型列表。创建后需另行启用。[接入与删除说明](install.md#管理外部服务)
+
+![添加外部服务对话框。支持 OpenAI Chat Completions、Anthropic Messages 和 Gemini generateContent。](external.png)
 
 </details>
 
-<details>
-<summary>02 · 从常用卡片中选择本轮协作组合</summary>
+## 模型与额度
 
-<a href="posters/02-presets.png"><img src="posters/02-presets.png" width="520" alt="从常用卡片中选择本轮协作组合"></a>
+Antigravity 的主备模型需要分属不同额度组。ZCode 订阅共享资源池，达到上限后停止调用，不自动改用密钥。
+
+![示例中分别为 Claude 和 Gemini 选择了默认与备选思考强度。](posters/05-fallback.png)
+
+### 预演额度不足
+
+勾选「模拟默认模型额度用尽」检查备用路径。智能切换只在明确报告额度不足且满足条件时重试一次，下一次任务仍从默认模型开始。
+
+![模拟主模型额度不足后，Antigravity 复核步骤显示 Gemini 备选模型。](posters/06-simulation.png)
+
+## 时机与范围
+
+Codex 默认在新会话首条消息和空闲后的后续请求时询问。排队消息出队、执行中插话可以分开设置。
+
+![前两项时机默认开启，排队消息和执行中插话默认关闭。](posters/07-timing.png)
+
+### 按工作区或会话设置例外
+
+「继承」会跟随上一级。若某个会话单独设为「不弹卡」，它所在的工作区允许弹卡时，这个会话仍会跳过。
+
+![全局允许弹卡，阅读器和文档站继承默认值，个人实验工作区单独关闭。](posters/08-scope.png)
+
+<details>
+<summary><strong>协作设置全览</strong> · 查看示例卡片及模型策略</summary>
+
+安装会话规则后，在 Codex 新会话输入 **打开协作设置**。图中将调用预览与列表排在同一栏，实际编辑器在角色设置下方显示调用预览。
+
+![本机设置分栏示意。上方可展开弹卡范围和服务设置，下方选择并编辑卡片。](orchestra-settings.png)
 
 </details>
 
-<details>
-<summary>03 · 分别指定项目主导、实际执行和独立复核</summary>
+## 用量统计
 
-<a href="posters/03-roles.png"><img src="posters/03-roles.png" width="520" alt="分别指定项目主导、实际执行和独立复核"></a>
+查看全部已记录服务的年度热力图、未返回用量的调用次数和近期模型占比。下图为近 7 天，也可查看 [30 天示例](analytics.png)。
+
+![年度热力图、近一周每日 Token 趋势和模型占比。所有数字均为模拟数据。](orchestra-usage.png)
+
+## 离线预演
+
+下载 [V0.4 单文件预演](OrchestraLab-20261222-Codex-V0.4.html)，在本机浏览器打开。可以修改消息来源或模拟服务不可用，观察卡片列表如何变化。所有操作仅用于演示。
+
+![V0.4 离线预演。左侧选择协作卡，右侧查看各步骤、调用渠道与交互方式。](lab.png)
+
+<details>
+<summary>历史版本 · V0.2 离线原型与模拟统计</summary>
+
+[下载 V0.2 HTML](AgentOrchestra-20261222-Codex-V0.2.html) 后离线打开。示例只在当前页面生效，刷新重置。
+
+![V0.2 历史演示的协作设置和本轮预演。](preview.png)
+
+![V0.2 历史演示的用量统计，使用内置示例数据。](usage-tab.png)
 
 </details>
 
-<details>
-<summary>04 · ZCode 订阅与 API Key 渠道配置</summary>
-
-<a href="posters/04-channels.png"><img src="posters/04-channels.png" width="520" alt="ZCode 订阅与 API Key 渠道配置"></a>
-
-</details>
-
-<details>
-<summary>05 · Antigravity 主备模型与思考强度</summary>
-
-<a href="posters/05-fallback.png"><img src="posters/05-fallback.png" width="520" alt="Antigravity 主备模型与思考强度"></a>
-
-</details>
-
-<details>
-<summary>06 · 模拟主模型额度不足时的调用路径</summary>
-
-<a href="posters/06-simulation.png"><img src="posters/06-simulation.png" width="520" alt="模拟主模型额度不足时的调用路径"></a>
-
-</details>
-
-<details>
-<summary>07 · 新会话、后续消息、排队与插话的弹卡时机</summary>
-
-<a href="posters/07-timing.png"><img src="posters/07-timing.png" width="520" alt="新会话、后续消息、排队与插话的弹卡时机"></a>
-
-</details>
-
-<details>
-<summary>08 · 按工作区和会话设置弹卡范围</summary>
-
-<a href="posters/08-scope.png"><img src="posters/08-scope.png" width="520" alt="按工作区和会话设置弹卡范围"></a>
-
-</details>
-
-<details>
-<summary>09 · 在 Codex 内置浏览器修改协作设置</summary>
-
-<a href="orchestra-settings.png"><img src="orchestra-settings.png" width="520" alt="在 Codex 内置浏览器修改协作设置"></a>
-
-</details>
-
-<details>
-<summary>10 · 全部服务年度热力图、每日趋势和用量占比</summary>
-
-<a href="orchestra-usage.png"><img src="orchestra-usage.png" width="520" alt="全部服务年度热力图、每日趋势和用量占比"></a>
-
-</details>
+[返回图集顶部](#agent-orchestra-功能图集) · [返回首页](../README.md)
