@@ -1,0 +1,1080 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>协作卡片设置</title>
+<style>
+:root{color-scheme:light dark;--bg:#f3f5f8;--panel:white;--ink:#192333;--note:#536275;--line:#d8dee7;--accent:#1457bd;--tint:#eaf2ff;--red:#b02028}
+@media(prefers-color-scheme:dark){:root{--bg:#101216;--panel:#1b1f26;--ink:#f6f7fa;--note:#c1cad8;--line:#485363;--accent:#a4caff;--tint:#223852;--red:#ffb4aa}}
+:root[data-appearance="light"]{color-scheme:light dark;--bg:#f3f5f8;--panel:white;--ink:#192333;--note:#536275;--line:#d8dee7;--accent:#1457bd;--tint:#eaf2ff;--red:#b02028;color-scheme:light}:root[data-appearance="dark"]{--bg:#101216;--panel:#1b1f26;--ink:#f6f7fa;--note:#c1cad8;--line:#485363;--accent:#a4caff;--tint:#223852;--red:#ffb4aa;color-scheme:dark}#appearance{width:auto}#list small{display:block;margin-top:4px} @media(prefers-contrast:more){:root{--line:currentColor;--note:var(--ink)}}
+*{box-sizing:border-box}body{margin:0 auto;padding:32px 16px;max-width:1140px;background:var(--bg);color:var(--ink);font:1rem/1.55 system-ui,"Microsoft YaHei",sans-serif}
+header,.bar,footer,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.bar,footer{justify-content:space-between}
+h1,h2,p{margin:0}h1{font-size:1.7rem;letter-spacing:-.04em}h2{font-size:1.1rem}p,small,#msg{color:var(--note);font-size:.92rem}
+main{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;margin:24px 0;align-items:start}
+section{background:var(--panel);padding:16px;border:1px solid var(--line);border-radius:18px;min-width:0}
+button,select,input{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px;min-width:0}
+button{cursor:pointer;font-weight:500}button:hover:enabled{background:var(--tint);border-color:var(--accent)}button:active:enabled{transform:translateY(1px)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#save{background:var(--accent);color:var(--panel);padding-inline:24px}#del,#on.disable-service,.err{color:var(--red)!important}
+#list{margin-top:12px;display:grid;gap:4px}#list button{display:flex;align-items:center;gap:12px;text-align:left;border-color:transparent;font-size:.94rem;overflow-wrap:anywhere;min-height:52px}
+#list [aria-pressed=true]{background:var(--tint);border-color:var(--accent);color:var(--accent)}
+b{font-size:.84rem;font-variant-numeric:tabular-nums;min-width:28px;text-align:center}
+fieldset{border:0;margin:16px 0 0;padding:0;min-width:0}legend{padding:0;margin-bottom:4px}label{display:flex;align-items:center;gap:8px;min-height:44px}input[type=checkbox]{width:19px;min-height:19px;accent-color:var(--accent);margin:0}
+#name,select{width:100%}.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 16px}
+#summary{padding:16px;background:var(--bg);border-radius:12px;margin:16px 0;overflow-wrap:anywhere}
+footer{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
+@media(max-width:850px){main{grid-template-columns:1fr}body{padding-top:16px}}@media(max-width:470px){.cols{grid-template-columns:1fr}}
+#setup input:not([type=checkbox]){width:100%}#setup{margin:8px 0}#setup small{display:block;margin-top:6px}
+#setup .cols>div{min-width:0}#setup .cols select{min-width:0;max-width:100%}#setup .cols input:not([hidden]){margin-top:6px}#setup [hidden]{display:none!important}
+#setup .cols{margin:0 0 8px}#setup .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:16px}
+#setup .apply,#signin.apply{color:var(--panel);background:var(--accent)}#feedback{overflow-wrap:anywhere;color:var(--note)}
+#list b{flex-shrink:0}#setup .keyrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+p.notice,#agentName,.planNotice{font-family:SimHei,"黑体","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-weight:700}
+p.notice{position:relative;padding-inline-start:1em}
+#agentName{color:var(--red)}
+p.notice::before{content:"*";position:absolute;inset-inline-start:0}
+#backupRow[hidden],#retryHelp[hidden],#poolHelp[hidden]{display:none!important}
+</style>
+<header><div><h1>协作卡片设置</h1><p class="notice">本机所有工作区 · 保存后下次弹卡生效</p></div>
+<div class="row"><select id="appearance"></select><button id="language" lang="en">English</button><span id="msg" role="status">加载中…</span><button id="save" disabled>保存更改</button></div></header>
+<style>
+#connections{margin-top:24px}summary{cursor:pointer;min-height:44px;line-height:1.6;padding:10px 0;font-weight:600}
+#panel{display:grid;grid-template-columns:minmax(230px,1fr) 2fr;gap:24px;margin:16px 0}
+#subscription{width:min(440px,90vw);border:1px solid var(--accent);border-radius:16px;background:var(--panel);color:inherit;padding:24px}
+#subscription::backdrop{background:#0008}
+#subscription .row{justify-content:flex-end;margin-top:20px}
+#continueSub{background:var(--accent);color:var(--panel)}
+#picks{display:grid;min-width:0;grid-template-columns:minmax(0,1fr);align-content:start;gap:4px}#picks button{text-align:left;overflow-wrap:anywhere}
+#picks [aria-pressed=true]{color:var(--accent);background:var(--tint);border-color:var(--accent)}
+#account{border-top:1px solid var(--line);margin:16px 0;padding-top:16px}
+.pathrow{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center}
+#paths{white-space:pre-wrap;font:14px/1.6 monospace;overflow-wrap:anywhere}
+#eye{display:grid;place-items:center;padding:0}#eye[aria-pressed=false] .slash{display:none}
+#region select{width:auto}#region[hidden]{display:none}
+html:lang(en) p.notice{font-family:inherit}
+html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
+#channels:not([hidden]){margin-bottom:16px}
+#channels .row{gap:4px}
+#channels button{flex:1}
+#channels [aria-pressed=true]{color:var(--accent);background:var(--tint);border-color:var(--accent);font-weight:700}
+#apiOnlyNote .keyOnly{display:inline-block;border:1px solid currentColor;border-radius:8px;padding:0 8px;margin-inline-end:8px}
+#routeWarning,#cardRoute,#apiOnlyNote{color:var(--red);font-weight:700;font-size:14px;line-height:1.6}
+#guide{background:var(--bg);padding:16px;border-radius:14px;min-width:0;overflow-wrap:anywhere}
+#guide a{display:inline-block;color:var(--accent);padding:10px 0;margin-right:16px}
+#guide p{margin:8px 0}#guide pre{white-space:pre-wrap;word-break:break-all;background:var(--panel);padding:12px;border-radius:8px;font-size:.93rem;user-select:all}
+#arkLevels label{display:inline-flex;align-items:center;min-height:44px;margin:0}
+#arkLevels{gap:12px;flex-wrap:wrap}
+#guide li{margin-bottom:8px}
+#guide ol{padding-left:24px}
+#filtered{margin:8px 0}
+@media(max-width:730px){#panel{grid-template-columns:1fr}}
+</style>
+<dialog id="subscription" aria-labelledby="subTitle" aria-describedby="subText">
+<h2 id="subTitle">Codex CLI · 已通过订阅登录会话</h2>
+<p id="subText"></p><p>继续使用可查看独立 CLI 设置，不会自动启用或发送任务。</p>
+<form method="dialog" class="row"><button value="cancel" autofocus>取消</button><button id="continueSub" value="continue">继续使用</button></form>
+</dialog>
+<style>
+.policyPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0;align-items:start}
+.policyPair label,.policyPair .who{display:flex;align-items:center;min-height:44px;margin:0;overflow-wrap:anywhere}
+.policyPair select{height:44px;text-overflow:ellipsis}
+.policyPair small,#forecast small{display:block;overflow-wrap:anywhere;margin-top:4px}
+#forecast{background:var(--bg);padding:12px 16px;border-radius:12px;margin-top:12px}
+#forecast label{gap:8px;font-size:.9rem}
+#forecast [hidden],#forecast[hidden]{display:none}
+#forecastRows div{margin-top:8px;border-top:1px solid var(--line);padding-top:8px;overflow-wrap:anywhere}
+@media(max-width:520px){.policyPair{grid-template-columns:minmax(0,1fr);gap:0}}
+#scopeBox{margin-top:24px}
+#triggerSet{min-width:0;border:1px solid var(--line);border-radius:12px;margin:16px 0 8px;padding:8px 14px 14px}
+#triggerLegend{padding:0 6px;font-weight:700}
+#triggerGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:8px 16px}
+#triggerGrid label{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px;background:var(--bg);border-radius:10px;margin:0;cursor:pointer}
+#triggerGrid small{display:block}
+#triggerGrid input{flex:none;accent-color:var(--accent)}
+#scopeBox .row{margin:12px 0}
+#scopeBox select{width:auto;max-width:100%}
+#scopeQuery{flex:1 1 210px}
+#scopeList{max-height:340px;overflow:auto;padding:6px}
+#scopeList label{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:10px 0;margin:0}
+#scopeList span{min-width:0;overflow-wrap:anywhere}
+#scopeList small{display:block}
+#scopeList select{flex:none}
+#scopeList select.explicit{border-color:var(--accent);background:var(--tint)}
+@media(max-width:590px){#scopeList label{align-items:stretch;flex-direction:column;gap:6px}#scopeBox select{width:100%}}
+</style>
+<section id="scopeBox" hidden><details id="scopePanel"><summary id="scopeTitle"></summary>
+<p id="scopeNote"></p>
+<fieldset id="triggerSet"><legend id="triggerLegend"></legend><div id="triggerGrid"></div></fieldset>
+<p id="triggerHint"></p>
+<div class="row"><strong id="scopeLabel"></strong><select id="scopeDefault" aria-labelledby="scopeLabel"></select>
+<button id="scopeUndo"></button></div>
+<div class="row"><select id="scopeKind"></select><input type="search" id="scopeQuery"><button id="scopeReload"></button></div>
+<p id="inheritHelp" class="notice"></p>
+<p id="scopeInfo" role="status"></p><div id="scopeList"></div>
+</details></section>
+<section id="connections" hidden>
+<details id="expand" open><summary id="overview">服务与接入</summary>
+<div class="bar"><p class="notice">安装宿主为 <span id="agentName">当前Agent</span>。停用外部服务会删除所有相关卡片选项，保留接入设置。</p><button id="check">重新检测</button></div>
+<div id="panel"><div id="picks"></div><div id="guide">
+<div id="channels" hidden><div class="row" role="group" aria-label="接入渠道">
+<button id="tabSub">订阅配置</button><button id="tabKey">API Key 配置</button></div>
+<p id="routeWarning"></p></div>
+<div class="bar"><h2 id="provider"></h2><button type="button" id="on" aria-describedby="local">启用服务</button></div>
+<p id="apiOnlyNote" hidden><span class="keyOnly" id="keyOnlyLabel"></span><span id="keyOnlyHelp"></span></p><p id="local" role="status"></p><button id="cliDetails" hidden></button><div id="setup">
+<div id="zkBox" hidden>
+<label for="zkProfile">ZCode 密钥配置</label><select id="zkProfile"></select>
+<label for="zkModel">模型 ID</label><select id="zkModel"></select>
+<div class="actions"><button class="apply" id="zkSave">保存接入设置</button></div>
+</div><div id="directBox" hidden>
+<div id="bailianName"><label for="bailianVendor">模型商名称</label><input id="bailianVendor" maxlength="31" autocomplete="off"><small id="bailianPreview"></small></div>
+<div id="mmBox" hidden><label for="mmRegion">服务站点</label><select id="mmRegion"><option value="cn">中国站</option><option value="io">国际站</option></select>
+<datalist id="mmModels"><option value="MiniMax-M4"></option><option value="MiniMax-M3.1-Flash"></option></datalist></div>
+<div id="directPrimary"><div><label id="directLabel" for="directPrimarySelect">默认模型</label><select id="directPrimarySelect"></select><input hidden id="directModel" autocomplete="off" spellcheck="false" aria-label="模型 ID" placeholder="模型 ID"></div><div id="directThinking"><label for="directEffort">默认思考强度</label><select id="directEffort"></select></div></div>
+<div id="directAlternate" hidden>
+<div class="cols"><div><label for="directBackupSelect">备选模型</label><select id="directBackupSelect"></select><input hidden id="directBackup" autocomplete="off" spellcheck="false" aria-label="模型 ID" placeholder="模型 ID"></div><div><label for="directBackupEffort">备选思考强度</label><select id="directBackupEffort"></select></div></div>
+<button id="directSwap" type="button">互换主备模型</button>
+<small>同时互换模型和思考强度，保存接入设置后生效。额度用尽时不会自动重试。</small></div>
+<small>各模型支持的档位不同。请按官方模型文档选择，不确定时保留自动。</small>
+<label for="directUrl">接口地址</label><input id="directUrl" type="url" spellcheck="false">
+<small id="directHint"></small>
+<label for="directKey">API Key</label><div class="keyrow"><input id="directKey" type="password" autocomplete="new-password"><button id="directTest">测试连接</button></div>
+<small>密钥仅保存到本机凭据管理器。测试会发起一次可能计费的请求。</small>
+<div class="actions"><button class="apply" id="directSave">保存接入设置</button><button id="directCancel">取消修改</button></div>
+</div>
+<div id="arkbox" hidden>
+<label for="vendor">模型商名称</label><input id="vendor" maxlength="31" placeholder="例如 DeepSeek" autocomplete="off">
+<small id="vendorHint"></small>
+<div class="cols"><div><label for="arkPrimarySelect">默认模型</label><select id="arkPrimarySelect"></select><input hidden id="modelid" autocomplete="off" spellcheck="false" aria-label="模型 ID 或接入点 ID" placeholder="模型 ID 或接入点 ID"></div><div><label for="arkEffort">默认思考强度</label><select id="arkEffort" aria-describedby="arkHelp"></select></div></div>
+<div id="arkAlternate" hidden>
+<div class="cols"><div><label for="arkBackupSelect">备选模型</label><select id="arkBackupSelect"></select><input hidden id="arkBackup" autocomplete="off" spellcheck="false" aria-label="模型 ID 或接入点 ID" placeholder="模型 ID 或接入点 ID"></div><div><label for="arkBackupEffort">备选思考强度</label><select id="arkBackupEffort"></select></div></div>
+<div id="arkLevels" class="row" role="group" aria-label="支持的思考强度"></div>
+<small id="arkHelp" aria-live="polite"></small>
+<button id="arkSwap" type="button">互换主备模型</button>
+<small>同时互换模型和思考强度，保存接入设置后生效。额度用尽时不会自动重试。</small></div>
+<label for="endpoint">接口地址</label><input type="url" id="endpoint" spellcheck="false">
+<small>仅支持 Ark 北京区域 Chat 接口。模型商名称自动保存，其他参数需单独保存。</small>
+<label for="apikey">API Key</label><div class="keyrow"><input type="password" id="apikey" autocomplete="new-password"><button id="testkey">测试连接</button></div>
+<div class="actions"><button class="apply" id="saveark">保存接入设置</button><button id="clearark">取消修改</button></div>
+</div>
+<div id="zbox" hidden>
+<div class="cols"><div><label for="zmodel">默认模型</label><select id="zmodel"></select></div><div><label for="effort">默认思考强度</label><select id="effort"></select></div></div>
+<div id="backupRow" class="cols"><div><label for="backup">备选模型</label><select id="backup"></select></div><div><label for="backupLevel">备选思考强度</label><select id="backupLevel"></select></div></div>
+<small id="routeHelp"></small>
+<small id="poolHelp"></small>
+<small id="retryHelp">仅在明确提示额度不足时切换一次。下次任务仍优先使用默认模型。设置只影响本工具的独立调用。</small>
+<div class="actions"><button class="apply" id="savez">保存模型设置</button><button id="clearz">恢复默认</button></div>
+</div><small role="status" id="feedback"></small></div><div id="account" hidden>
+<div class="row"><button id="signin" class="apply">一键配置</button><span id="loginPlatform" hidden></span><label id="region" hidden>登录平台 <select id="zlogin"><option value="bigmodel">BigModel</option><option value="zai">Z.AI</option></select></label></div>
+<p id="loginState" role="status"></p>
+</div><div id="storage" hidden><strong>存储位置</strong>
+<div class="pathrow"><output id="paths" dir="ltr"></output><button id="eye" type="button" aria-pressed="false" aria-label="显示存储位置"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg></button></div>
+<small id="storageHint"></small></div><div id="instructions"><div id="steps"></div><pre id="note" hidden></pre>
+<div class="row"><button id="assist">复制接入请求</button><button id="solo">只搭配此服务</button><button id="pair">补齐与当前 Agent 会话区的组合</button></div><p class="notice">「只搭配此服务」会停用其他外部服务并删除相关选项，再补齐与此服务的组合。</p></div>
+</div></div>
+<p class="notice">检测不发送任务、不验证余额。安装和授权由你主动完成。不要将密钥或验证码发到聊天里。</p>
+</details>
+</section>
+
+<main hidden id="app" style="display:none">
+<section><div class="bar"><h2>卡片选项 <small id="count"></small></h2><button id="add">＋ 新增选项</button></div>
+<p class="notice">停用选项会保留分工，保存后不再弹出该项。停用外部服务会删除相关选项。</p><p class="notice" id="tip"></p><label><input type="checkbox" id="all">查看暂不可用的组合</label><div id="list"></div></section>
+<section><div class="bar"><h2>编辑选项</h2><button id="enabled" type="button"></button></div>
+<fieldset id="fields"><div class="bar"><label for="name">显示名称</label><button id="auto">按分工生成名称</button></div>
+<input id="name" style="margin:8px 0" maxlength="100" aria-describedby="hint"><p id="hint">名称只用于显示，实际分工以下方设置为准。</p>
+<div class="policyPair"><div><label for="lead">项目主导</label><select id="lead"></select></div><div id="leadPolicy"></div></div>
+<div class="policyPair"><div><label for="execute">实际执行</label><select id="execute"></select></div><div id="executePolicy"></div></div>
+<fieldset><legend>独立复核 · 可多选</legend><div id="review" class="row"></div><div id="reviewPolicies"></div></fieldset>
+<div id="forecast"><div class="bar"><strong id="forecastTitle"></strong><label id="simulateRow"><input id="simulate" type="checkbox"><span id="simulateText"></span></label></div><div id="forecastRows" aria-live="polite"></div></div></fieldset>
+<div id="summary" aria-live="polite"></div><p id="cardRoute" hidden></p>
+<div class="bar"><div class="row"><button id="up">↑ 上移</button><button id="down">↓ 下移</button></div><button id="duplicateCard" type="button"></button><button id="del">删除选项</button></div>
+<footer><button id="reset">恢复默认一项</button><button id="undo">撤销未保存更改</button></footer>
+</section></main>
+<p class="notice">仅第一项固定保留「<span id="defaultName">当前会话区模型</span>」，60 秒未选择时使用。外部服务会收到必要内容。OpenAI API 和 Claude API 按用量计费。</p>
+<script>
+
+const $=id=>document.getElementById(id)
+let token
+async function openEditor(){
+ try {
+  const ticket=location.hash.slice(1)
+  if(ticket){
+   history.replaceState(null,'',location.pathname)
+   const response=await fetch('/open',{method:'POST',headers:{'X-Session':ticket}})
+   if(!response.ok)throw Error()
+   token=await response.json()
+   sessionStorage.setItem('orchestra',token)
+  }else token=sessionStorage.getItem('orchestra')
+  if(!token)throw Error()
+  await sync(false)
+ }catch{
+  status(english?'Open settings again in Codex':'请在 Codex 中重新打开协作设置',true)
+ }
+}
+const words=/*dictionary*/{},english=document.documentElement.lang==='en'
+function L(t){
+ if(!english||!t)return t
+ const key=t.trim()
+ return Object.hasOwn(words,key)?t.replace(key,()=>words[key]):t
+}
+function localizedError(t){
+ const msg=L(t)
+ return english&&/[一-鿿]/.test(msg)?'Check your settings and try again. '+(t.match(/HTTP \d+/)?.[0]||''):msg
+}
+if(english){
+ const walker=document.createTreeWalker(document.documentElement,NodeFilter.SHOW_TEXT)
+ while(walker.nextNode()){
+  const n=walker.currentNode
+  if(!n.parentElement.closest('style,script'))n.data=L(n.data)
+ }
+ for(const a of ['placeholder','aria-label'])for(const e of document.querySelectorAll('['+a+']'))e.setAttribute(a,L(e.getAttribute(a)))
+ $('language').textContent='简体中文';$('language').lang='zh-CN'
+}
+const bi=(zh,en)=>english?en:zh
+async function localPost(path,data){
+ const r=await fetch(path,{method:'POST',headers:{'X-Session':token,'Content-Type':'application/json'},body:JSON.stringify(data)})
+ if(!r.ok)throw Error('Request failed')
+ return r.json()
+}
+$('language').onclick=async()=>{
+ if(dirty()||busy||$('apikey').value||$('directKey').value){status(bi('请先保存或撤销修改再切换语言','Save or discard edits before switching languages.'),true);return}
+ try{await chain;await localPost('/language',{lang:english?'zh-CN':'en'});location.reload()}
+ catch{status(bi('请重新打开桌面快捷方式','Reopen the desktop shortcut.'),true)}
+}
+let pathService='',pathVersion=0,account='',poll,maskTimer,sequence=0
+function mask(){
+ pathVersion++;clearTimeout(maskTimer)
+ $('paths').textContent='•••••••• / ••••••••'
+ $('eye').setAttribute('aria-pressed','false')
+ $('eye').title=$('eye').ariaLabel=bi('显示存储位置','Show storage locations')
+}
+$('eye').onclick=async()=>{
+ if($('eye').getAttribute('aria-pressed')==='true'){mask();return}
+ const id=++pathVersion
+ try{
+ const info=await localPost('/signin',{action:'path',service:pathService})
+ if(id!==pathVersion||document.hidden||!$('expand').open)return
+ const labels={profile:bi('ZCode 客户端配置','ZCode client profile'),env:bi('环境变量','Environment variable'),vault:bi('Windows 凭据管理器 · 目标名称','Windows Credential Manager · Target name')}
+ $('paths').textContent=info.kind?labels[info.kind]+' · '+info.target:bi('授权记录 · ','Authorization record · ')+info.path+'\n'+bi('客户端凭据 · ','Client credentials · ')+(info.native||bi('由官方客户端管理，未确认文件路径','Managed by the official client. File path unavailable.'))
+ $('eye').setAttribute('aria-pressed','true')
+ $('eye').title=$('eye').ariaLabel=bi('隐藏存储位置','Hide storage locations')
+ maskTimer=setTimeout(mask,20000)
+ }catch{if(id!==pathVersion)return;mask();$('paths').textContent=bi('无法读取路径，请重新打开设置。','Reopen settings to read paths.')}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)mask()})
+$('expand').addEventListener('toggle',()=>{if(!$('expand').open)mask()})
+function showAccount(){
+ const next=Object.hasOwn(profile.subscriptions,pick)?pick:''
+ $('account').hidden=!next
+ if(next===account)return
+ account=next;sequence++;mask();clearTimeout(poll)
+ $('region').hidden=account!=='ZCode'
+ const platform={'Claude Code':'Claude.ai','Codex CLI':'ChatGPT','Antigravity':'Google'}[account]
+ $('loginPlatform').hidden=!platform
+ $('loginPlatform').textContent=platform?bi('登录平台 · ','Sign-in provider · ')+platform:''
+ $('loginState').textContent=''
+ if(account)auth('status')
+}
+async function auth(action){
+ const id=sequence,service=account
+ clearTimeout(poll)
+ $('signin').disabled=true
+ const messages={
+ idle:bi('由官方客户端保存登录。授权不会自动启用协作。','The official client saves sign-in. Collaboration stays unchanged.'),
+ saved:bi('已有本机授权记录，当前状态见本机检测。','Local authorization recorded. See the current connection check.'),
+ waiting:bi('请在浏览器中完成授权，最多等待 5 分钟。','Finish authorization in your browser within five minutes.'),
+ missing:bi('请先按下方说明安装官方客户端。','Install the official client using the instructions below.'),
+ failed:bi('未确认授权。请检查客户端登录或使用下方官方指引。','Sign-in not confirmed. Check the client or follow the official steps below.'),
+ unchanged:bi('已有登录未更新，请在客户端核对账号。','Login unchanged. Verify your account in the client.'),
+ timeout:bi('授权超时，请重试。','Sign-in timed out. Try again.'),
+ busy:bi('另一个授权正在进行，请稍后重试。','Another sign-in is in progress. Try again later.'),
+ done:bi('授权已保存。请核对模型设置。','Sign-in saved. Review your model settings.')
+ }
+ try{
+ const {status:result,provider}=await localPost('/signin',service==='ZCode'?{action,service,provider:$('zlogin').value}:{action,service})
+ if(sequence!==id)return
+ if(service==='ZCode'&&provider&&['saved','done'].includes(result))$('zlogin').value=provider
+ $('loginState').textContent=messages[result]||messages.failed
+ $('signin').disabled=$('zlogin').disabled=result==='waiting'
+ if(result==='waiting')poll=setTimeout(()=>auth('poll'),1500)
+ if(result==='done'&&action!=='status'){
+   const read=async path=>(await fetch(path,{headers:{'X-Session':token}})).json()
+   const fresh=await read('/check'),updated=await read('/models')
+   state=fresh;profile=updated;if(english&&profile.host===services[0])profile.host=L(profile.host);routeService='';render()
+ }
+ }catch{if(sequence===id){$('signin').disabled=false;$('loginState').textContent=messages.failed}}
+}
+$('signin').onclick=()=>{mask();auth('start')}
+let enabled=[],state={},pick='Codex CLI'
+let scope, directory=[], scopeLoaded=false, scopeError=false
+const snapshot=()=>JSON.stringify({rows,enabled,scope})
+const scopeMode=v=>v?bi('允许弹卡','Allow'):bi('不弹卡','Skip')
+const scopeKind=$('scopeKind'),scopeQuery=$('scopeQuery'),scopeDefault=$('scopeDefault')
+scopeKind.add(new Option(bi('工作区','Workspaces'),'folders'))
+scopeKind.add(new Option(bi('会话','Chats'),'threads'))
+scopeKind.setAttribute('aria-label',bi('按范围查看','Scope type'))
+scopeQuery.placeholder=bi('搜索工作区路径或会话名称','Search workspace paths or chat names')
+scopeQuery.setAttribute('aria-label',scopeQuery.placeholder)
+$('scopeLabel').textContent=bi('全局默认','Global default')
+for(const v of [true,false])scopeDefault.add(new Option(scopeMode(v),String(v)))
+$('scopeReload').textContent=bi('刷新列表','Refresh list')
+$('scopeUndo').textContent=bi('撤销范围修改','Undo scope edits')
+$('scopeNote').textContent=bi('先选择弹卡时机，再设置允许弹卡的范围。会话优先于工作区，工作区优先于全局默认。列表仅显示 Codex 侧栏「项目」下的工作区和会话，包括暂无聊天的项目。点击顶部「保存更改」生效。','Choose when and where to ask. Chat rules override workspace rules, then the global default applies. Only sidebar projects and their chats are listed, including empty projects. Save changes at the top to apply.')
+$('triggerLegend').textContent=bi('弹卡时机 · 所有允许的范围','When to ask in allowed locations')
+$('triggerHint').textContent=bi('取消勾选以上所有选项即可暂停弹卡。回复卡片或回答澄清问题时不会弹卡。自动化任务、后台任务、子代理任务和来源不明的消息也不会触发弹卡。','Clear all to pause. Picker replies, clarifications, automations, background tasks, subagents and unknown sources always skip.')
+const triggerInputs={}
+for(const [key,title,hint] of [
+ ['first',bi('新会话首条消息','First message'),bi('手动发起新会话时询问','Ask when starting a chat manually.')],
+ ['follow',bi('已有会话后续消息','Follow-up messages'),bi('空闲时每次发送新请求都询问','Ask for each new request sent while idle.')],
+ ['queue',bi('排队消息','Queued messages'),bi('出队开始处理时询问，不影响前一轮','Ask when the queued turn starts.')],
+ ['steer',bi('执行中插话','Mid-turn instructions'),bi('识别到新指令后询问，仅影响后续工作','Ask after a new instruction is identified. Only remaining work changes.')]
+]){
+ const row=document.createElement('label'),box=triggerInputs[key]=document.createElement('input'),name=document.createElement('span'),detail=document.createElement('small')
+ box.type='checkbox';box.id='trigger-'+key;name.textContent=title;detail.textContent=hint
+ box.onchange=()=>{scope.triggers[key]=box.checked;drawScope(true);update()}
+ name.append(detail);row.append(box,name);$('triggerGrid').append(row)
+}
+function drawScope(keep=false){
+ $('scopeBox').hidden=false
+ scope.triggers??={first:true,follow:true,queue:false,steer:false}
+ for(const [k,box] of Object.entries(triggerInputs))box.checked=scope.triggers[k]
+ scopeDefault.value=String(scope.default)
+ $('scopeUndo').disabled=!base||base==='[]'||JSON.stringify(scope)===JSON.stringify(JSON.parse(base).scope)
+ $('scopeTitle').textContent=bi('弹卡范围 · 全局默认','Card visibility · Global default ')+scopeMode(scope.default)+' · '+Object.keys(scope.folders).length+bi(' 个工作区、',' workspaces, ')+Object.keys(scope.threads).length+bi(' 个会话已单独设置',' chat overrides')
+ if(!Object.values(scope.triggers).some(Boolean))$('scopeTitle').textContent=bi('弹卡范围 · 已暂停弹卡','Card visibility · Paused')
+ if(!$('scopePanel').open)return
+ const kind=scopeKind.value, chats=kind==='threads', rules=scope[kind], q=scopeQuery.value.trim().toLowerCase()
+ $('inheritHelp').textContent=(chats
+  ?bi('选择「继承」后，会话跟随所属工作区。工作区未单独设置时，跟随全局默认。','Inherited chats follow their workspace. If it has no override, the global default applies.')
+  :bi('选择「继承」后，工作区会随全局默认一起变化。','Inherited workspaces follow changes to the global default.'))
+  +bi('单独选择「允许弹卡」或「不弹卡」可固定该规则，仍受弹卡时机限制。',' Choosing Allow or Skip fixes the rule here. Trigger settings still apply.')
+ const list=$('scopeList'), entries=new Map(), frag=document.createDocumentFragment()
+ for(const x of directory){
+  if(chats && x.id)entries.set(x.id,x)
+  if(!chats && !x.id && x.path)entries.set(x.path,x)
+ }
+ let count=0
+ for(const [key,x] of entries){
+  if(![key,x.path,x.name,x.project].join(' ').toLowerCase().includes(q))continue
+  count++
+  const row=document.createElement('label'),name=document.createElement('span'),note=document.createElement('small'),pick=document.createElement('select')
+  name.textContent=x.name
+  note.textContent=chats?(x.project||x.path)+' · '+key.slice(-8):x.path
+  name.append(note)
+  const inherited=(chats?scope.folders[x.path]:undefined)??scope.default
+  pick.setAttribute('aria-describedby','inheritHelp')
+  const origin=chats && Object.hasOwn(scope.folders,x.path)?bi('继承工作区','Inherit workspace'):bi('继承全局默认','Inherit global default')
+  pick.add(new Option(origin+' · '+scopeMode(inherited),''))
+  for(const v of [true,false])pick.add(new Option(scopeMode(v),String(v)))
+  pick.value=String(rules[key]??'')
+  pick.classList.toggle('explicit',!!pick.value)
+  pick.onchange=()=>{
+   if(pick.value)rules[key]=pick.value==='true'
+   else delete rules[key]
+   pick.classList.toggle('explicit',!!pick.value)
+   drawScope(true);update()
+  }
+  row.append(name,pick);frag.append(row)
+ }
+ if(!keep)list.replaceChildren(frag)
+ $('scopeInfo').textContent=scopeError?bi('无法读取侧栏项目，请刷新重试。','Could not load sidebar projects. Try refreshing.'):!scopeLoaded?bi('读取中…','Loading…'):count?bi('匹配 ','Matches · ')+count:bi('没有匹配项','No matches')
+}
+async function loadDirectory(){
+ $('scopeReload').disabled=true
+ try{
+  const response=await fetch('/scope-list',{headers:{'X-Session':token}})
+  const data=await response.json()
+  if(!response.ok||!Array.isArray(data))throw Error()
+  directory=data;scopeLoaded=true;scopeError=false
+ }catch{directory=[];scopeError=true}
+ finally{$('scopeReload').disabled=false;drawScope()}
+}
+$('scopePanel').ontoggle=()=>{if($('scopePanel').open){drawScope();if(!scopeLoaded)loadDirectory()}}
+$('scopeReload').onclick=loadDirectory
+scopeKind.onchange=()=>{scopeQuery.value='';drawScope()}
+scopeQuery.oninput=()=>drawScope()
+scopeDefault.onchange=()=>{scope.default=scopeDefault.value==='true';drawScope();update()}
+$('scopeUndo').onclick=()=>{scope=JSON.parse(base).scope;drawScope();update()}
+const role=s=>groupOf(s)?.sub||s
+const channel=s=>enabled.find(v=>role(v)===role(s))
+const usable=s=>s===services[0]||!!state[channel(s)]?.ok
+const works=x=>[x.lead,x.execute,...x.review].every(usable)
+const bailian='Alibaba Cloud Model Studio',cli='Codex CLI'
+const mmPlan='MiniMax Token Plan',mmAPI='MiniMax API'
+const mini=s=>s===mmPlan||s===mmAPI
+const mmUrl=region=>'https://api.minimax.'+region+'/v1/chat/completions'
+const arkPlan='Ark Plan',aliPlan='AliBailian Token Plan'
+const planServices=[arkPlan,aliPlan]
+const guides={
+[mmPlan]:[bi('在 MiniMax 开放平台的 Token Plan 页面获取 sk-cp 专属密钥。','Get a dedicated sk-cp key from your MiniMax Token Plan page.'),bi('使用订阅套餐，额度和超额规则以平台设置为准。','Plan limits and overages follow your MiniMax account settings.'),[],'',[[bi('中国站订阅','China plan'),'https://platform.minimax.cn/subscribe/token-plan'],[bi('国际站订阅','Global plan'),'https://platform.minimax.io/subscribe/token-plan']]],
+[mmAPI]:[bi('在对应站点的开放平台创建普通 API Key。','Create a regular API key on the matching MiniMax platform.'),bi('按量计费，请先确认余额及模型价格。','Usage is billed separately. Check pricing and balance first.'),[],'',[[bi('中国站接口','China API'),'https://platform.minimax.cn/docs/api-reference/text-openai-api'],[bi('国际站接口','Global API'),'https://platform.minimax.io/docs/api-reference/text-openai-api']]],
+
+'ZCode API Key':[bi('密钥由 ZCode 客户端保管。此处只选择已配置的渠道和模型。','ZCode stores the key. Select an existing client profile and model here.'),bi('Coding Plan 与标准 API 的计费方式不同，请核对所选方案。','Check whether your profile uses Coding Plan or standard API billing.'),[bi('在 ZCode 的模型设置中选择 BigModel 或 Z.AI，使用 API Key 完成接入。','Open ZCode model settings and connect BigModel or Z.AI with an API key.'),bi('返回此页点击「重新检测」，选择配置与模型并保存。','Check again here, choose a profile and model, then save.')],'',[[bi('官方接入说明','Official setup guide'),'https://zcode.z.ai/en/docs/configuration']]],
+'Codex CLI':[
+L('使用 ChatGPT 登录 · 适合已有订阅的用户。若当前Agent 已是 Codex，无需重复接入。另行启用会启动独立的只读 CLI 任务。'),
+L('用量受 ChatGPT 套餐、工作区和额外额度设置影响。这里不会自动改用按量计费的 API。'),
+[L('安装 Node.js 后，在 PowerShell 中按需运行安装命令。已安装可跳过，先用 codex login status 检查现有登录。'),L('运行 codex login，亲自在浏览器确认账号和工作区。无浏览器时可尝试 codex login --device-auth，按提示授权。'),L('运行 codex login status 确认显示 ChatGPT。若已使用 API Key，不要直接覆盖现有登录。')],
+'npm install -g @openai/codex\ncodex login\ncodex login status',
+[[L('安装说明'),'https://developers.openai.com/codex/cli/'],[L('授权方式'),'https://developers.openai.com/codex/auth/'],[L('订阅用量'),'https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan']]],
+'Claude Code':[L('通过 Claude.ai 登录官方 Claude Code，独立任务只接收文本，禁用内置工具。'),L('使用 Claude.ai 账户额度，请核对套餐与额外用量设置。不会自动改用 API。'),[L('按官方文档安装最新版 Claude Code。'),L('在终端运行 claude auth login，选择 Claude.ai 并亲自完成授权。'),L('检查登录状态后重新检测。API Key 模式请用 Claude API。')],'claude auth login\nclaude auth status',[[L('安装与登录'),'https://code.claude.com/docs/en/quickstart'],[L('CLI 说明'),'https://code.claude.com/docs/en/cli-reference']]],
+'Claude API':[L('在 Claude Console 创建 API Key，填写可用的模型 ID。使用官方 Messages API。'),L('API 按量计费，与 Claude.ai 订阅分开。'),[],'',[[L('管理密钥'),'https://platform.claude.com/settings/keys'],['Messages API','https://platform.claude.com/docs/en/build-with-claude/working-with-messages']]],
+[bailian]:[L('在阿里云百炼北京地域创建 API Key，选择业务空间有权限的模型。使用 OpenAI 兼容 Chat 接口。'),L('按模型和用量计费，不使用 Qoder Token Plan 凭据。'),[],'',[[L('密钥管理说明'),'https://help.aliyun.com/zh/model-studio/get-api-key'],[L('Chat 接口'),'https://help.aliyun.com/zh/model-studio/compatibility-of-openai-with-dashscope']]],
+'DeepSeek API':[L('在 DeepSeek 开放平台创建 API Key，填写官方模型 ID。'),L('官方 API 独立计费，不使用 Ark 的凭据或额度。'),[],'',[[L('管理密钥'),'https://platform.deepseek.com/api_keys'],[L('Chat 接口'),'https://api-docs.deepseek.com/zh-cn/']]],
+'OpenAI API':[
+L('使用 API Key · 适合希望独立管理模型、项目和 API 账单的用户。通过 Responses API 发送文本，不直接操作本机。'),
+L('与 ChatGPT 订阅分开计费。先检查 API 组织、项目和余额，根据模型的输入、输出用量估算费用。不会自动切换到订阅。'),
+[L('在 OpenAI 开发者平台选择组织和项目，确认计费设置与可用模型，再创建项目密钥。'),L('在自己的 PowerShell 运行下方命令，输入模型 ID 和密钥。输入密钥时不回显，保存在本机凭据管理器。也可由启动进程提供 OPENAI_API_KEY 和 OPENAI_MODEL，本机凭据优先。'),L('重新检测并启用，补齐组合后保存。仅在选用该服务时发送任务。需要 Python 和 pywin32，使用环境变量时无需 pywin32。')],
+'python -X utf8 "$HOME/.codex/agent-orchestra/card-editor/providers.py" --setup-api',
+[[L('创建密钥'),'https://platform.openai.com/api-keys'],[L('模型与定价'),'https://developers.openai.com/api/docs/pricing'],[L('账单区别'),'https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform'],[L('官方接入'),'https://developers.openai.com/api/docs/quickstart']]],
+'Antigravity':[
+L('通过 Google 账号登录 Antigravity CLI。'),L('套餐和模型额度以账号显示为准。备选路由以已保存的模型设置为准。'),
+[L('按当前系统的官方说明安装 agy。'),L('首次运行 agy，亲自授权 Google 账号并确认工作区。'),L('核对登录及可用模型。仅在可信工作区使用。')],
+'agy login --status\nagy models',[[L('安装与登录'),'https://antigravity.google/docs/cli/getting-started/'],[L('套餐'),'https://antigravity.google/docs/plans/']]],
+'Ark DeepSeek':[
+L('通过 Ark 北京区域 Chat API 提交文本，返回结果或补丁。'),L('按所选模型和实际用量计费。先在控制台核对模型权限与价格。'),
+[],'',[[L('密钥管理说明'),'https://console.volcengine.com/ark/region%3Acn-beijing/docs/api-key'],[L('Chat 接口'),'https://docs.volcengine.com/docs/ark/chat-api?lang=zh']]],
+'ZCode':[
+L('未指定时跟随 ZCode 客户端。'),L('以你在 ZCode 选择的服务商与套餐为准。默认只读。'),
+[L('从官网下载适合当前系统的版本，在应用中选择模型和账号。'),L('完成服务商登录授权。自定义安装目录可设置 ZCODE_INSTALL_DIR。'),L('本机版本另需 ZCode CLI 登录配置和适配器。请确认本机适配器可以读取个人提供商配置与 CLI 登录凭据。')],
+'',[[L('官方下载'),'https://zcode.z.ai/cn']]]
+}
+let profile,chain=Promise.resolve()
+const ark='Ark DeepSeek'
+const pretty=s=>s===bailian?'AliBailian '+(profile.bailianVendor||'Qwen'):s===ark?'Ark '+profile.vendor:s===services[0]?profile.host:s
+function visible(x){
+ if(english&&x.label===services[0])return pretty(services[0])
+ if(english&&(isAuto(x)||x.label===nameOf(x,true))&&!/^(?:新选项|New option) /.test(x.label)){
+  const a=pretty(x.lead),b=pretty(x.execute)
+  if(a===b&&!x.review.length&&x.label===nameOf(x))return a+' only'
+  return (a===b?a+' leads and executes':a+' leads, '+b+' executes')+(x.review.length?' · Review by '+x.review.map(pretty).join(' and '):'')
+ }
+ let t=x.label, used=[x.lead,x.execute,...x.review]
+ if(used.includes(services[0]))t=t.replace(/Codex(?! CLI)|当前会话区模型/g,profile.host)
+ if(used.includes(bailian))t=t.replaceAll(bailian,pretty(bailian))
+ if(used.includes(ark))t=t.replaceAll(ark,pretty(ark))
+ return t
+}
+let routeService=''
+function setLevels(field,name,value){
+ const info=profile.subscriptions[routeService], el=$(field)
+ const levels=info.models[name]||[]
+ const opts=levels.map(v=>new Option(v?((L(profile.arkNames[v])||v)+' · '+v):L('跟随模型'),v))
+ if(routeService!=='Antigravity'||!opts.length)opts.unshift(new Option(L('跟随默认'),''))
+ el.replaceChildren(...opts)
+ el.value=Array.from(el.options).some(o=>o.value===value)?value:levels.includes('medium')?'medium':el.options[0].value
+ el.disabled=!name||!levels.some(Boolean)
+}
+function backups(model,level){
+ const info=profile.subscriptions[routeService],main=$('zmodel').value||info.active
+ const opt=$('backup')
+ const ag=routeService==='Antigravity',z=routeService==='ZCode',pool=info.pools?.[main]
+ const allowed=v=>v!==main&&(!ag||(pool&&info.pools[v]&&info.pools[v]!==pool))
+ opt.replaceChildren(new Option(L('不启用备选'),''),...Object.keys(info.models).filter(allowed).map(v=>new Option(v,v)))
+ $('retryHelp').hidden=ag||z
+ $('poolHelp').hidden=!ag&&!z
+ $('backupRow').hidden=z
+ if(z){
+  opt.replaceChildren()
+  $('backupLevel').replaceChildren()
+  $('poolHelp').textContent=bi('ZCode 订阅模型共享资源池。额度不足时停止调用，不自动重试或改用 API Key。','ZCode models share a subscription quota. Calls stop when it runs out, without retries or switching to an API key.')
+  return
+ }
+ $('poolHelp').textContent=
+   bi('当前额度组 · '+pool+'。仅可选择其他额度组。明确额度不足时重试一次，下次仍先用默认模型。','Quota group · '+pool+'. Retry once in a different group only on confirmed quota exhaustion. New tasks start with the primary model.')
+ if(ag&&model&&!allowed(model))$('poolHelp').textContent+=bi(' 原备选不符合条件，已排除。',' Previous fallback excluded.')
+ opt.disabled=!main
+ opt.value=main&&allowed(model)&&Object.hasOwn(info.models,model)?model:''
+
+ setLevels('backupLevel',opt.value,level)
+}
+function routeForm(service,reset=false){
+ routeService=service
+ const info=profile.subscriptions[service],ag=service==='Antigravity'
+ const r=reset?(ag?{model:'Claude Opus 5.5',level:'medium',backup:'Gemini Carbon',backupLevel:'medium'}:{}):info.route
+ const names=Object.keys(info.models),main=$('zmodel')
+ main.replaceChildren(...names.map(v=>new Option(v,v)))
+ if(!ag)main.prepend(new Option(L('跟随客户端')+(info.active?' · '+info.active:''),''))
+ main.value=r.model||''
+ if(r.model&&!names.includes(r.model))main.add(new Option(r.model+L('（暂不可用）'),r.model,true,true))
+ setLevels('effort',main.value||info.active,r.level)
+ backups(r.backup,r.backupLevel)
+ const stale=(r.model&&!names.includes(r.model))||(r.backup&&!names.includes(r.backup))
+ $('routeHelp').textContent=stale?L('已保存的模型不在当前列表，重新选择并保存后才会替换。'):ag&&!info.live?L('未能刷新模型列表，暂用缓存。'):service==='Claude Code'?L('使用 CLI 模型别名，实际可用性取决于账号和版本。'):service==='Codex CLI'?L('从本机模型目录读取可选档位。请指定默认模型后再选择备选。'):L('模型与思考强度可分别设置。')
+ $('savez').disabled=ag&&!info.live
+ $('savez').textContent=L('保存 ')+service+L(' 设置')
+}
+$('zmodel').onchange=()=>{
+ setLevels('effort',$('zmodel').value||profile.subscriptions[routeService].active,'')
+ backups($('backup').value,$('backupLevel').value)
+}
+$('backup').onchange=()=>setLevels('backupLevel',$('backup').value,'')
+$('clearz').onclick=()=>{routeForm(routeService,true);$('feedback').textContent=L('保存后恢复默认设置')}
+$('savez').onclick=()=>change({action:'subscription',service:routeService,model:$('zmodel').value,level:$('effort').value,...(routeService==='ZCode'?{}:{backup:$('backup').value,backupLevel:$('backupLevel').value})},routeService+L(' 设置已保存'))
+function arkLevels(){
+ return Array.from($('arkLevels').querySelectorAll('input:checked'),el=>el.value)
+}
+function arkOptions(value){
+ const menu=$('arkEffort'),levels=arkLevels()
+ menu.replaceChildren(new Option(L('自动（跟随服务商默认值）'),''),...levels.map(v=>new Option(L(profile.arkNames[v])+' · '+v,v)))
+ menu.value=levels.includes(value)?value:''
+}
+function modelMenus(prefix,primary,backup,main,refresh){
+ const models=prefix==='ark'?Object.keys(profile.arkPresets):
+  pick==='DeepSeek API'?['deepseek-flash','deepseek-v4-pro']:
+  pick===arkPlan?['doubao-seed-2.1-pro','doubao-seed-2.1-lite','glm-5.4','deepseek-v4.1-flash']:
+  ['qwen4-max','qwen3.8-max','qwen3.8-flash','qwen3.7-plus']
+ const saved=[primary.value,backup.value]
+ const first=$(prefix+'PrimarySelect'),second=$(prefix+'BackupSelect')
+ function sync(){
+  const ids=[...new Set([...saved,...models,primary.value,backup.value].filter(Boolean))]
+  for(const [menu,field] of [[first,primary],[second,backup]]){
+   menu.replaceChildren(new Option(menu===first?bi('请选择模型','Select a model'):L('不启用备选'),''),...ids.map(id=>new Option(id,id)),new Option(bi('自定义 ID…','Custom ID…'),'@custom'))
+   menu.value=field.value
+   field.hidden=true
+   menu.onchange=()=>{
+    const custom=menu.value==='@custom'
+    field.value=custom?'':menu.value
+    field.hidden=!custom
+    field.dispatchEvent(new Event('input'))
+    if(custom)field.focus({preventScroll:true})
+   }
+  }
+ }
+ primary.oninput=()=>{
+  if(prefix==='ark')arkSettings()
+  else main.value=''
+  main.disabled=!primary.value.trim()
+  refresh($(prefix+'BackupEffort').value)
+ }
+ main.disabled=!primary.value.trim()
+ sync()
+ return sync
+}
+function secondary(prefix,model='',effort='',choices=Object.keys(profile.arkNames)){
+ const field=$(prefix+'Backup'),level=$(prefix+'BackupEffort'),swap=$(prefix+'Swap')
+ const primary=prefix==='ark'?$('modelid'):$('directModel')
+ const main=prefix==='ark'?$('arkEffort'):$('directEffort')
+ field.value=model
+ function refresh(value){
+  const id=field.value.trim()
+  const levels=prefix==='ark'&&Object.hasOwn(profile.arkPresets,id)?profile.arkPresets[id]:choices
+  level.replaceChildren(new Option(L('自动（跟随服务商默认值）'),''),...levels.map(v=>new Option(L(profile.arkNames[v])+' · '+v,v)))
+  level.value=id&&levels.includes(value)?value:''
+  level.disabled=!id
+  swap.disabled=!id||!primary.value.trim()||primary.value.trim().toLowerCase()===id.toLowerCase()
+ }
+ field.oninput=()=>refresh('')
+ const sync=modelMenus(prefix,primary,field,main,refresh)
+ swap.onclick=()=>{
+  const old=primary.value.trim(),oldLevel=main.value,next=level.value
+  primary.value=field.value.trim()
+  field.value=old
+  if(prefix==='ark'){
+   arkSettings()
+   if(next&&!Array.from(main.options).some(o=>o.value===next)){
+    for(const el of $('arkLevels').querySelectorAll('input'))if(el.value===next&&!el.disabled)el.checked=true
+    arkOptions(next)
+   }
+  }
+  main.value=next
+  refresh(oldLevel);sync()
+  $('feedback').textContent=bi('已互换，点击「保存接入设置」生效。','Swapped. Save connection settings to apply.')
+ }
+ refresh(effort)
+}
+const backupData=prefix=>({backup:$(prefix+'Backup').value.trim(),backupEffort:$(prefix+'BackupEffort').value})
+function arkSettings(){
+ const model=$('modelid').value.trim(),saved=model===profile.model
+ const preset=Object.hasOwn(profile.arkPresets,model)?profile.arkPresets[model]:null
+ const levels=preset||(saved&&profile.arkLevels)||[]
+ const box=$('arkLevels')
+ box.replaceChildren(L('支持的思考强度'))
+ for(const [v,name] of Object.entries(profile.arkNames)){
+  if(preset&&!levels.includes(v))continue
+  const label=document.createElement('label'),input=document.createElement('input')
+  input.type='checkbox';input.value=v;input.checked=levels.includes(v);input.disabled=!!preset
+  input.onchange=()=>arkOptions($('arkEffort').value)
+  label.append(input,L(name));box.append(label)
+ }
+ $('arkHelp').textContent=preset?L('已按模型 ID 匹配档位。自动时默认使用高强度。'):L('请按模型文档勾选支持的档位。不确定时保留自动，请求将省略思考强度参数。')
+ arkOptions(saved?profile.arkEffort:'')
+}
+
+function fillSettings(){
+ if(english&&profile.host===services[0])profile.host=L(profile.host)
+ $('vendor').value=profile.vendor
+ $('vendorHint').textContent=L('卡片显示 · ')+pretty(ark)
+ $('endpoint').value=profile.url;$('modelid').value=profile.model;arkSettings()
+ $('arkAlternate').hidden=false
+ secondary('ark',profile.arkBackup,profile.arkBackupEffort)
+ $('apikey').value='';$('apikey').placeholder=profile.configured?L('已保存，留空沿用原密钥'):L('输入 API Key')
+
+}
+function change(data,msg){
+ chain=chain.then(async()=>{
+  $('feedback').textContent=L('处理中…')
+  try{
+   const res=await fetch('/models',{method:'POST',headers:{'X-Session':token,'Content-Type':'application/json'},body:JSON.stringify(data)})
+   const result=await res.json()
+   if(!res.ok)throw Error(result)
+   profile=result;if(english&&profile.host===services[0])profile.host=L(profile.host)
+   if(data.action==='vendor'){
+    for(const o of document.querySelectorAll('#fields option'))if(o.value===ark)o.textContent=pretty(ark)+(usable(ark)?'':L('（暂停）'))
+    for(const el of $('review').children)if(el.lastChild.textContent.startsWith('Ark '))el.lastChild.textContent=pretty(ark)
+    if($('vendor').value.trim()===data.vendor.trim())$('vendor').value=profile.vendor
+    $('vendorHint').textContent=L('卡片显示 · ')+pretty(ark)
+    if(pick===ark)$('provider').textContent=pretty(ark)
+    update()
+   }
+   if(data.action==='bailianVendor'){
+    $('bailianVendor').value=profile.bailianVendor
+    $('bailianPreview').textContent=L('卡片显示 · ')+pretty(bailian)+L('（名称自动保存）')
+    render()
+   }
+   if(data.action==='directSave'||data.action==='zkey'){
+    directForm(pick)
+    state=await (await fetch('/check',{headers:{'X-Session':token}})).json()
+    render()
+   }
+   if(data.action==='ark'){
+    secondary('ark',profile.arkBackup,profile.arkBackupEffort)
+    $('apikey').value='';$('apikey').placeholder=L('已保存，留空沿用原密钥')
+    state=await (await fetch('/check',{headers:{'X-Session':token}})).json()
+    render()
+   }
+   $('feedback').textContent=msg
+  }catch(e){$('feedback').textContent=localizedError(e.message)}
+ })
+ return chain
+}
+$('vendor').onchange=()=>change({action:'vendor',vendor:$('vendor').value},L('模型商名称已自动保存'))
+$('clearark').onclick=()=>{fillSettings();$('feedback').textContent=L('已还原未保存的接口设置')}
+for(const [id,action] of [['testkey','test'],['saveark','ark']])$(id).onclick=async()=>{
+ const key=$('apikey').value
+ if(action==='test'&&!confirm(L('将向 Ark 发送一次简短测试请求，可能按量计费。继续吗？')))return
+ if(action==='ark'&&key&&profile.configured&&!confirm(L('替换本机保存的 Ark 密钥？')))return
+ $('arkbox').inert=true
+ try{await change({action,key,...backupData('ark'),arkLevels:arkLevels(),arkEffort:$('arkEffort').value,url:$('endpoint').value,model:$('modelid').value},action==='test'?L('连接成功，测试未保存参数'):L('接入设置已保存'))}
+ finally{$('arkbox').inert=false}
+}
+let expandedCLI=false,formService=''
+const subscribedCLI=()=>profile.host==='Codex'&&state[cli]?.ok
+function selectService(s,focusId){
+ if(pick===s)return
+ expandedCLI=false
+ pick=s;$('feedback').textContent='';connections()
+ const target=focusId?$(focusId):$('picks').querySelector('[aria-pressed=true]')
+ target.focus({preventScroll:true})
+}
+$('cliDetails').onclick=()=>{
+ if(pick!==cli||!subscribedCLI()||expandedCLI)return
+ $('subText').textContent=guides[cli][0]
+ $('subscription').returnValue=''
+ $('subscription').showModal()
+}
+$('subscription').onclose=()=>{
+ if($('subscription').returnValue!=='continue'||pick!==cli||!subscribedCLI())return
+ expandedCLI=true
+ connections()
+ $('tabSub').focus({preventScroll:true})
+}
+$('bailianVendor').onchange=()=>change({action:'bailianVendor',vendor:$('bailianVendor').value},L('模型商名称已自动保存'))
+$('mmRegion').onchange=()=>{
+ $('directUrl').value=mmUrl($('mmRegion').value)
+ $('directKey').value=''
+ $('directKey').placeholder=L('输入 API Key')
+}
+function directForm(s){
+ formService=s
+ const cfg=profile.direct[s]
+ $('directKey').value=''
+ if(!cfg)return
+ $('bailianName').hidden=s!==bailian
+ $('bailianVendor').value=profile.bailianVendor||'Qwen'
+ $('bailianPreview').textContent=L('卡片显示 · ')+pretty(bailian)+L('（名称自动保存）')
+ $('mmBox').hidden=!mini(s)
+ if(mini(s)){
+  $('mmRegion').value=cfg.url===mmUrl('io')?'io':'cn'
+  $('directModel').setAttribute('list','mmModels')
+ }else $('directModel').removeAttribute('list')
+ $('directModel').value=cfg.model||(mini(s)?'MiniMax-M4':'')
+ $('directUrl').value=cfg.url
+ $('directUrl').readOnly=s!==bailian
+ $('directHint').textContent=s===bailian?L('北京地域。可将域名改为「业务空间 ID.cn-beijing.maas.aliyuncs.com」，其余路径不变。'):L('仅使用此服务的官方地址。')
+ $('directKey').placeholder=cfg.configured?L('已保存，留空沿用原密钥'):L('输入 API Key')
+ $('directThinking').hidden=s==='Claude API'
+ if(mini(s)){
+  $('directHint').textContent=bi('站点须与密钥一致。模型以账号权限为准，其他模型请保留自动强度。','Match the site to your key. Check model access and use Auto for unlisted models.')
+  if(!cfg.configured)$('directKey').placeholder=s===mmPlan?'sk-cp…':bi('普通 API Key','Regular API key')
+ }
+ const choices=s===bailian?Object.keys(profile.arkNames):mini(s)?['low','medium','high','xhigh','max']:['none','low','high','max']
+ $('directEffort').replaceChildren(new Option(L('自动（跟随服务商默认值）'),''),...choices.map(v=>new Option(L(profile.arkNames[v])+' · '+v,v)))
+ $('directEffort').value=cfg.effort
+ $('directAlternate').hidden=s!=='DeepSeek API'&&s!==bailian
+ $('directBackup').oninput=null
+ $('directSwap').onclick=null
+ const grid=!$('directAlternate').hidden
+ $('directPrimary').classList.toggle('cols',grid)
+ $('directPrimarySelect').hidden=!grid
+ $('directLabel').htmlFor=grid?'directPrimarySelect':'directModel'
+ $('directLabel').textContent=grid?L('默认模型'):L('模型 ID')
+ $('directModel').hidden=grid
+ $('directModel').oninput=null
+ $('directEffort').disabled=false
+ if(!$('directAlternate').hidden)secondary('direct',cfg.backup,cfg.backupEffort,choices)
+
+}
+$('directCancel').onclick=()=>{directForm(pick);$('feedback').textContent=L('已取消修改')}
+for(const action of ['directTest','directSave'])$(action).onclick=async()=>{
+ const service=pick,key=$('directKey').value
+ if(action==='directTest'&&!confirm(L('将向 ')+service+L(' 发送一次测试请求，可能按量计费。继续吗？')))return
+ if(action==='directSave'&&key&&profile.direct[service].configured&&!confirm(L('替换 ')+service+L(' 的已保存密钥？')))return
+ $('panel').inert=true
+ try{await change({action,service,key,...($('directAlternate').hidden?{}:backupData('direct')),url:$('directUrl').value,model:$('directModel').value,effort:$('directEffort').value},action==='directTest'?L('连接成功，测试未保存参数'):L('接入设置已保存'))}
+ finally{$('panel').inert=false}
+}
+const zkey='ZCode API Key'
+const groupNames={[ark]:'Ark',[bailian]:bailian,[cli]:'OpenAI','Claude Code':'Claude',ZCode:'ZCode',[mmPlan]:'MiniMax'}
+let groups=[]
+const groupOf=s=>groups.find(g=>g.sub===s||g.key===s)
+function keyModels(){
+ const id=$('zkProfile').value
+ const models=profile.zkeys[id]?.models||[]
+ $('zkModel').replaceChildren(...models.map(m=>new Option(m,m)))
+ if(profile.zkey?.provider===id&&models.includes(profile.zkey.model))$('zkModel').value=profile.zkey.model
+ $('zkSave').disabled=$('zkModel').disabled=!models.length
+}
+function keyForm(){
+ const list=Object.entries(profile.zkeys)
+ $('zkProfile').replaceChildren(...list.map(([id,row],i)=>new Option(row.name+' · '+(i+1),id)))
+ if(!list.length)$('zkProfile').add(new Option(bi('未检测到密钥配置','No API key profile found'),''))
+ $('zkProfile').disabled=!list.length
+ if(profile.zkeys[profile.zkey?.provider])$('zkProfile').value=profile.zkey.provider
+ keyModels()
+}
+$('zkProfile').onchange=keyModels
+$('zkSave').onclick=()=>change({action:'zkey',provider:$('zkProfile').value,model:$('zkModel').value},bi('已保存密钥渠道的模型设置','API key profile saved'))
+function channelUI(){
+ const g=groupOf(pick)
+ $('channels').hidden=!g||keyOnlyService(g.sub)
+ $('zkBox').hidden=pick!==zkey
+ if(pick===zkey&&formService!==pick)keyForm()
+ if(!g||keyOnlyService(g.sub))return
+ $('tabSub').textContent=mini(pick)?'Token Plan':L('订阅配置')
+ $('tabKey').textContent=mini(pick)?bi('按量 API Key','Pay-as-you-go API key'):L('API Key 配置')
+ $('tabSub').setAttribute('aria-pressed',pick===g.sub)
+ $('tabKey').setAttribute('aria-pressed',pick===g.key)
+ $('tabSub').onclick=()=>selectService(g.sub,'tabSub')
+ $('tabKey').onclick=()=>selectService(g.key,'tabKey')
+ const chosen=channel(pick)
+ const plan=bi('保存后调用渠道 · ','Route after saving · ')+(keyOnlyService(chosen)?bi('按量 API','Metered API'):chosen||bi('未启用','Disabled'))+bi('。','. ')
+ const task=bi('订阅和 API Key 只能启用一个。切换时直接在目标页点击「启用服务」，再保存变更。原渠道自动关闭，卡片名称和分工不变。请勿先点「停用服务」，该操作会删除关联选项。','Only one channel can be active. Enable the desired channel and save to replace the previous one while keeping card names and roles. Do not disable the old service first, as that deletes its cards. ')
+ const settings=bi('切换标签页不会切换渠道。API Key 可能计费，调用失败不切换渠道。','Tabs only change the view. API keys may incur charges. Failed calls never switch channels.')+(mini(pick)?bi('Token Plan 内模型共享额度。',' Token Plan models share a quota.'):'')
+ const test=pick===g.key&&profile.direct[pick]?bi('确认「测试连接」会单独发送一次请求，可能计费。',' Confirming a connection test sends a separate request that may incur charges.'):''
+ $('routeWarning').textContent=plan+task+settings+test
+}
+const keyOnlyService=s=>s===ark||s===bailian
+function listServices(){
+ const entries=Object.keys(guides).filter(s=>groupOf(s)?.key!==s)
+ $('picks').replaceChildren(...entries.map(s=>{
+  const b=document.createElement('button'),g=groupOf(s)
+  const ids=g?[g.sub,g.key]:[s]
+  const live=ids.filter(v=>enabled.includes(v))
+  const label=live.length?(live.some(usable)?L('已启用'):L('已启用 · 暂不可用')):ids.some(v=>state[v]?.ok)?L('未启用'):L('待配置')
+  b.textContent=(g?.name||(s===ark?'Ark':s))+'　'+(s===cli&&subscribedCLI()?bi('已通过订阅登录会话','Signed in with ChatGPT')+(live.length?' · '+label:''):label)
+  if(state[s]?.loginConfirmed===false)b.textContent+=L(' · 登录待确认')
+  b.setAttribute('aria-pressed',ids.includes(pick))
+  b.onclick=()=>{if(!ids.includes(pick))selectService(keyOnlyService(s)?s:(channel(s)||s))}
+  return b
+ }))
+}
+
+function connections(){
+ showAccount()
+ $('connections').hidden=false
+ const agent=profile.host==='Codex'?'Codex':L('当前Agent')
+ $('agentName').textContent=agent
+ $('defaultName').textContent=profile.host
+ $('pair').textContent=L('补齐与')+(agent==='Codex'?' Codex ':L('当前 Agent 会话区'))+L('的组合')
+ $('overview').textContent=L('服务与接入　·　')+agent+' ＋ '+enabled.filter(usable).length+L(' 个外部服务')
+ listServices();channelUI()
+ $('apiOnlyNote').hidden=!keyOnlyService(pick)
+ $('keyOnlyLabel').textContent=bi('仅 API Key','API key only')
+ $('keyOnlyHelp').textContent=bi('本页使用按量密钥，调用可能产生费用。','This page uses a metered API key. Calls may incur charges.')
+ $('note').hidden=true; $('provider').textContent=planServices.includes(pick)?pretty(role(pick)):pretty(pick);$('arkbox').hidden=pick!==ark
+ $('directBox').hidden=!profile.direct[pick]
+ if(formService!==pick)directForm(pick)
+ const compact=pick===cli&&subscribedCLI()&&!expandedCLI
+ $('account').hidden=compact||!account
+ $('storage').hidden=compact
+ const source=compact?'':pick
+ if(source!==pathService){pathService=source;mask()}
+ $('storageHint').textContent=account?L('仅展示位置，20 秒后自动隐藏。登录凭据由客户端保管。'):bi('仅显示密钥存储位置或配置来源，20 秒后自动隐藏。未配置时显示预定位置。','Only the storage location or profile source is shown. It hides after 20 seconds. Unconfigured services show the intended location.')
+ const sub=!compact&&Object.hasOwn(profile.subscriptions,pick)
+ $('zbox').hidden=!sub
+ $('setup').hidden=!sub&&pick!==ark&&pick!==zkey&&!profile.direct[pick]
+ if(sub&&routeService!==pick)routeForm(pick)
+ if(!sub)routeService=''
+ $('instructions').hidden=compact
+ $('on').hidden=compact&&!channel(cli)
+ $('cliDetails').hidden=!compact
+ $('cliDetails').textContent=bi('查看独立 Codex CLI 设置','View separate Codex CLI settings')
+ $('local').textContent=compact?bi('当前会话已在使用 Codex。只有需要另开独立的只读任务时，才需要配置 Codex CLI。','This session already uses Codex. Configure Codex CLI only for separate read-only tasks.'):L('本机检测 · ')+L(state[pick].note)
+ const active=enabled.includes(pick)
+ $('on').textContent=active?L('停用服务'):L('启用服务')
+ $('on').classList.toggle('disable-service',active)
+ $('on').disabled=!active&&!state[pick].ok
+ $('on').setAttribute('aria-pressed',String(active))
+ const target=pick
+ $('on').onclick=event=>{if(event.detail<2&&!busy)setChannel(target,!active)}
+ $('pair').disabled=!active||!state[pick].ok
+ $('solo').disabled=!state[pick].ok||!!groupOf(pick)&&!active
+ let [title,price,steps,cmd,links]=guides[pick],box=$('steps')
+ box.replaceChildren()
+ function add(parent,tag,txt){let n=document.createElement(tag);n.textContent=txt;parent.append(n);return n}
+ add(box,'p',title);add(box,'strong',price).classList.toggle('planNotice',pick===mmPlan)
+ const ol=add(box,'ol','');steps.forEach(s=>add(ol,'li',s))
+ if(cmd)add(box,'pre',cmd)
+ if(pick==='Codex CLI'||pick==='OpenAI API'){
+ add(box,'p',L('点击「复制接入请求」，粘贴到当前Agent 的对话框。当前Agent 需能执行本机命令并访问调用脚本。'))
+ }
+ let nav=add(box,'div','')
+ links.forEach(([s,url])=>{let a=add(nav,'a',s);a.href=url;a.target='_blank';a.rel='noopener noreferrer'})
+}
+function pairs(s){
+ s=role(s)
+ const c=services[0]
+ let added=0
+ for(let [lead,review] of [[c,[s]],[s,[c]],[s,[]]]){
+ let row=rows.find(x=>x.lead===lead&&x.execute===lead&&JSON.stringify(x.review)===JSON.stringify(review))
+ if(row)continue
+ row={lead,execute:lead,review,enabled:true};row.label=nameOf(row)
+ while(rows.some(x=>x.label===row.label))row.label+=' ·'
+ rows.push(row);added++}
+ return added
+}
+$('assist').onclick=async()=>{
+ const mode=pick===zkey?bi('仅在 ZCode 客户端配置 API Key，不要索取或输出密钥。','Configure the key in ZCode only. Never ask for or print it.'):pick==='OpenAI API'?L('仅使用独立计费的 OpenAI Responses API，密钥由我在本机输入，禁止读取或打印密钥。'):pick==='Codex CLI'?L('只用 ChatGPT 授权的 Codex CLI，不得改用 API Key。'):''
+ const arg=pick==='OpenAI API'?'--api':pick==='Codex CLI'?'--codex':''
+ const helper=arg?L('本机如已安装协作卡片编辑器，可将授权任务以 UTF-8 标准输入交给 python -X utf8 "$HOME/.codex/agent-orchestra/card-editor/providers.py" ')+arg+L('，返回 JSON。'):''
+ const txt=L('请帮我在当前助手中接入 ')+pretty(pick)+'。'+mode+(profile.direct[pick]?L('请按官方文档指导我在本机设置页填写模型 ID 和 API Key，不要索取密钥。'):'')+L('先检查本机现状，按官方文档说明安装、授权和计费差异。安装或更改现有登录前先告知我，授权由我本人完成。不要发送付费测试请求或转发凭据。')+helper+L('我只需要当前助手与该服务的组合。参考 ')+guides[pick][4][0][1]
+ $('note').textContent=txt;$('note').hidden=false
+ try{await navigator.clipboard.writeText(txt);status(L('已复制，可粘贴到目标助手'))}catch{status(L('请选中接入请求并复制'))}
+}
+function disableServices(targets){
+ if(!targets.length)return true
+ const selected=current()
+ const kept=rows.filter(x=>![x.lead,x.execute,...x.review].some(s=>targets.some(t=>role(t)===role(s))))
+ const count=rows.length-kept.length
+ if(!confirm(L('确认停用 ')+targets.map(pretty).join('、')+'？'+(count?L('将删除 ')+count+L(' 个相关卡片选项（含停用项）。'):'')+L('接入设置保留，保存前可撤销。')))return false
+ rows=kept
+ i=Math.max(0,rows.indexOf(selected))
+ enabled=enabled.filter(s=>!targets.includes(s))
+ return true
+}
+$('solo').onclick=()=>{
+ if(groupOf(pick)&&!enabled.includes(pick))return
+ if(!disableServices(enabled.filter(s=>s!==pick)))return
+ enabled=[pick];pairs(pick);i=0;$('all').checked=false;render()
+ status(dirty()?L('已切换为双人协作，请保存'):L('已是双人协作'))
+}
+$('pair').onclick=()=>{const n=pairs(pick);render();status(n?L('已补齐 ')+n+L(' 项，请保存'):L('组合已齐全'))}
+function setChannel(target,enable){
+ const previous=channel(target)
+ if(enable){
+  if(planServices.includes(target)||previous===target||!state[target]?.ok)return
+  const group=groupOf(target)
+  if(group&&!planServices.includes(target)&&(group.key===target||keyOnlyService(target))&&!confirm(bi('保存后，所有分配给 '+group.sub+' 的卡片任务都将通过 '+target+' 调用，可能产生费用。继续吗？','After saving, all '+group.sub+' roles will use '+target+' and may incur charges. Continue?')))return
+  if(previous)enabled=enabled.map(s=>s===previous?target:s)
+  else{
+   enabled.push(target)
+   if(!rows.some(x=>[x.lead,x.execute,...x.review].some(s=>role(s)===role(target))))pairs(target)
+  }
+ }else if(previous!==target||!disableServices([target]))return
+ render()
+}
+$('check').onclick=async()=>{
+ $('save').disabled=true;$('panel').inert=true;$('app').inert=true;$('check').disabled=true;$('check').textContent=L('检测中…')
+ try{
+ const res=await fetch('/check',{headers:{'X-Session':token}})
+ if(!res.ok)throw Error()
+ state=await res.json();formService=''
+ const rr=await fetch('/models',{headers:{'X-Session':token}})
+ if(rr.ok){profile=await rr.json();if(english&&profile.host===services[0])profile.host=L(profile.host);routeService=''}
+ render();status(dirty()?L('检查完成，有未保存修改'):L('已检测本机配置，未发起推理'))
+ }catch{status(L('检测失败，请重新打开设置'),true)}
+ finally{$('save').disabled=!dirty();$('app').inert=false;$('panel').inert=false;$('check').disabled=false;$('check').textContent=L('重新检测')}
+}
+
+let rows=[],base,rev,defaults,services,i=1,busy=false
+const current=()=>rows[i], dirty=()=>base&&snapshot()!==base
+function status(t,err=false){$('msg').textContent=t;$('msg').className=err?'err':''}
+function nameOf(x,detail=false){
+ const display=s=>s
+ const lead=display(x.lead),execute=display(x.execute)
+ if(!detail&&!x.review.length&&lead===execute)return '仅'+lead
+ const work=lead===execute?lead+'主导并执行':lead+'主导，'+execute+'执行'
+ if(!x.review.length)return work
+ return work+'，'+x.review.map(display).join('和')+(x.review.length===1?' 独立复核':'共同复核')
+}
+function isAuto(x){
+ const normalize=s=>s.replace(/Codex(?! CLI)/g,services[0]).replaceAll(' ','')
+ return normalize(x.label)===normalize(nameOf(x))||/^(?:新选项|New option) [0-9]+$/.test(x.label)
+}
+const appearance=$('appearance')
+appearance.setAttribute('aria-label',bi('外观','Appearance'))
+for(const [value,title] of [['system',bi('跟随系统','System')],['light',bi('浅色','Light')],['dark',bi('深色','Dark')]])appearance.add(new Option(title,value))
+appearance.onchange=()=>document.documentElement.dataset.appearance=appearance.value
+$('duplicateCard').textContent=bi('复制选项','Duplicate')
+$('duplicateCard').onclick=()=>{
+ if(i===0)return
+ const copy=structuredClone(current())
+ let n=1
+ do{copy.label=Array.from(current().label).slice(0,85).join('')+bi(' · 副本 ',' · Copy ')+n++}while(rows.some(r=>r.label.toLowerCase()===copy.label.toLowerCase()))
+ rows.splice(++i,0,copy);render();$('name').select()
+}
+const modes={main:bi('固定默认模型','Primary only'),alt:bi('固定备选模型','Backup only'),smart:bi('智能切换','Quota fallback')}
+function strategy(x,slot,who){
+ const local=who===services[0],via=local?who:channel(who)||who,sub=profile.subscriptions[via],r=sub?.route||profile.direct[via]||{}
+ const ag=via==='Antigravity',key=slot+'|'+via
+ const backup=via===ark?profile.arkBackup:r.backup
+ const model=via===ark?profile.model:r.model||sub?.active
+ const describe=(m,l)=>[m||bi('跟随服务设置','Service default'),l].filter(Boolean).join(' · ')
+ const main=local?bi('沿用会话中的模型和强度','Current model and effort'):describe(model,via===ark?profile.arkEffort:r.level||r.effort)
+ const alt=backup?describe(backup,via===ark?profile.arkBackupEffort:r.backupLevel||r.backupEffort):''
+ const smart=!!alt&&!!sub&&via!=='ZCode'&&(!ag||2===new Set([sub.pools?.[model],sub.pools?.[backup]].filter(Boolean)).size)
+ const mode=x.policies?.[key]||(smart?'smart':'main')
+ const invalid=mode==='alt'&&!alt||mode==='smart'&&!smart
+ return {slot,who,via,key,local,main,alt,smart,mode,invalid,ag}
+}
+function rolesFor(x){return [strategy(x,'lead',x.lead),strategy(x,'execute',x.execute),...x.review.map(s=>strategy(x,'review',s))]}
+function roleTitle(slot){return {lead:bi('项目主导','Lead'),execute:bi('实际执行','Execution'),review:bi('独立复核','Review')}[slot]}
+function drawPolicies(){
+ const x=current(),roles=rolesFor(x)
+ $('reviewPolicies').replaceChildren()
+ for(const a of roles){
+  const review=a.slot==='review',box=review?document.createElement('div'):$(a.slot+'Policy')
+  if(review){
+   const pair=document.createElement('div'),name=document.createElement('div')
+   pair.className='policyPair';name.className='who';name.textContent=pretty(a.who)
+   pair.append(name,box);$('reviewPolicies').append(pair)
+  }
+  const label=document.createElement('label'),pick=document.createElement('select'),hint=document.createElement('small')
+  pick.id='policy-'+a.slot+'-'+roles.indexOf(a);label.htmlFor=pick.id
+  label.textContent=review?bi('复核模型策略','Review policy'):bi('模型策略','Model policy')
+  pick.setAttribute('aria-label',roleTitle(a.slot)+' · '+pretty(a.who)+' · '+label.textContent)
+  pick.add(new Option(a.local?bi('跟随当前会话','Current chat'):modes.main,'main'))
+  if(a.alt)pick.add(new Option(modes.alt,'alt'))
+  if(a.smart)pick.add(new Option(modes.smart,'smart'))
+  if(a.invalid)pick.add(new Option(bi('原策略不可用','Unavailable'),a.mode,true,true))
+  pick.value=a.mode;pick.disabled=pick.length===1
+  hint.textContent=a.invalid?bi('请重新选择策略，原策略无法调用。','Choose a valid policy before running.'):a.mode==='smart'?a.main+' → '+a.alt:a.mode==='alt'?a.alt:a.main+(!a.alt&&!a.local?bi(' · 无备选',' · No backup'):'')
+  if(a.invalid)hint.className='err'
+  pick.onchange=()=>{(x.policies??={})[a.key]=pick.value;update();$(pick.id)?.focus()}
+  box.replaceChildren(label,pick,hint)
+ }
+ $('forecast').hidden=i===0
+ $('forecastTitle').textContent=bi('调用预览','Call preview')
+ $('simulateText').textContent=bi('模拟默认模型额度用尽','Simulate primary quota exhaustion')
+ $('simulateRow').hidden=!roles.some(a=>a.alt)
+ const simulated=!$('simulateRow').hidden&&$('simulate').checked
+ const out=$('forecastRows');out.replaceChildren()
+ for(const a of roles){
+  const row=document.createElement('div'),detail=document.createElement('small')
+  row.textContent=roleTitle(a.slot)+' · '+pretty(a.who)
+  const blocked=simulated&&a.alt&&a.mode==='main'
+  detail.textContent=a.invalid?bi('策略不可用，停止调用','Unavailable, stop'):blocked?bi('额度不足，停止调用','Quota exhausted, stop'):a.local?a.main:modes[a.mode]+' · '+(a.mode==='alt'?a.alt:a.mode==='smart'&&simulated?a.alt+bi('（仅重试一次）',' (one retry)'):a.main)
+  row.append(detail);out.append(row)
+ }
+ const note=document.createElement('small')
+ note.textContent=bi('预览不会发起请求。固定策略不重试。智能切换仅在明确返回额度不足时重试一次，下次仍先用默认模型。','No requests are sent. Fixed policies never retry. Quota fallback retries once on explicit quota exhaustion and starts with the primary next time.')
+ out.append(note)
+}
+$('simulate').onchange=drawPolicies
+function update(){
+ drawPolicies()
+ $('enabled').textContent=i===0?bi('始终启用','Always enabled'):current().enabled?bi('停用选项','Disable option'):bi('启用选项','Enable option')
+ $('enabled').title=i===0?bi('固定默认项','Fixed default option'):bi('停用后保留分工，保存后不再出现在弹卡中。','Disabled options keep their roles and are omitted from the picker after saving.')
+ let n=0
+ if(document.activeElement!==$('name'))$('name').value=visible(current())
+ $('list').replaceChildren(...rows.map((x,j)=>{
+ let b=document.createElement('button'),num=document.createElement('b')
+ b.hidden=!works(x)&&!$('all').checked
+ b.style.display=b.hidden?'none':'flex'
+ if(!works(x))b.title=[x.lead,x.execute,...x.review].filter(s=>!usable(s)).map(s=>pretty(s)+' · '+(channel(s)?L(state[channel(s)]?.note):L('未启用'))).join('，')
+ num.textContent=!x.enabled?bi('停用','Off'):!works(x)?L('待查'):String(++n).padStart(2,'0')
+ const text=document.createElement('span')
+ text.textContent=visible(x)||L('未命名')
+ const chosen=rolesFor(x).filter(a=>x.policies?.[a.key])
+ if(chosen.length){
+  const detail=document.createElement('small')
+  detail.textContent=chosen.map(a=>roleTitle(a.slot)+' · '+pretty(a.who)+' · '+(a.invalid?bi('不可用','Unavailable'):modes[a.mode])).join(' / ')
+  text.append(detail)
+ }
+ b.append(num,text);b.setAttribute('aria-pressed',j===i)
+ b.onclick=()=>{i=j;render();$('list').children[i].focus()};return b}))
+ const pending=enabled.filter(s=>state[s]?.loginConfirmed===false)
+ $('count').textContent=n+L(' 项已启用')+(pending.length?' · '+pending.map(pretty).join('、')+L(' 登录待确认'):'')
+ $('tip').textContent=n===1?L('仅使用')+profile.host+L('，不会弹卡。可在「服务与接入」中补齐组合。'):enabled.filter(usable).length===1?L('双人协作 · 可保留常用选项，停用其余分工。'):L('点击选项编辑名称和分工。')
+ $('add').disabled=!enabled.some(usable)
+ $('summary').textContent=i===0?L('固定默认项，由')+profile.host+L('独立执行。'):L('实际分工 · ')+visible({...current(),label:nameOf(current(),true)})+(channel(current().execute)==='OpenAI API'?L('。OpenAI API 仅返回文本，单独计费。'):current().execute==='Ark DeepSeek'?L('。Ark DeepSeek 输出文本或补丁，无法直接操作本机。'):'')
+ const routes=[...new Set([current().lead,current().execute,...current().review])].filter(groupOf).map(s=>{const via=channel(s);return pretty(role(s))+' → '+(!via?bi('未启用','Disabled'):planServices.includes(via)?via:keyOnlyService(via)?bi('按量 API','Metered API'):via===groupOf(s).key?via+bi('（可能计费）',' (may incur charges)'):bi('订阅','Subscription'))})
+ $('cardRoute').hidden=!routes.length
+ $('cardRoute').textContent=bi('实际调用渠道 · ','Task route · ')+routes.join(' / ')
+ $('undo').disabled=!dirty()||base==='[]';$('save').disabled=!dirty()||busy
+ status(dirty()?L('有未保存的修改'):L('已同步'))
+}
+$('all').onchange=()=>render()
+function render(){
+ $('simulate').checked=false
+ connections()
+ if(!$('all').checked&&!works(current()))i=0
+ let x=current()
+ $('duplicateCard').disabled=$('fields').disabled=$('enabled').disabled=$('del').disabled=i===0
+ $('name').value=visible(x)
+ $('up').disabled=i<2;$('down').disabled=!i||i===rows.length-1
+ for(let key of ['lead','execute']){
+ let el=$(key);el.replaceChildren(...services.filter(s=>usable(s)||x[key]===s).map(s=>new Option(pretty(s)+(usable(s)?'':L('（暂停）')),s)));el.value=x[key]
+ el.onchange=()=>{const auto=isAuto(x);x[key]=el.value;x.review=x.review.filter(s=>s!==x.lead&&s!==x.execute);if(auto)x.label=nameOf(x);render();el.focus()}}
+ $('review').replaceChildren(...services.filter(s=>usable(s)||x.review.includes(s)).map(s=>{
+ let l=document.createElement('label'),b=document.createElement('input')
+ b.type='checkbox';b.checked=x.review.includes(s);b.disabled=s===x.lead||s===x.execute
+ b.onchange=()=>{const auto=isAuto(x);x.review=b.checked?[...x.review,s]:x.review.filter(v=>v!==s);if(auto)x.label=nameOf(x);$('name').value=visible(x);update()}
+ l.append(b,pretty(s));return l}))
+ update()
+}
+$('name').oninput=e=>{const x=current(),used=[x.lead,x.execute,...x.review]
+ let label=e.target.value
+ if(used.includes(bailian))label=label.replaceAll(pretty(bailian),bailian)
+ if(used.includes(ark))label=label.replaceAll(pretty(ark),ark)
+ if(used.includes(services[0])&&profile.host==='Codex')label=label.replace(/Codex(?! CLI)/g,services[0])
+ x.label=label;update()}
+$('enabled').onclick=()=>{if(i>0){current().enabled=!current().enabled;update()}}
+$('auto').onclick=()=>{current().label=nameOf(current());render()}
+$('add').onclick=()=>{rows.push({label:L('新选项 ')+(rows.length+1),lead:services[0],execute:services[0],review:[],enabled:true});i=rows.length-1;render();$('name').select()}
+for(let [id,d] of [['up',-1],['down',1]])$(id).onclick=()=>{let x=rows.splice(i,1)[0];i+=d;rows.splice(i,0,x);render()}
+$('del').onclick=()=>{if(confirm(L('删除「')+current().label+L('」？保存前可以撤销。'))){rows.splice(i,1);i=Math.min(i,rows.length-1);render()}}
+$('reset').onclick=()=>{if(confirm(L('仅保留「')+profile.host+L('」，移除其他选项？服务接入设置会保留，保存后生效。'))){rows=structuredClone(defaults);i=0;render()}}
+$('undo').onclick=()=>{;({rows,enabled,scope}=JSON.parse(base));drawScope();i=Math.min(i,rows.length-1);render()}
+async function sync(save){
+ if(busy)return
+ busy=true;status(save?L('正在保存…'):L('正在检查本机接入…'));$('save').disabled=true;$('app').inert=true;$('connections').inert=$('scopeBox').inert=true
+ try{
+ const res=await fetch('/options',{method:save?'POST':'GET',headers:{'X-Session':token},body:save?JSON.stringify({rows,rev,enabled,scope}):undefined})
+ const data=await res.json();if(!res.ok)throw Error(data)
+ if(!data.channels || !data.profile?.subscriptions?.Antigravity?.pools || !data.profile?.direct?.[mmPlan] || !data.profile?.zkeys || !data.profile?.subscriptions || !data.profile?.direct || !data.profile?.arkPresets || !data.profile?.arkNames){
+   status(L('此页仍连接旧版设置服务。请从桌面重新打开「协作卡片设置」，刷新此页无法更新后台。'),true)
+   return
+ }
+ formService=""
+ ;({rows,rev,defaults,services,enabled,state,profile,scope}=data)
+ groups=Object.entries(data.channels).map(([sub,key])=>({sub,key,name:groupNames[sub]}))
+ services=services.filter(s=>role(s)===s)
+ for(const x of rows){
+  x.lead=role(x.lead);x.execute=role(x.execute);x.review=x.review.map(role)
+ }
+ fillSettings();base=data.recover?'[]':snapshot();drawScope();i=Math.min(i,rows.length-1)
+ $('app').hidden=false;$('app').style.display='';render();if(data.recover){$('undo').disabled=true;status(L('配置缺失或损坏，已载入默认一项。请保存以恢复。'),true)}else if(save)status(L('已保存，下次弹卡生效'))
+ }catch(e){status(e instanceof TypeError?L('连接已关闭，请重新打开快捷方式'):localizedError(e.message),true)}
+ finally{busy=false;$('app').inert=false;$('connections').inert=$('scopeBox').inert=false;$('save').disabled=!dirty()}
+}
+$('save').onclick=async()=>{await chain;sync(true)}
+window.onbeforeunload=e=>{if(dirty()){e.preventDefault();e.returnValue=true}}
+openEditor()
+</script></html>

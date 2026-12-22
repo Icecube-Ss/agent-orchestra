@@ -1,0 +1,166 @@
+"""Official text-only services for the local card editor."""
+import json, re, os, shutil, sys, http.client, subprocess, tempfile
+from pathlib import Path
+import subscriptions
+
+CLAUDE='Claude API'
+BAILIAN='Alibaba Cloud Model Studio'
+DEEP='DeepSeek API'
+CODE='Claude Code'
+MM_PLAN='MiniMax Token Plan'
+MM_API='MiniMax API'
+MM=(MM_PLAN,MM_API)
+MM_URLS=('https://api.minimax.cn/v1/chat/completions','https://api.minimax.io/v1/chat/completions')
+FLAGS={'--minimax-plan':MM_PLAN,'--minimax-api':MM_API,'--claude-api':CLAUDE,'--bailian':BAILIAN,'--deepseek':DEEP,'--claude-code':CODE}
+ARK_PLAN='Ark Plan'
+ALI_PLAN='AliBailian Token Plan'
+ARK_PLAN_URLS=tuple('https://ark.cn-beijing.volces.com/api/'+s+'/v3/chat/completions' for s in ('plan','coding'))
+PLANS=(ARK_PLAN,ALI_PLAN)
+BACKUP_SERVICES=(*PLANS,BAILIAN,DEEP)
+FLAGS.update({'--ark-plan':ARK_PLAN,'--bailian-plan':ALI_PLAN})
+CHAT='/compatible-mode/v1/chat/completions'
+URLS={ARK_PLAN:ARK_PLAN_URLS[0],ALI_PLAN:'https://token-plan.cn-beijing.maas.aliyuncs.com'+CHAT,MM_PLAN:MM_URLS[0],MM_API:MM_URLS[0],CLAUDE:'https://api.anthropic.com/v1/messages',
+      BAILIAN:'https://dashscope.aliyuncs.com'+CHAT,
+      DEEP:'https://api.deepseek.com/chat/completions'}
+PREFIX='AgentOrchestra/CardEditor/'
+SILENT=getattr(subprocess,'CREATE_NO_WINDOW',0)
+
+def endpoint(service,url):
+    if service==ARK_PLAN and url in ARK_PLAN_URLS:return
+    if service==BAILIAN and url==URLS[ALI_PLAN]:raise ValueError('请使用套餐专用配置')
+    if url==URLS[service]:return
+    if service in MM and url in MM_URLS:return
+    if service==BAILIAN and re.fullmatch(r'https://[a-z0-9][a-z0-9-]{0,62}\.cn-beijing\.maas\.aliyuncs\.com'+CHAT,url):return
+    raise ValueError('请使用该服务的官方接口地址。百炼仅支持北京地域。')
+
+def read(service):
+    import win32cred
+    try:item=win32cred.CredRead(PREFIX+service,1)
+    except Exception:return {},''
+    try:
+        data=json.loads(item['CredentialBlob'].decode('utf-16le'))
+        key=data.pop('key')
+        endpoint(service,data['url'])
+        cfg={k:data[k] for k in ('model','url','effort')}
+        if service in BACKUP_SERVICES:
+            cfg.update(backup=data.get('backup',''),backupEffort=data.get('backupEffort',''))
+        return cfg,key
+    except (KeyError,ValueError,TypeError):return {},''
+
+def profiles():
+    result={}
+    for s,url in URLS.items():
+        try:cfg,key=read(s)
+        except ImportError:cfg,key={},''
+        result[s]=dict({'url':url,'model':'','effort':''},**cfg,configured=bool(key))
+    return result
+
+def check_minimax(service,cfg,key):
+    if service not in MM:return
+    if key.startswith('sk-cp')!=(service==MM_PLAN):
+        raise ValueError('Token Plan 请使用 sk-cp 专属密钥，按量渠道请使用普通 API Key')
+    if service==MM_PLAN and cfg['model'].lower()=='minimax-m4-highspeed':
+        raise ValueError('MiniMax-M4-Highspeed 仅支持按量渠道')
+    if cfg['effort'] and cfg['model'] not in ('MiniMax-M4','MiniMax-M4-Highspeed','MiniMax-M3.1-Flash'):
+        raise ValueError('请将该模型的思考强度设为自动')
+
+def check_channel(s,key):
+    if s==ALI_PLAN and not key.startswith('sk-sp-'):raise ValueError('Token Plan 请使用 sk-sp- 专属密钥')
+    if s==BAILIAN and key.startswith('sk-sp-'):raise ValueError('请使用套餐专用配置')
+
+def backup_settings(d,model,choices):
+    name=d.get('backup','').strip()
+    effort=d.get('backupEffort','')
+    if not name:return dict(backup='',backupEffort='')
+    if not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9._:-]{0,126}',name) or name.lower().startswith(('sk-','ark-')) and name!='ark-code-latest':
+        raise ValueError('请检查备选模型 ID')
+    if name.casefold()==model.casefold():raise ValueError('备选模型须与默认模型不同')
+    if effort and effort not in choices:raise ValueError('请选择该模型支持的思考强度')
+    return dict(backup=name,backupEffort=effort)
+
+def request(service,cfg,key,task,test=False):
+    check_channel(service,key)
+    check_minimax(service,cfg,key)
+    endpoint(service,cfg['url'])
+    host,path=cfg['url'][8:].split('/',1)
+    body=dict(model=cfg['model'],messages=[dict(role='user',content=task)])
+    headers={'Content-Type':'application/json'}
+    if service==CLAUDE:
+        headers.update({'x-api-key':key,'anthropic-version':'2026-10-21'})
+        body['max_tokens']=16 if test else 8192
+    else:
+        headers['Authorization']='Bearer '+key
+        if test:body['max_completion_tokens' if service in MM else 'max_tokens']=16
+        if cfg['effort']:body['reasoning_effort']=cfg['effort']
+    conn=http.client.HTTPSConnection(host,timeout=35 if test else 600)
+    try:
+        conn.request('POST','/'+path,json.dumps(body).encode(),headers)
+        r=conn.getresponse()
+        if r.status!=200:raise ValueError(f'请求失败，HTTP {r.status}，请检查密钥、模型和参数')
+        data=json.load(r)
+        if service==CLAUDE:
+            answer=''.join(x['text'] for x in data['content'] if x['type']=='text')
+        else:answer=data['choices'][0]['message'].get('content')
+        if not test and not answer:raise ValueError('未返回正文，请检查输出限制')
+        return answer
+    finally:conn.close()
+
+def change(d):
+    s=d['service']
+    if s not in URLS:raise ValueError('未知服务')
+    url=d['url'].strip()
+    endpoint(s,url)
+    model=d['model'].strip()
+    if not re.fullmatch(r'[\w][\w.:-]{0,126}',model) or (model.lower().startswith(('sk-','ark-')) and not (s==ARK_PLAN and model=='ark-code-latest')):
+        raise ValueError('请填写模型 ID')
+    effort=d.get('effort','')
+    choices={CLAUDE:[''],DEEP:['','none','low','high','max']}.get(s,['','low','medium','high','xhigh','max'])
+    if s in (*PLANS,BAILIAN):choices=['none',*choices]
+    if effort not in choices:
+        raise ValueError('请核对模型支持的档位')
+    cfg=dict(model=model,url=url,effort=effort)
+    if s in BACKUP_SERVICES:
+        cfg.update(backup_settings(d,model,choices))
+    key=d['key'].strip()
+    if not key:
+        old,key=read(s)
+        if old.get('url')!=url:raise ValueError('请为此接口输入 API Key')
+    if not key.isascii() or not key.isprintable() or len(key)<12 or ' ' in key:raise ValueError('请检查 API Key')
+    check_channel(s,key)
+    check_minimax(s,cfg,key)
+    if d['action']=='directTest':
+        request(s,cfg,key,'Reply OK',True)
+    elif d['action']=='directSave':
+        import win32cred
+        win32cred.CredWrite(dict(Type=1,TargetName=PREFIX+s,UserName=s,CredentialBlob=json.dumps(dict(cfg,key=key)),Persist=2),0)
+    else:raise ValueError('未知操作')
+
+def claude(task=None,policy=None):
+    exe=shutil.which('claude.exe' if os.name=='nt' else 'claude')
+    if not exe:return False
+    env={k:v for k,v in os.environ.items() if not k.upper().startswith(('ANTHROPIC_','CLAUDE_'))}
+    with tempfile.TemporaryDirectory() as folder:
+        def run(args,timeout):
+            return subprocess.run([exe,*args],cwd=folder,env=env,input=(task or '').encode() if timeout>10 else b'',capture_output=True,timeout=timeout,creationflags=SILENT,check=True).stdout.decode()
+        try:
+            info=json.loads(run(['auth','status'],6))
+            if not info.get('loggedIn') or info.get('authMethod')!='claude.ai':return False
+        except (ValueError,OSError,subprocess.SubprocessError):return False
+        if task is None:return True
+        def invoke(model,level):
+            flags=['--model',model] if model else []
+            if level:flags+=['--effort',level]
+            return run(['-p',*flags,'--restricted','--tools','','--strict-mcp-config','--no-session-persistence','--output-format','text'],600).strip()
+
+        return subscriptions.invoke(CODE,invoke,policy)
+
+def ask(flag,task,policy=None):
+    s=FLAGS[flag]
+    if s==CODE:return claude(task,policy)
+    cfg,key=read(s)
+    if not key:raise ValueError('请先配置服务')
+    if policy=='smart':raise ValueError('No automatic retry')
+    if policy=='alt':
+        if s not in BACKUP_SERVICES or not cfg.get('backup'):raise ValueError('No backup configured')
+        cfg=dict(cfg,model=cfg['backup'],effort=cfg.get('backupEffort',''))
+    return request(s,cfg,key,task)
