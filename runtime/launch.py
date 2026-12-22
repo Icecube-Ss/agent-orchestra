@@ -54,6 +54,8 @@ def main():
         return
     if args.command=="usage":
         import usage
+        if args.clear and (not sys.stdin.isatty() or input("清空本机用量记录？输入 CLEAR 确认。 ")!="CLEAR"):
+            sys.exit("Cancelled")
         result=usage.summary(args.clear)
     elif args.command in ("import-plan","rollback"):
         import migration

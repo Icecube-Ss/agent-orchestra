@@ -222,4 +222,3 @@ def invoke(who,task):
     key=vault(c.get('ref'))
     if not key and not local(c['url']):raise ValueError('Missing API key')
     return call(c,key,task)
-

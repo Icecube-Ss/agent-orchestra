@@ -64,7 +64,7 @@ python -X utf8 "$HOME/.codex/agent-orchestra/launch.py" rollback REVISION
 
 右上角「用量统计」汇总所有已记录服务。年度热力图与明细可切换年份，近 7 天或 30 天趋势与模型占比始终从今天回溯。只统计适配器实际收到的用量字段，失败、未返回、已报告零值分别展示。未包含宿主聊天、供应商后台历史、未接入的调用或在记录前中断的请求。不能据此推算套餐余量或账单。
 
-本地 SQLite 文件 `card-editor/usage.sqlite3` 仅保存日期、随机标识、服务、模型、可用的角色信息、结果状态与计数。模型名和自定义服务 ID 可能包含内部信息，不要上传数据库。运行 `agent-orchestra usage` 可查看汇总。如需清空，使用安装时的解释器运行 `python -X utf8 "$HOME/.codex/agent-orchestra/launch.py" usage --clear`。此操作不会影响服务商记录。
+本地 SQLite 文件 `card-editor/usage.sqlite3` 仅保存日期、随机标识、服务、模型、可用的角色信息、结果状态与计数。模型名和自定义服务 ID 可能包含内部信息，不要上传数据库。运行 `agent-orchestra usage` 可查看汇总。如需清空，使用安装时的解释器运行 `python -X utf8 "$HOME/.codex/agent-orchestra/launch.py" usage --clear`。在交互终端输入 CLEAR 确认。此操作不会影响服务商记录。
 
 ## 第一次打开
 

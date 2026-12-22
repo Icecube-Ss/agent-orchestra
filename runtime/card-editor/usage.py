@@ -38,13 +38,17 @@ def count(data):
 
 
 def codex_events(raw):
-    for line in reversed(raw.splitlines()):
+    totals=[]
+    for line in raw.splitlines():
         try:
             event = json.loads(line)
             if isinstance(event, dict) and event.get("type") == "turn.completed":
-                return event
+                value=count(event)
+                if value is None:return None
+                totals.append(value)
         except ValueError:
             pass
+    if totals:return {"usage":{"total_tokens":sum(totals)}}
 
 
 def identifier(value):
@@ -70,7 +74,11 @@ def record(service, model, payload, ok, attempt=None):
             db.execute("INSERT OR IGNORE INTO events VALUES (?,?,?,?,?,?,?)",
                        (key, date.today().isoformat(), identifier(service), identifier(model), role, int(ok), count(payload)))
     except (sqlite3.Error, ValueError, OSError, TypeError, OverflowError):
-        # A statistics failure must never trigger another paid request.
+        # Diagnostics stay off stdout, which is reserved for adapter JSON.
+        import sys
+        if sys.stderr is not None:
+            try:print("Local usage unavailable. Request will not be repeated.",file=sys.stderr)
+            except OSError:pass
         return
 
 

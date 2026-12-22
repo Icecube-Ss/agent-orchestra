@@ -130,7 +130,9 @@ class Runtime(unittest.TestCase):
         row=usage.summary()[0]
         self.assertEqual((row["reported"],row["calls"],row["tokens"],row["failures"]),(3,4,46,1))
         self.assertNotIn(b"private body",self.db.read_bytes())
-        self.run_cli("usage","--clear")
+        self.run_cli("usage","--clear",data=b"CLEAR\n",success=False)
+        self.assertEqual(usage.summary()[0]["calls"],4)
+        usage.summary(clear=True)
         self.assertEqual(usage.summary(),[])
 
     def test_counts_and_dedup(self):
@@ -138,6 +140,8 @@ class Runtime(unittest.TestCase):
             self.assertIsNone(usage.count(dict(usage=dict(total_tokens=value))))
         event=usage.codex_events(b'{}\n{"type":"turn.completed","usage":{"input_tokens":5,"output_tokens":3,"cached_input_tokens":4}}')
         self.assertEqual(usage.count(event),8)
+        raw=b'{"type":"turn.completed","usage":{"total_tokens":6}}\n'
+        self.assertEqual(usage.count(usage.codex_events(raw*2)),12)
         attempt=str(uuid.uuid4())
         for _ in range(2):usage.record("ZCode","demo",{},True,attempt)
         self.assertIsNone(usage.summary()[0]["tokens"])

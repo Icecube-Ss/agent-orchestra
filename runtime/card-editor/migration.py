@@ -1,5 +1,6 @@
 """Import a portable plan only into an unconfigured runtime. Keep a rollback copy."""
 import json
+import hashlib
 import os
 import tempfile
 from pathlib import Path
@@ -20,6 +21,7 @@ def import_plan(source, apply=False, bindings=None):
     if not apply:
         return info
     with external.writing():
+        if not editor.CONFIG.is_file():raise ValueError("Install the runtime before importing")
         current, enabled = editor.config()
         if current != editor.defaults() or enabled or card_scope.read(editor.CONFIG) != card_scope.validate(dict(default=True, folders={}, threads={})):
             raise ValueError("Import requires default cards, scope and no active providers")
@@ -40,16 +42,16 @@ def import_plan(source, apply=False, bindings=None):
         editor.validate(rows)
         scope = dict(plan["scope"], folders={}, threads={})
         path = editor.CONFIG
-        with tempfile.NamedTemporaryFile(dir=path.parent,delete=False,suffix=".bak") as f:
-            backup=Path(f.name)
-            f.write(path.read_bytes())
-        try:
-            editor.write(path, rows, [], scope)
-        except Exception:
-            backup.unlink()
-            raise
-        info["revision"] = editor.revision()
-        os.replace(backup, path.with_suffix("."+info["revision"]+".bak"))
+        with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+            staged=Path(tmp)/"import.json"
+            editor.write(staged,rows,[],scope)
+            info["revision"]=hashlib.sha256(staged.read_bytes()).hexdigest()
+            backup=path.with_suffix("."+info["revision"]+".bak")
+            saved=Path(tmp)/"before.json"
+            saved.write_bytes(path.read_bytes())
+            # The backup is ready before replacing the active file.
+            os.replace(saved,backup)
+            os.replace(staged,path)
         return info
 
 

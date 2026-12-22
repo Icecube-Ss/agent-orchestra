@@ -31,24 +31,27 @@ TOOLS = [
 
 
 def menu():
+    profile=ROOT/"models.json"
+    def version():
+        return editor.CONFIG.read_bytes(),profile.read_bytes() if profile.exists() else b""
     with editor.external.writing():
+        before=version()
         rows, enabled = editor.config()
         if not card_scope.allows(editor.CONFIG, os.getenv("CODEX_THREAD_ID", ""), os.getcwd()):
             rows = editor.defaults()
-        state = providers.detect() if len(rows)>1 else {}
-        if providers.direct.CODE in enabled and len(rows)>1:
-            state[providers.direct.CODE]["ok"] = providers.direct.claude()
-        if providers.CLI in enabled and len(rows)>1:
-            state[providers.CLI]["ok"] = providers.subscribed()
+    state = providers.detect() if len(rows)>1 else {}
+    if providers.direct.CODE in enabled and len(rows)>1:
+        state[providers.direct.CODE]["ok"] = providers.direct.claude()
+    if providers.CLI in enabled and len(rows)>1:
+        state[providers.CLI]["ok"] = providers.subscribed()
+    with editor.external.writing():
+        if before!=version():raise ValueError("Refresh the menu")
         cards = editor.menu(rows, enabled, state)
         if not cards or cards[0] != editor.defaults()[0]:
             raise ValueError("Invalid host default")
         entries = [dict(card=i, label=c["label"], steps=steps(c)) for i,c in enumerate(cards,1)]
         digest = hashlib.sha256(json.dumps(entries, sort_keys=True).encode())
-        digest.update(editor.CONFIG.read_bytes())
-        profile = ROOT/"models.json"
-        if profile.exists():
-            digest.update(profile.read_bytes())
+        for data in before:digest.update(hashlib.sha256(data).digest())
         return dict(revision=digest.hexdigest(), cards=entries)
 
 
