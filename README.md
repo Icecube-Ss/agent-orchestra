@@ -1,5 +1,12 @@
 # Agent Orchestra · 多模型协作中心
 
+> [!IMPORTANT]
+> **安装 Windows V0.3 后，在 Codex 新会话中发送下面这句话，即可在内置浏览器打开配置页。**
+>
+> ## 打开协作设置
+>
+> [查看安装步骤](docs/install.md) · 无需创建桌面快捷方式。V0.2 离线演示不支持此入口。
+
 用一张卡片安排 AI 的主导、执行和复核分工，在发出任务前预演模型选择与额度不足时的处理方式。
 
 [快速开始](#快速开始) · [功能图集](docs/gallery.md) · [架构设计](docs/architecture.md) · [参与贡献](CONTRIBUTING.md) · [商用联系](#商用与许可)
