@@ -4,12 +4,46 @@
 
 [离线交互原型](docs/AgentOrchestra-20261222-Codex-V0.2.html) · [协作设置截图](docs/preview.png) · [统计页截图](docs/usage-tab.png) · [架构与验收](docs/architecture.md)
 
+## 协作卡片图解
+
+点击任意海报可放大查看。前八张介绍协作流程，最后两张展示内置浏览器和用量统计。
+
+> **V0.2 离线预览** · 海报包含本机编辑器和设计示例。仓库中的 HTML 仅供演示，刷新即重置，不会修改真实配置或读取账户用量。
+
+### 从常用组合开始
+
 <p align="center">
-  <a href="docs/orchestra-settings.png"><img src="docs/orchestra-settings.png" width="48%" alt="在 Codex 内置浏览器中配置协作卡片，示例由 Codex 主导、ZCode 执行"></a>
-  <a href="docs/orchestra-usage.png"><img src="docs/orchestra-usage.png" width="48%" alt="全部服务的年度热力图、近七天 Token 趋势和四个模型的用量占比，均为模拟数据"></a>
+  <a href="docs/posters/01-cover.png"><img src="docs/posters/01-cover.png" width="48%" alt="封面：Codex 主导，ZCode 执行，Antigravity 独立复核"></a>
+  <a href="docs/posters/02-presets.png"><img src="docs/posters/02-presets.png" width="48%" alt="从常用卡片中选择本轮协作组合"></a>
 </p>
 
-> **V0.2 离线预览** · 点击海报可查看大图。左图展示本机编辑器在临时配置下的保存效果。仓库中的 HTML 仅供演示，刷新即重置，不会修改真实配置或读取账户用量。
+### 安排分工，选择调用渠道
+
+<p align="center">
+  <a href="docs/posters/03-roles.png"><img src="docs/posters/03-roles.png" width="48%" alt="分别指定项目主导、实际执行和独立复核"></a>
+  <a href="docs/posters/04-channels.png"><img src="docs/posters/04-channels.png" width="48%" alt="ZCode 订阅与 API Key 渠道配置"></a>
+</p>
+
+### 设置备选模型，预演额度不足
+
+<p align="center">
+  <a href="docs/posters/05-fallback.png"><img src="docs/posters/05-fallback.png" width="48%" alt="Antigravity 主备模型与思考强度"></a>
+  <a href="docs/posters/06-simulation.png"><img src="docs/posters/06-simulation.png" width="48%" alt="模拟主模型额度不足时的调用路径"></a>
+</p>
+
+### 决定何时弹卡、在哪些项目弹卡
+
+<p align="center">
+  <a href="docs/posters/07-timing.png"><img src="docs/posters/07-timing.png" width="48%" alt="新会话、后续消息、排队与插话的弹卡时机"></a>
+  <a href="docs/posters/08-scope.png"><img src="docs/posters/08-scope.png" width="48%" alt="按工作区和会话设置弹卡范围"></a>
+</p>
+
+### 在 Codex 里改设置、看用量
+
+<p align="center">
+  <a href="docs/orchestra-settings.png"><img src="docs/orchestra-settings.png" width="48%" alt="在 Codex 内置浏览器修改协作设置"></a>
+  <a href="docs/orchestra-usage.png"><img src="docs/orchestra-usage.png" width="48%" alt="全部服务年度热力图、每日趋势和用量占比"></a>
+</p>
 
 ## 试试这三个场景
 
