@@ -1,12 +1,23 @@
 # Agent Orchestra · 多模型协作中心
 
-设计阶段 V0.2。目标是在 Codex 内置浏览器管理协作卡片，同时保留跨宿主分发能力。此目录没有安装入口，不会改变当前协作规则。
+**谁来主导、谁来执行、谁来复核？** 在一张协作卡片里安排分工，再从用量统计页查看各模型的 Token 消耗。
 
-[离线交互原型](docs/AgentOrchestra-20261222-Codex-V0.2.html) · [组合架构与验收](docs/architecture.md) · [桌面预览](docs/preview.png)
+[离线交互原型](docs/AgentOrchestra-20261222-Codex-V0.2.html) · [协作设置截图](docs/preview.png) · [统计页截图](docs/usage-tab.png) · [架构与验收](docs/architecture.md)
 
-下载 HTML 后用现代浏览器打开即可。示例只在内存中生效，刷新重置。试着把 ZCode 从订阅切到 API Key，观察右侧名称不变、费用提示出现。再模拟 Antigravity 主模型额度不足，对比固定默认和智能切换。
+<p align="center">
+  <a href="docs/orchestra-settings.png"><img src="docs/orchestra-settings.png" width="48%" alt="在 Codex 内置浏览器中配置协作卡片，示例由 Codex 主导、ZCode 执行"></a>
+  <a href="docs/orchestra-usage.png"><img src="docs/orchestra-usage.png" width="48%" alt="全部服务的年度热力图、近七天 Token 趋势和四个模型的用量占比，均为模拟数据"></a>
+</p>
 
-[用量统计预览](docs/usage-tab.png) · 右上角切换协作设置与用量统计，保留本页编辑和筛选。统计页汇总全部服务，不按协作组合筛选。年内指标与热力图按年展示，趋势与模型占比可切换近 7 天或 30 天。统计为模拟数据，查看单次协作示例使用页内弹窗。
+> **V0.2 离线预览** · 点击海报可查看大图。左图展示本机编辑器在临时配置下的保存效果。仓库中的 HTML 仅供演示，刷新即重置，不会修改真实配置或读取账户用量。
+
+## 试试这三个场景
+
+下载 [HTML 文件](docs/AgentOrchestra-20261222-Codex-V0.2.html)，在浏览器中打开即可，无需安装插件或填写密钥。
+
+1. **切换调用渠道**　在「服务与接入」中把 ZCode 从订阅切到 API Key。卡片分工保持不变，右侧预演会显示计费提示。
+2. **模拟额度不足**　在「卡片分工」中选择 Antigravity 主模型额度不足，对比「固定默认模型」和「智能切换」的处理结果。
+3. **查看全部服务用量**　点击右上角「用量统计」，用年度热力图找出活跃日期，再切换近 7 天或 30 天，比较各模型的趋势和占比。页面底部可查看单次协作示例。
 
 ## 界面交付
 
