@@ -28,3 +28,9 @@ jobs:
       - run: python -B -X utf8 -m unittest discover -s tests -p "test_*.py"
       - run: python -B -X utf8 tools/package_lab.py lab.pyz
       - run: python -I -X utf8 lab.pyz --demo --html check.html
+      - name: Check the usage dashboard in headless Chrome
+        if: runner.os == 'Linux' && matrix.python == '3.13'
+        run: |
+          python -m pip install playwright
+          if ! command -v google-chrome >/dev/null; then python -m playwright install chromium; fi
+          python -B -X utf8 tests/usage_browser.py
