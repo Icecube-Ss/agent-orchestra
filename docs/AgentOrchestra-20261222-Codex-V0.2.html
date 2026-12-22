@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>协作卡片 · Agent Orchestra</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#14161b);--card:light-dark(white,#20232b);--ink:light-dark(#182236,#f3f5ff);--sub:light-dark(#55647b,#b1bbcf);--line:light-dark(#dae0ec,#3c4455);--blue:light-dark(#244dc2,#adc3ff);--tint:light-dark(#eaf0ff,#293859)}
+*{box-sizing:border-box}body{margin:auto;max-width:1080px;padding:32px 24px;color:var(--ink);background:var(--bg);font:16px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.row{justify-content:space-between}b{color:var(--blue)}h1,h2,p{margin:0}h1{font-size:28px;letter-spacing:-1px}h2{font-size:19px;margin-bottom:8px}small,p{color:var(--sub);font-size:14px}svg{vertical-align:middle;margin-right:10px}
+button,select{font:inherit;min-height:44px;cursor:pointer;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 13px;max-width:100%}
+button:hover,select:hover{border-color:var(--blue)}button:active{transform:scale(.98)}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}:disabled{opacity:.4;cursor:default}
+nav{margin:28px 0 18px;gap:4px}nav button{background:none;border-color:transparent;font-weight:600}button[aria-pressed=true],button[aria-selected=true],strong{background:var(--tint);color:var(--blue)}strong{padding:5px 10px;border-radius:8px;font-size:13px}
+main{display:grid;grid-template-columns:1.3fr 1fr;gap:20px;align-items:start}section,aside{padding:24px;border-radius:18px;background:var(--card);border:1px solid var(--line)}label{display:block;font-size:14px;font-weight:600;margin:18px 0 6px}section select,aside select{width:100%;margin-top:6px;font-weight:400;font-size:16px;background:var(--bg)}
+article{padding:16px 0;border-bottom:1px solid var(--line)}article small{display:block;margin-left:35px}i{display:inline-grid;place-items:center;background:var(--tint);font:600 13px system-ui;color:var(--blue);width:25px;height:25px;border-radius:8px;margin-right:10px}
+#result{margin-top:18px;background:var(--tint);padding:16px;border-radius:12px}footer{margin-top:24px;color:var(--sub);font-size:14px}#cost{color:light-dark(#ac351f,#ffa593);font-weight:bold;margin-top:12px}
+@media(max-width:760px){main{grid-template-columns:1fr}body{padding:20px 16px}section,aside{padding:16px}nav button{padding:8px;font-size:15px}h1{font-size:23px}header select{font-size:14px;padding:6px}}
+@media(prefers-reduced-motion:reduce){button:active{transform:none}}
+[hidden]{display:none!important}
+.tabs{display:flex;background:var(--card);border-radius:15px;border:1px solid var(--line);padding:4px;gap:4px}
+.tabs button{font-weight:600;border-color:transparent;display:flex;align-items:center;justify-content:center}
+.tabs button:hover{border-color:var(--blue)}
+.tabs svg{margin-right:7px}
+header{padding-bottom:20px;border-bottom:1px solid var(--line)}
+#usage{margin-top:24px}
+dialog{background:var(--bg);color:var(--ink);width:min(860px,96vw);max-height:90dvh;border:1px solid var(--line);border-radius:18px;padding:12px}
+dialog::backdrop{background:#0009}
+dialog form{text-align:right}
+@media(max-width:680px){.tabs{width:100%;margin-top:6px}.tabs button{flex:1;padding:6px;font-size:15px}}
+</style>
+<header><div><h1><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#315ae0"/><path stroke="white" stroke-width="3" stroke-linecap="round" d="M8 13v6m5-12v18m6-15v12m5-9v6"/></svg>协作卡片</h1><small>Agent Orchestra　/　离线预览 0.2</small></div>
+<select aria-label="外观" id="theme"><option value="light dark">跟随系统</option><option value="dark">深色</option><option value="light">浅色</option></select>
+<div role="tablist" class="tabs" aria-label="协作中心">
+<button role="tab" id="configTab" aria-controls="config" aria-selected="true"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 6h4m5 0h7M2 14h8m5 0h3"/><circle cx="8.5" cy="6" r="2.5"/><circle cx="12.5" cy="14" r="2.5"/></svg>协作设置</button>
+<button role="tab" id="usageTab" aria-controls="usage" aria-selected="false" tabindex="-1"><svg width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M4 16V9m6 7V3m6 13v-5"/></svg>用量统计</button></div></header>
+<div id="config" role="tabpanel" aria-labelledby="configTab">
+<nav aria-label="设置栏目"><button aria-pressed="true">卡片分工</button><button aria-pressed="false">服务与接入</button><button aria-pressed="false">弹卡范围</button></nav>
+<main><form id="settings">
+<section><h2>代码开发</h2><p>选择每一步的负责人。复核方需独立于主导和执行方。</p>
+<label>项目主导<select id="lead"></select></label>
+<label>实际执行<select id="run"></select></label>
+<label>独立复核<select id="review"></select></label>
+<p id="note"></p>
+<label>Antigravity 模型策略<select id="strategy"><option>智能切换</option><option>固定默认模型</option><option>直接使用备选</option></select></label>
+<p>智能切换仅在明确额度不足时跨额度组尝试一次。</p></section>
+<section hidden><h2>服务与接入</h2><p>示例宿主为 Codex，使用当前会话模型。</p>
+<label>ZCode 调用渠道<select id="channel"><option>订阅</option><option>API Key</option></select></label>
+<p>两种渠道互斥。切换只影响调用路径，原卡片分工保留。订阅使用共享额度，用尽即停止。</p>
+<article>Antigravity　<strong>订阅</strong><p>默认　Claude Opus 5.5 Medium</p><p>备选　Gemini Carbon Medium</p></article>
+<article>Ark DeepSeek　<strong>仅 API Key</strong><p>DeepSeek Flash · 高</p></article></section>
+<section hidden><h2>弹卡范围</h2><p>继承会跟随上一级变化。会话优先于工作区，工作区优先于全局。时机关闭时，允许弹卡也不会触发。</p>
+<label>全局默认<select id="base"><option>允许弹卡</option><option>不弹卡</option></select></label>
+<label>工作区 · 示例项目<select id="space"></select></label>
+<label>会话 · 代码开发<select id="chat"></select></label>
+<label>模拟消息来源<select id="event"><option>新会话首条</option><option selected>空闲后续</option><option>排队出队</option><option>插话</option><option>自动化或未知来源</option></select></label>
+<label>该时机是否弹卡<select id="when"><option>开启</option><option>关闭</option></select></label>
+<p>新会话首条只应用全局和工作区规则。</p></section>
+</form>
+<aside><div class="row"><h2>本轮预演</h2><strong>示例数据</strong></div>
+<label>模拟服务反馈<select id="quota"><option>额度正常</option><option>Antigravity 主模型额度不足</option><option>ZCode 订阅额度不足</option></select></label>
+<div aria-live="polite"><div id="result"></div><div id="steps"></div><p id="cost"></p></div>
+</aside></main>
+<footer class="row"><span>仅在本页演示，刷新即重置。不会发送任务或写入正式配置。</span><button id="reset">重置示例</button></footer>
+</div>
+<div id="usage" role="tabpanel" aria-labelledby="usageTab" hidden><div id="dashboard"></div></div>
+<dialog id="receipt" aria-label="单次协作示例"><form method="dialog"><button>关闭</button></form><div id="example"></div></dialog>
+<template id="statsTemplate"><style>
+:host{--bg:light-dark(#f3f5f8,#151618);--p:light-dark(white,#212326);--line:light-dark(#dce0e6,#373a40);--fg:light-dark(#141821,#f4f5f7);--mut:light-dark(#525e70,#afb4bf);--blue:light-dark(#185eb4,#59a7ff);--green:light-dark(#008258,#50d398);--pink:light-dark(#7441ca,#ac8aff);--orange:light-dark(#bb550e,#ff995d)}
+*{box-sizing:border-box}.container{background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;margin:auto;max-width:1000px;padding:0}h1,h2,p{margin:0}h1{font-size:33px}h2{font-size:19px}header,.row,nav,footer,.legend{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header,.row,footer{justify-content:space-between}header{margin-bottom:20px}small,footer,span{color:var(--mut);font-size:14px}button,select{min-height:44px;min-width:44px;background:none;color:var(--mut);border:0;border-radius:24px;padding:0 15px;font:500 15px system-ui;cursor:pointer;transition:background .15s}select,nav{background:var(--p);border-radius:24px}section nav{background:var(--line)}nav{gap:0}button[aria-pressed=true]{background:var(--fg);color:var(--bg)}button:hover,select:hover{box-shadow:inset 0 0 0 1px var(--mut)}button:active{opacity:.7}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+section{margin:16px 0;background:var(--p);border-radius:14px;padding:20px 24px}
+#stats{display:grid;grid-template-columns:repeat(5,1fr);padding:22px 0;text-align:center}#stats div+div{border-left:1px solid var(--line)}strong{display:block;font-size:24px;font-weight:650;margin-bottom:4px}
+#heat{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;gap:3px;height:130px;margin:18px 0 8px}i{background:color-mix(in srgb,var(--blue) var(--v,0%),var(--line));border-radius:3px}#heat i:hover{outline:2px solid var(--fg)}#months{display:grid;grid-template-columns:repeat(12,1fr);font-size:13px;color:var(--mut)}#months :last-child{text-align:right}
+#info{margin-top:12px;color:var(--mut);font-size:14px;min-height:22px}.legend{margin:16px 0 10px;gap:8px 20px}.dot{display:inline-block;width:11px;height:11px;background:var(--c);border-radius:50%;margin-right:8px}
+#plot{width:100%;height:234px;display:block;touch-action:pan-y}#mix{display:grid;grid-template-columns:44% 56%;align-items:center;margin-top:10px}#ring{position:relative;width:220px;aspect-ratio:1;border-radius:50%;margin:auto}#ring div{position:absolute;inset:16%;background:var(--p);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#list .row{padding:12px 0;gap:4px;border-bottom:1px solid var(--line)}#list .row:last-child{border:0}#list small{width:100%;padding-left:19px}#list b{font-weight:600}footer{margin:20px 0}#tip{position:fixed;pointer-events:none;border-radius:10px;background:var(--fg);color:var(--bg);padding:10px 14px;font-size:14px;white-space:pre-line}#detail{padding:0;color:var(--blue)}[hidden]{display:none!important}
+@media(max-width:680px){.container{padding:0}section{padding:16px}#stats{grid-template-columns:repeat(2,1fr);gap:16px 0}#stats div:nth-child(odd){border:0}#stats div:last-child{grid-column:1/-1}#mix{grid-template-columns:1fr;gap:12px}#ring{width:184px}#heat{height:90px;gap:2px}#months{font-size:11px}#months span{font-size:11px}button,select{padding:0 10px;font-size:14px}h1{font-size:28px}#plot{height:188px}.legend{gap:8px 12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none}}
+</style><div class="container">
+<header><h2>全部服务用量</h2><small>截至 12 月 22 日 · 模拟数据</small></header>
+<section id="stats"></section>
+<section><div class="row"><h2>Token 活跃度 <small>　2026 年</small></h2><nav id="mode"><button aria-pressed="true">按日</button><button>按周</button><button>累计</button></nav></div>
+<div id="heat" tabindex="0" role="slider" aria-label="活跃日期，方向键切换" aria-valuemin="1"></div><div id="months"></div><div id="info" aria-live="polite"></div></section>
+<div class="row"><h2>统计周期</h2><nav id="range"><button aria-pressed="true">近 7 天</button><button>近 30 天</button></nav></div>
+<section><div class="row"><h2>每日 Token 趋势</h2><small id="dates"></small></div><div class="legend" id="legend"></div><svg id="plot" tabindex="0" role="slider" aria-label="每日用量，方向键切换" aria-valuemin="1"></svg></section>
+<section><div class="row"><h2>模型用量占比</h2><small id="period"></small></div><div id="mix"><div id="ring"><div><strong id="total"></strong><span>Tokens</span></div></div><div id="list"></div></div></section>
+<div id="tip" hidden></div><footer><button id="detail">查看单次协作示例</button>仅展示模拟数据，未读取真实用量。</footer><style>.container{max-width:none;background:transparent}section,nav{background:var(--card)}button[aria-pressed=true]{background:var(--tint);color:var(--blue)}#ring div{background:var(--card)}header{margin-bottom:16px}</style></div></template>
+<template id="exampleTemplate"><style>
+:host{--bg:light-dark(#f1f4fa,#12151c);--panel:light-dark(white,#1c202a);--fg:light-dark(#172135,#f4f6fc);--sub:light-dark(#50617b,#aeb8cf);--line:light-dark(#dde3ed,#333b4c);--a:light-dark(#244eb7,#95baff);--z:light-dark(#7042b2,#c7aaff);--ok:light-dark(#06694b,#69dfb6)}
+*{box-sizing:border-box}.container{margin:auto;padding:30px;max-width:916px;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+header,footer,.flex,h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{padding-bottom:22px;font-size:18px;font-weight:650}small,footer,span,select{font-size:14px;color:var(--sub);font-weight:400}.end{margin-left:auto}
+section{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:26px 30px;margin-bottom:16px}
+h1,h2,p{margin:0}h1{font-size:27px;line-height:1.35;margin:10px 0}h2{font-size:19px}p{margin:6px 0 0 46px}article{padding-top:22px;border-top:1px solid var(--line);margin-top:22px}
+em{font-style:normal;color:var(--ok);font-weight:650;font-size:15px}i{display:grid;place-items:center;width:36px;height:36px;background:color-mix(in srgb,currentColor 12%,transparent);color:var(--a);border-radius:11px;font:700 17px system-ui}i.z{color:var(--z)}
+strong{font-size:32px;letter-spacing:-1px}aside{display:flex;gap:4px;height:10px;border-radius:5px;overflow:hidden;margin:18px 0 8px}aside div{background:var(--a);width:75%}aside div+div{background:var(--z);width:25%}
+table{border-collapse:collapse;text-align:right;width:100%}th,td{padding:10px 0}th{font-size:14px;color:var(--sub);font-weight:500}td{border-top:1px solid var(--line)}td:first-child,th:first-child{text-align:left}b{display:inline-block;border-radius:50%;background:var(--a);width:10px;height:10px;margin-right:10px}tr:last-child b{background:var(--z)}
+footer{justify-content:space-between}select{min-height:44px;border-radius:12px;background:var(--panel);border:1px solid var(--line);padding:0 12px;cursor:pointer}select:hover,select:active{border-color:var(--a)}select:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+@media(max-width:600px){.container{padding:16px}section{padding:18px}p{margin-left:0}h1{font-size:22px}h2{font-size:17px}table{font-size:14px}header{font-size:15px}b{margin-right:5px}strong{font-size:25px}h2 small{width:100%}}
+</style><div class="container">
+<header><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#315ae0"/><path stroke="white" stroke-width="3" stroke-linecap="round" d="M8 13v6m5-12v18m6-15v12m5-9v6"/></svg>Agent Orchestra <span> /　协作结果</span><small class="end">模拟数据</small></header>
+<section>
+<div class="flex"><em>✓　复核通过</em><span class="end">总耗时　2 分 18 秒</span></div>
+<h1>已修复排队消息重复弹卡的问题</h1>
+<span>排队时不打断当前任务。消息出队后，按设置决定是否弹卡。</span>
+<article><h2><i aria-hidden="true">❯_</i>Codex<span>项目主导 · 实际执行</span><small class="end">当前会话　·　1 分 42 秒</small></h2>
+<p>将弹卡判断统一放在消息出队时执行，并用消息 ID 去重。修改了 2 个文件，8 项测试全部通过。</p></article>
+<article><h2><i class="z" aria-hidden="true">Z</i>ZCode<span>独立复核</span><small class="end">GLM-5.4 订阅　·　36 秒</small></h2>
+<p>核对了排队开关和重复出队两种情况。关闭时不弹卡，开启时同一条消息最多弹一次。未发现阻塞问题。</p></article>
+</section>
+<section><div class="flex"><h2>本轮用量</h2><strong class="end">16,000</strong><span>Tokens</span></div>
+<aside aria-hidden="true"><div></div><div></div></aside>
+<table aria-label="分服务 Token 用量"><thead><tr><th>服务</th><th>输入</th><th>输出</th><th>合计</th><th>占比</th></tr></thead><tbody>
+<tr><td><b></b>Codex</td><td>9,600</td><td>2,400</td><td>12,000</td><td>75%</td></tr>
+<tr><td><b></b>ZCode</td><td>3,200</td><td>800</td><td>4,000</td><td>25%</td></tr>
+</tbody></table></section>
+<small>任务、复核结论及用量均为模拟数据。</small></div></template>
+<script>
+const $=id=>document.getElementById(id),idx=id=>$(id).selectedIndex
+const names=['Codex','ZCode','Antigravity','Ark DeepSeek']
+function fill(id,items,n){$(id).replaceChildren(...items.map(s=>new Option(s,s)));$(id).selectedIndex=n}
+fill('lead',names,0);fill('run',names,1);fill('review',[...names,'不复核'],2)
+for(const k of ['space','chat'])fill(k,['继承','允许弹卡','不弹卡'],0)
+document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{document.querySelectorAll('nav button').forEach((x,j)=>x.setAttribute('aria-pressed',i===j));document.querySelectorAll('section').forEach((x,j)=>x.hidden=i!==j)})
+let times=[true,true,false,false,false]
+function draw(e){
+ const a=idx('lead'),b=idx('run'),t=idx('event')
+ if(e?.target.id==='when'&&t<4)times[t]=!idx('when')
+ $('when').disabled=t===4;$('when').selectedIndex=times[t]?0:1
+ $('chat').disabled=t===0
+ const inherited=(k,v)=>{const x=$(k);x.options[0].text='继承 · '+(v?'允许弹卡':'不弹卡');return idx(k)?idx(k)===1:v}
+ const w=inherited('space',!idx('base')),c=inherited('chat',w)
+ const conflict=[a,b].includes(idx('review'))
+ if(conflict)$('review').selectedIndex=4
+ $('note').textContent=conflict?'原复核方已承担其他角色，已取消复核，请重新选择。':''
+ Array.from($('review').options).forEach((o,i)=>o.disabled=[a,b].includes(i))
+ const roles=[a,b,idx('review')],plan=idx('strategy'),q=idx('quota'),api=idx('channel')
+ $('strategy').disabled=!roles.includes(2)
+ $('steps').replaceChildren();$('cost').textContent=''
+ if(!times[t]||!(t?c:w)){
+ $('result').textContent='不弹卡 · '+(!times[t]?'该时机已关闭':'范围规则已关闭')+(t===3?'，沿用本轮模式。':'，不等待选择。');return}
+ $('result').textContent='可弹卡 · '+(a===b?names[a]+'主导并执行':names[a]+'主导，'+names[b]+'执行')+(roles[2]<4?'，'+names[roles[2]]+' 独立复核':'')+'。60 秒未选择则仅使用 Codex。'
+ let paid=new Set()
+ for(const [j,id] of roles.entries()){
+ if(id===4||j===1&&a===b)continue
+ const stop=id===1&&!api&&q===2||id===2&&q===1&&plan===1
+ const model=['当前会话', (api?'API Key':'订阅')+' · GLM-5.4','订阅 · '+(plan===2?'Gemini Carbon Medium':q===1&&!plan?'Claude 额度不足 → Gemini Carbon Medium（仅一次）':'Claude Opus 5.5 Medium'),'API Key · DeepSeek Flash · 高'][id]
+ const item=document.createElement('article')
+ item.innerHTML='<i>'+($('steps').children.length+1)+'</i>'+[a===b?'主导并执行':'项目主导','实际执行','独立复核'][j]+' · <b>'+names[id]+'</b><small>'+model+(stop?' · 额度不足，流程停止':'')+'</small>'
+ $('steps').append(item)
+ if(id===3||id===1&&api)paid.add(names[id])
+ if(stop)break
+ }
+ $('cost').textContent=paid.size?[...paid].join('、')+' 通过 API Key 调用，可能按量计费。':''
+}
+$('settings').onchange=draw;$('quota').onchange=draw;$('theme').onchange=()=>document.documentElement.style.colorScheme=$('theme').value
+$('reset').onclick=()=>location.reload()
+draw()
+
+function mount(id,template){
+ const layer=$(id).attachShadow({mode:'open'})
+ layer.append($(template).content.cloneNode(true))
+ return layer
+}
+mount('example','exampleTemplate')
+function initStats(root){
+
+const $=id=>root.getElementById(id),sum=a=>a.reduce((s,x)=>s+x,0),fmt=n=>n.toLocaleString('en-US'),short=n=>n>=1e6?(n/1e6).toFixed(2)+'M':n>=1000?+(n/1000).toFixed(1)+'K':n
+const names=['Codex · 当前会话','ZCode · GLM-5.4','Antigravity · Claude Opus 5.5','Ark · DeepSeek Flash'],colors=['blue','green','pink','orange'].map(c=>'var(--'+c+')')
+let seed=371,rnd=()=>((seed=seed*16807%2147483647)/2147483647)
+const day=i=>new Date(Date.UTC(2026,0,1+i)),date=i=>(day(i).getUTCMonth()+1)+'/'+day(i).getUTCDate()
+const last=[[38,12,8,3],[65,19,14,6],[27,9,0,5],[44,24,16,3],[98,38,29,10],[72,31,5,8],[49,17,12,2]]
+const data=Array.from({length:356},(_,i)=>i>=349?last[i-349].map(n=>n*1000):i===348||rnd()<.24?[0,0,0,0]:[70,34,22,14].map((n,j)=>Math.floor(n*rnd()*1000*(.32+i/440)*(i%31<7?.35:1))))
+let mode=0,n=7,values,rows,points,hi=355,pi=6
+function group(id,fn){let bs=[...$(id).children];bs.forEach((b,i)=>b.onclick=()=>{bs.forEach(x=>x.setAttribute('aria-pressed',x===b));fn(i);render()})}
+group('range',i=>{n=i?30:7;pi=n-1});group('mode',i=>mode=i)
+
+$('months').innerHTML=Array.from({length:12},(_,i)=>'<span>'+(i+1)+'月</span>').join('')
+function readHeat(i){hi=i;let l=mode===1?Math.max(0,i-(i+3)%7):i,r=mode===1?Math.min(355,l+(l?6:3)):i
+let text=(mode===2?'年初至 ':'')+date(l)+(l===r?'':' – '+date(r))+'　·　'+fmt(values[i])+' Tokens'
+$('info').textContent=text;$('heat').setAttribute('aria-valuenow',i+1);$('heat').setAttribute('aria-valuetext',text)}
+function render(){
+let d=data,all=d.map(sum),streak=0,longest=0
+all.forEach(x=>{streak=x?streak+1:0;longest=Math.max(longest,streak)})
+$('stats').innerHTML=[['年内总 Tokens',short(sum(all))],['单日峰值',short(Math.max(...all))],['活跃天数',all.filter(Boolean).length+' 天'],['当前连续',streak+' 天'],['最长连续',longest+' 天']].map(([k,v])=>'<div><strong>'+v+'</strong><span>'+k+'</span></div>').join('')
+values=all.map((x,i)=>mode===0?x:mode===2?sum(all.slice(0,i+1)):sum(all.slice(Math.max(0,i-(i+3)%7),i+7-(i+3)%7)))
+let peak=Math.max(...values)
+$('heat').innerHTML=Array.from({length:371},(_,j)=>{let i=j-3;return i<0||i>355?'<div></div>':'<i data-i="'+i+'" style="--v:'+Math.ceil(values[i]/peak*5)*20+'%"></i>'}).join('')
+readHeat(hi);rows=d.slice(-n);points=rows[0].map((_,j)=>sum(rows.map(a=>a[j])))
+const label=j=>'<i class="dot" style="--c:'+colors[j]+'"></i>'+names[j]
+$('legend').innerHTML=points.map((_,j)=>'<span>'+label(j)+'</span>').join('')
+$('dates').textContent=date(356-n)+' – 12/22';$('period').textContent='近 '+n+' 天'
+let t=sum(points),s=0
+$('total').textContent=fmt(t)
+$('ring').style.background='conic-gradient('+points.map((v,j)=>{let a=s;s+=100*v/t;return colors[j]+' '+a+'% '+(s-.25)+'%,var(--p) '+(s-.25)+'% '+s+'%'}).join(',')+')'
+$('list').innerHTML=points.map((v,j)=>'<div class="row"><b>'+label(j)+'</b><b>'+(100*v/t).toFixed(1)+'%</b><small>'+fmt(v)+' Tokens</small></div>').join('')
+plot()
+}
+function plot(){
+let w=$('plot').clientWidth,h=$('plot').clientHeight,top=Math.ceil(Math.max(...rows.flat())/20000)*20000
+let x=i=>43+i*(w-65)/(n-1),y=v=>h-28-v/top*(h-42),html=''
+for(let i=0;i<=4;i++){let v=top*i/4;html+='<path stroke="var(--line)" stroke-dasharray="3 4" d="M43 '+y(v)+'H'+(w-20)+'"/><text x="0" y="'+(y(v)+4)+'">'+short(v)+'</text>'}
+rows.forEach((a,i)=>{if(i===n-1||i%(n===7?w<480?2:1:w<480?10:5)===0)html+='<text text-anchor="middle" x="'+x(i)+'" y="'+(h-4)+'">'+date(356-n+i)+'</text>'})
+points.forEach((v,j)=>{let line='M43 '+y(rows[0][j]);for(let i=1;i<n;i++){let mid=(x(i)+x(i-1))/2;line+=' C'+mid+' '+y(rows[i-1][j])+' '+mid+' '+y(rows[i][j])+' '+x(i)+' '+y(rows[i][j])}
+html+='<path d="'+line+'" fill="none" stroke="'+colors[j]+'" stroke-width="2.6"/><circle cx="'+x(n-1)+'" cy="'+y(rows[n-1][j])+'" r="4" fill="'+colors[j]+'"/>'})
+$('plot').innerHTML='<g fill="var(--mut)" font-size="12">'+html+'</g>'
+$('plot').setAttribute('aria-valuemax',n);show(pi)}
+function show(i,e){pi=i;const text=date(356-n+i)+'　'+fmt(sum(rows[i]))+' Tokens\n'+rows[i].map((v,j)=>names[j]+'　'+fmt(v)).join('\n')
+$('plot').setAttribute('aria-valuenow',i+1);$('plot').setAttribute('aria-valuetext',text)
+if(e){let tip=$('tip');tip.textContent=text;tip.hidden=false;tip.style.left=Math.max(4,Math.min(e.clientX+10,innerWidth-tip.offsetWidth-6))+'px';tip.style.top=Math.max(4,e.clientY-tip.offsetHeight-8)+'px'}}
+$('heat').setAttribute('aria-valuemax',356)
+$('heat').onpointermove=$('heat').onclick=e=>{if(e.target.dataset.i)readHeat(+e.target.dataset.i)}
+$('plot').onpointermove=$('plot').onclick=e=>{let r=$('plot').getBoundingClientRect();show(Math.min(n-1,Math.max(0,Math.round((e.clientX-r.left-43)/(r.width-65)*(n-1)))),e)}
+$('plot').onpointerleave=$('plot').onblur=()=>$('tip').hidden=true
+for(let el of [$('heat'),$('plot')])el.onkeydown=e=>{if(!e.key.startsWith('Arrow'))return;e.preventDefault();let k=/Right|Up/.test(e.key)?1:-1,r=el.getBoundingClientRect();if(el===$('heat'))readHeat(Math.min(355,Math.max(0,hi+k)));else show(Math.min(n-1,Math.max(0,pi+k)),{clientX:r.left,clientY:r.bottom})}
+
+ $('detail').onclick=()=>document.getElementById('receipt').showModal()
+ new ResizeObserver(()=>{if($('plot').clientWidth)plot()}).observe($('plot'))
+ render()
+ return ()=>{$('tip').hidden=true}
+}
+let hideTip
+const tabs=[$('configTab'),$('usageTab')]
+function switchView(i){
+ tabs.forEach((t,k)=>{t.tabIndex=i===k?0:-1;t.setAttribute('aria-selected',i===k);$(t.getAttribute('aria-controls')).hidden=i!==k})
+ if(i&&!hideTip)hideTip=initStats(mount('dashboard','statsTemplate'))
+ hideTip?.()
+}
+tabs.forEach((t,i)=>{
+ t.onclick=()=>switchView(i)
+ t.onkeydown=e=>{
+ const next={ArrowLeft:1-i,ArrowRight:1-i,Home:0,End:1}[e.key]
+ if(next===undefined)return
+ e.preventDefault();switchView(next);tabs[next].focus()
+ }
+})
+</script></html>
