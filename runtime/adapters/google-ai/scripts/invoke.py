@@ -72,7 +72,8 @@ def main():
     group.add_argument("--model")
     group.add_argument("--card-policy",choices=('main','alt','smart'))
     args = parser.parse_args()
-    task = sys.stdin.buffer.read().decode("utf-8-sig").strip()
+    from task_input import read_task
+    task = read_task()
     cfg=Path.home()/'.codex/agent-orchestra/card-editor/models.json'
     route=json.loads(cfg.read_bytes()).get('routes',{}).get('Antigravity',{}) if cfg.exists() else {}
     model=args.model if args.model is not None else route.get('primaryId',DEFAULT_MODEL)

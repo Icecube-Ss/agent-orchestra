@@ -1,5 +1,5 @@
 """Start a private loopback editor. The parent exits before browser interaction."""
-import os
+import os, queue, threading
 from pathlib import Path
 import subprocess
 import sys
@@ -12,7 +12,14 @@ def start():
         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), cwd=ROOT,
     )
-    return child.stdout.readline().decode().strip()
+    ready = queue.Queue()
+    threading.Thread(target=lambda:ready.put(child.stdout.readline()),daemon=True).start()
+    try:
+        return ready.get(timeout=15).decode().strip()
+    except queue.Empty:
+        child.kill()
+        child.wait()
+        sys.exit("Editor startup timed out. Check your local Python installation.")
 
 if __name__ == "__main__":
     if sys.argv[1:] not in (["settings"], ["settings", "--iab"]):

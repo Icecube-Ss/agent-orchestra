@@ -140,7 +140,8 @@ if __name__=='__main__':
     elif cmd==['--setup-ark']:setup(True)
     elif cmd==['--check']:print(json.dumps(detail(),ensure_ascii=False))
     elif cmd in (['--api'],['--codex']) or len(cmd)==1 and cmd[0] in direct.FLAGS:
-        task=sys.stdin.buffer.read().decode('utf-8-sig').strip()
+        from task_input import read_task
+        task=read_task()
         if not task:sys.exit('请通过标准输入提供任务')
         try:
             result=direct.ask(cmd[0],task,policy) if cmd[0] in direct.FLAGS else ask_api(task) if cmd==['--api'] else ask_cli(task,policy)

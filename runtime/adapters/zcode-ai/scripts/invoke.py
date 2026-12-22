@@ -35,7 +35,8 @@ def main():
     parser.add_argument("--api-key-profile",action="store_true")
     args = parser.parse_args()
 
-    raw_task = sys.stdin.buffer.read().decode("utf-8-sig").strip()
+    from task_input import read_task
+    raw_task = read_task()
     if not raw_task:
         parser.error("Empty task")
     task = RULES + "\n" + raw_task

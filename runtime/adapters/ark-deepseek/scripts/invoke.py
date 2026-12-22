@@ -1,6 +1,7 @@
 """Ask the configured Volcengine Ark endpoint using the existing CLI profile."""
 import argparse, json, os, re, shutil, subprocess, sys
 from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[3]/'card-editor'))
 
 def ask_model(model, task, preview, effort=""):
     import http.client, win32cred
@@ -53,7 +54,8 @@ def main():
     model = args.model or saved.get('model') or (config.read_text(encoding="utf-8-sig").strip() if config.exists() else "")
     if not re.fullmatch(r"[a-zA-Z0-9][A-Za-z0-9._:-]+", model):
         parser.error("请先设置方舟 DeepSeek 的接入点 ID 或模型 ID")
-    task = sys.stdin.buffer.read().decode("utf-8-sig").strip()
+    from task_input import read_task
+    task = read_task()
     if not task:
         parser.error("缺少任务")
     if not model.startswith('ep-') or saved.get('model')==model:

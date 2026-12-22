@@ -46,6 +46,11 @@ with tempfile.TemporaryDirectory(prefix="AO 中文 ") as tmp:
     tid=str(uuid.uuid4())
     env=dict(os.environ,USERPROFILE=tmp,LOCALAPPDATA=tmp,CODEX_HOME=str(home),
         PATH=os.path.dirname(sys.executable),CODEX_THREAD_ID=tid,OPENAI_MODEL="test-model",OPENAI_API_KEY="dummy")
+    for script,flag in [("card-editor/providers.py",["--api"]),("adapters/google-ai/scripts/invoke.py",[]),
+                        ("adapters/ark-deepseek/scripts/invoke.py",["--model","test"]),("adapters/zcode-ai/scripts/invoke.py",[])]:
+        result=subprocess.run([sys.executable,"-X","utf8",script,*flag],env=env,cwd=root,
+            input=b"Bearer "+b"x"*30,capture_output=True)
+        assert b"Possible credential" in result.stderr,(script,result.stderr)
     def gate():
         return subprocess.check_output([sys.executable,"-X","utf8","scripts/collaboration_card_gate.py","--card"],
                                        env=env,cwd=root).decode().splitlines()
@@ -93,3 +98,10 @@ with tempfile.TemporaryDirectory(prefix="AO 中文 ") as tmp:
     else: raise AssertionError
     assert rules.read_text()=="legacy collaboration_card_gate.py"
     print("PASS legacy conflict protection")
+
+    rules.write_bytes(b"\xff\xfe")
+    try:install(home)
+    except SystemExit:pass
+    else:raise AssertionError
+    assert rules.read_bytes()==b"\xff\xfe"
+    print("PASS invalid encoding and sensitive input guard")

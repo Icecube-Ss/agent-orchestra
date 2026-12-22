@@ -20,7 +20,10 @@ def install(home):
     target = home/"agent-orchestra"
     instructions = home/"AGENTS.md"
     previous = instructions.read_bytes() if instructions.exists() else b""
-    text = previous.decode("utf-8")
+    try:
+        text = previous.decode("utf-8")
+    except UnicodeDecodeError:
+        raise SystemExit("Save AGENTS.md as UTF-8 before installation. No changes made.")
     if text.count(BEGIN) != text.count(END) or text.count(BEGIN)>1 or text.find(END)<text.find(BEGIN):
         raise SystemExit("Invalid managed block in AGENTS.md")
     if BEGIN in text:
@@ -37,12 +40,14 @@ def install(home):
     if target.exists() and not (target/".managed").is_file():
         raise SystemExit("Directory already in use. No changes made.")
     block = (SOURCE/"instructions.md").read_text(encoding="utf8").strip()
+    python = "& '" + sys.executable.replace("'", "''") + "' -X utf8"
+    block = block.replace("python -X utf8",python)
     new = (before+BEGIN+"\n"+block+"\n"+END+after).encode()
     if len(new)>32768:
         raise SystemExit("AGENTS.md would exceed 32 KiB. Shorten it before installing.")
     names = ["launch.py", "settings.ico", "scripts/collaboration_card_gate.py"]
     names.extend("card-editor/"+n for n in (
-        "index.html","en.json","editor.py","card_scope.py","model_settings.py",
+        "task_input.py","index.html","en.json","editor.py","card_scope.py","model_settings.py",
         "providers.py","direct.py","subscriptions.py","signin.py","zchannels.py"))
     names.extend(f"adapters/{name}/scripts/invoke.py" for name in ("google-ai","ark-deepseek","zcode-ai"))
     files={Path(n):(SOURCE/n).read_bytes() for n in names}
@@ -53,7 +58,14 @@ def install(home):
     for name, data in files.items():
         replace(target/name,data)
     launch = target/"launch.py"
-    replace(target/"bin/agent-orchestra.cmd",b'@echo off\r\npython -X utf8 "%~dp0..\\launch.py" %*\r\n')
+    replace(target/"python.txt",sys.executable.encode())
+    command = r"""@echo off
+setlocal
+if /I not "%~1"=="settings" exit /b 2
+set "AO_ROOT=%~dp0.."
+powershell.exe -NoProfile -NonInteractive -Command "& (Get-Content -LiteralPath (Join-Path $env:AO_ROOT python.txt) -Raw -Encoding UTF8) -X utf8 (Join-Path $env:AO_ROOT launch.py) settings; exit $LASTEXITCODE"
+"""
+    replace(target/"bin/agent-orchestra.cmd", command.replace("\n","\r\n").encode())
     options = target/"card-editor/options.json"
     if not options.exists():
         replace(options, b'{"enabled":[],"rows":' + subprocess.check_output(
@@ -116,9 +128,10 @@ if __name__=="__main__":
     try:
         import win32cred, win32com.client
     except ImportError:
-        subprocess.run([sys.executable,"-m","pip","install","pywin32"],check=True)
+        if os.getenv("AO_PIP_RESTARTED") or subprocess.call([sys.executable,"-m","pip","install","pywin32"]):
+            sys.exit("Could not load pywin32. Check pip and your Python environment, then retry.")
+        raise SystemExit(subprocess.call([sys.executable,"-X","utf8",__file__]+(["--desktop"] if desktop else []),
+                                        env=dict(os.environ,AO_PIP_RESTARTED="1")))
     launch=install(home)
     integrate(launch,desktop)
     print("安装完成。请在 Codex 新会话中输入「打开协作设置」，或在新终端运行 agent-orchestra settings。")
-    if args.interactive:
-        input("按回车键退出。")
