@@ -30,11 +30,16 @@ def trace_proxy(launch, trace):
 
     child = subprocess.Popen([sys.executable,"-B","-X","utf8",launch,"mcp"],
                              stdin=subprocess.PIPE,stdout=subprocess.PIPE)
+    asks=set()
     def relay():
         for line in sys.stdin.buffer:
             msg=json.loads(line)
             params=msg.get("params",{})
             if msg.get("method"):log(method=msg["method"])
+            if msg.get("id") in asks:
+                answer=msg.get("result") or {}
+                log(reply=answer.get("action"),send=(answer.get("content") or {}).get("send") is True,
+                    error=(msg.get("error") or {}).get("code"))
             if msg.get("method")=="initialize":
                 log(version=params.get("protocolVersion"),elicitation="elicitation" in params.get("capabilities",{}))
             elif msg.get("method")=="tools/call":
@@ -46,6 +51,7 @@ def trace_proxy(launch, trace):
     for line in child.stdout:
         msg=json.loads(line)
         if msg.get("method")=="elicitation/create":
+            asks.add(msg["id"])
             log(asked=True)
         result=msg.get("result",{})
         if "error" in msg and msg.get("id") is not None:log(error_code=msg["error"].get("code"))
@@ -55,6 +61,8 @@ def trace_proxy(launch, trace):
                 data=json.loads(result["content"][0]["text"])
                 if "cards" in data:
                     log(entries=len(data["cards"]),revision=data["revision"])
+                elif data.get("local"):
+                    log(local=data["role"])
                 else:
                     log(cancelled=data.get("cancelled",False),received=data.get("response")=="sample-ok")
             except (KeyError,ValueError):
@@ -92,10 +100,6 @@ class Backend(BaseHTTPRequestHandler):
             return
         tools={t["function"]["name"] for t in request.get("tools",[]) if "function" in t}
         print("MCP_ROUTER", "call_mcp_tool" in tools, "orchestra_menu" in json.dumps(request["messages"]),flush=True)
-        for t in request.get("tools",[]):
-            name=t["function"]["name"]
-            if "mcp" in name or "discover" in name or "search_tool" in name:
-                print("MCP FUNCTION",name,json.dumps(t["function"].get("parameters",{}))[:1150],flush=True)
         menu=next((k for k in tools if k.endswith("orchestra_menu")),None)
         step=next((k for k in tools if k.endswith("orchestra_step")),None)
         trace=trace_data()
@@ -116,6 +120,9 @@ class Backend(BaseHTTPRequestHandler):
             if not self.server.sent_menu:
                 action,args=menu,{}
                 self.server.sent_menu=True
+            elif self.server.menu_in_context and not self.server.sent_local:
+                action,args=step,dict(revision=revision,card=2,step=1,text="Handle the sample locally")
+                self.server.sent_local=True
             elif self.server.menu_in_context and not self.server.sent_step:
                 action,args=step,dict(revision=revision,card=2,step=2,text=REVIEW)
                 self.server.sent_step=True
@@ -168,6 +175,26 @@ def cli_check(launch,work):
         file.unlink()
     return dict(version=version[:32],workspace_listed=found[0],global_listed=found[1])
 
+async def form_control(launch):
+    """Independent control with an explicit simulated form response for the local stub only."""
+    from mcp import ClientSession, StdioServerParameters, types
+    from mcp.client.stdio import stdio_client
+    server=StdioServerParameters(command=sys.executable,args=["-B","-X","utf8",str(launch),"mcp"])
+    checks=[]
+    async def confirm(ctx, params):
+        assert SERVICE in params.message and REVIEW in params.message
+        checks.append(True)
+        return types.ElicitResult(action="accept",content={"send":True})
+    async with stdio_client(server) as (read,write):
+        async with ClientSession(read,write,elicitation_callback=confirm) as session:
+            await session.initialize()
+            result=await session.call_tool("orchestra_menu",{})
+            menu=json.loads(result.content[0].text)
+            answer=await session.call_tool("orchestra_step",dict(revision=menu["revision"],card=2,step=2,text=REVIEW))
+            assert json.loads(answer.content[0].text)["response"]=="sample-ok"
+            assert checks==[True]
+
+
 def baseline(root, work):
     tid=str(uuid.uuid4())
     log=root.parent/"sessions/2026/01/01"/f"rollout-{tid}.jsonl"
@@ -202,7 +229,7 @@ def test(tmp):
     launch=install(tmp/".codex",standalone=True)
     assert not (tmp/".codex/AGENTS.md").exists()
     server=ThreadingHTTPServer(("127.0.0.1",0),Backend)
-    server.sent_menu=server.sent_step=server.discovered=server.menu_in_context=False
+    server.sent_menu=server.sent_local=server.sent_step=server.discovered=server.menu_in_context=False
     server.calls=server.rounds=0
     threading.Thread(target=server.serve_forever,daemon=True).start()
     path=launch.parent/"card-editor/options.json"
@@ -216,8 +243,13 @@ def test(tmp):
     observations["cli"]=cli_check(launch,work)
     observations["sdk"]=importlib.metadata.version("google-antigravity")
     print("BASELINE",json.dumps(observations),flush=True)
+    sdk_count=None
     try:
         asyncio.run(asyncio.wait_for(exercise(launch,server),timeout=110))
+        assert server.calls==0,"Unexpected send without form confirmation"
+        sdk_count=server.calls
+        asyncio.run(asyncio.wait_for(form_control(launch),timeout=30))
+        assert server.calls==1
     finally:
         server.shutdown()
         server.server_close()
@@ -225,8 +257,9 @@ def test(tmp):
         for row in trace:row.pop("revision",None)
         stats=json.loads(subprocess.check_output([sys.executable,"-X","utf8",launch,"usage"],timeout=10))
         observations.update(trace=trace,tools_advertised=server.discovered,menu_in_context=server.menu_in_context,
-                            model_rounds=server.rounds,review_requests=server.calls,
-                            recorded_tokens=sum(r["tokens"] or 0 for r in stats))
+                            model_rounds=server.rounds,sdk_review_requests=sdk_count,
+                            independent_control_requests=(server.calls-sdk_count if sdk_count is not None else None),
+                            total_fixture_tokens=sum(r["tokens"] or 0 for r in stats))
         print("RESULT",json.dumps(observations),flush=True)
         if os.getenv("GITHUB_STEP_SUMMARY"):
             with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf8") as f:
@@ -236,7 +269,9 @@ def test(tmp):
     assert server.discovered and server.menu_in_context
     assert any(row.get("entries")==2 for row in trace)
     assert any(row.get("tool")=="orchestra_step" for row in trace)
-    assert server.calls==0 and not stats,"Never send without an explicit user confirmation"
+    assert any(row.get("local")=="both" for row in trace)
+    assert any(row.get("asked") for row in trace) and any(row.get("cancelled") for row in trace)
+    assert observations["total_fixture_tokens"]==17 and sdk_count==0
 
 
 if __name__=="__main__":
