@@ -47,7 +47,7 @@ def install(home):
         raise SystemExit("AGENTS.md would exceed 32 KiB. Shorten it before installing.")
     names = ["launch.py", "settings.ico", "scripts/collaboration_card_gate.py"]
     names.extend("card-editor/"+n for n in (
-        "task_input.py","index.html","en.json","editor.py","card_scope.py","model_settings.py",
+        "external.py","task_input.py","index.html","en.json","editor.py","card_scope.py","model_settings.py",
         "providers.py","direct.py","subscriptions.py","signin.py","zchannels.py"))
     names.extend(f"adapters/{name}/scripts/invoke.py" for name in ("google-ai","ark-deepseek","zcode-ai"))
     files={Path(n):(SOURCE/n).read_bytes() for n in names}

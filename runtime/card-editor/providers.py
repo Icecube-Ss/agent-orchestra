@@ -1,7 +1,7 @@
 """Optional local provider connections. No inference during discovery."""
 import os, json, sys, subprocess, shutil, re, tempfile, http.client, getpass
 from pathlib import Path
-import direct, subscriptions, zchannels
+import direct, subscriptions, zchannels, external
 HOME=Path.home()
 SKILLS=Path(__file__).resolve().parent.parent/'adapters'
 API='OpenAI API'
@@ -84,6 +84,7 @@ def detect():
     for s,cfg in direct.profiles().items():
         mark(s,cfg['configured'],'已保存模型及凭据，未验证余额' if cfg['configured'] else '待配置模型及凭据')
     mark(direct.CODE,False,'尚未检查登录')
+    out.update(external.status())
     return out
 
 def detail():
@@ -136,7 +137,14 @@ if __name__=='__main__':
         policy=cmd[2]
         if policy not in ('main','alt','smart') or cmd[0] not in ('--codex','--claude-code','--deepseek','--bailian','--ark-plan','--bailian-plan'):sys.exit('Invalid card policy')
         cmd=cmd[:1]
-    if cmd==['--setup-api']:setup()
+    if len(cmd)==2 and cmd[0]=='--external' and re.fullmatch('external:[a-z][a-z0-9-]{0,39}',cmd[1]):
+        from task_input import read_task
+        try:
+            answer=external.invoke(cmd[1],read_task())
+            if not isinstance(answer,str) or not answer.strip():raise ValueError()
+            print(json.dumps(dict(response=answer),ensure_ascii=False))
+        except Exception:sys.exit('外部服务调用失败，请检查启用状态、地址、凭据与模型。未切换渠道。')
+    elif cmd==['--setup-api']:setup()
     elif cmd==['--setup-ark']:setup(True)
     elif cmd==['--check']:print(json.dumps(detail(),ensure_ascii=False))
     elif cmd in (['--api'],['--codex']) or len(cmd)==1 and cmd[0] in direct.FLAGS:

@@ -1,6 +1,6 @@
 import json, os, secrets, sys, time, webbrowser, tempfile, hashlib
 from pathlib import Path
-import providers, model_settings, signin
+import providers, model_settings, signin, external
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 ROOT = Path(__file__).resolve().parent
@@ -66,7 +66,12 @@ def upgrade(rows):
             row['review']=[C if r=='Codex' else r for r in row['review']]
     return validate(rows)
 
+def services():
+    directory=external.read()
+    return [s for s in SERVICES if role(s) not in directory.get('hidden',[])]+list(directory.get('items',{}))
+
 def validate(rows):
+    allowed=services()
     if not isinstance(rows,list) or not rows or rows[0]!=defaults()[0]:
         raise ValueError('请保留首项「当前会话区模型」')
     labels=set()
@@ -84,7 +89,7 @@ def validate(rows):
             raise ValueError(f'第 {i} 项名称为空、重复或格式不正确')
         labels.add(s.casefold())
         m,e,r=x['lead'],x['execute'],x['review']
-        if m not in SERVICES or e not in SERVICES or not isinstance(r,list) or any(a not in SERVICES or a in (m,e) for a in r) or len(set(r))!=len(r):
+        if m not in allowed or e not in allowed or not isinstance(r,list) or any(a not in allowed or a in (m,e) for a in r) or len(set(r))!=len(r):
             raise ValueError(f'第 {i} 项的复核方不能同时主导或执行')
     return rows
 
@@ -100,7 +105,8 @@ def config():
     return upgrade(raw.get('rows')),validate_enabled(enabled)
 
 def validate_enabled(enabled):
-    if not isinstance(enabled,list) or any(x not in SERVICES[1:] for x in enabled):
+    allowed=services()[1:]
+    if not isinstance(enabled,list) or any(x not in allowed for x in enabled):
         raise ValueError('服务列表无效')
     if any(sub in enabled and key in enabled for sub,key in CHANNELS.items()):
         raise ValueError('同一服务只能启用一个接入渠道')
@@ -108,10 +114,10 @@ def validate_enabled(enabled):
 
 def read():return config()[0]
 
-def write(path, rows, enabled=None, scope=None):
+def write(path, rows, enabled=None, scope=None, directory=None):
     import card_scope
     if scope is None: scope=card_scope.read(path)
-    data=json.dumps(dict(scope=card_scope.validate(scope),rows=validate(rows),enabled=validate_enabled(LEGACY if enabled is None else enabled)),ensure_ascii=False,indent=2)
+    data=json.dumps(dict(directory=external.read() if directory is None else directory,scope=card_scope.validate(scope),rows=validate(rows),enabled=validate_enabled(LEGACY if enabled is None else enabled)),ensure_ascii=False,indent=2)
     with tempfile.NamedTemporaryFile('w',dir=path.parent,delete=False,encoding='utf8') as f:
         f.write(data)
     os.replace(f.name,path)
@@ -138,8 +144,16 @@ class Handler(BaseHTTPRequestHandler):
                 words=json.loads((ROOT/'en.json').read_text(encoding='utf8'))
                 page=page.replace('lang="zh-CN"','lang="en"').replace('/*dictionary*/{}',json.dumps(words).replace('<',r'\u003c'))
             return self.reply(page.encode())
+        if self.path=='/options':
+            try:
+                with external.writing():return self.api(False)
+            except OSError:return self.reply('另一个窗口正在保存，请刷新后重试',409)
         self.api(False)
-    def do_POST(self):self.api(True)
+    def do_POST(self):
+        if self.path!='/options':return self.api(True)
+        try:
+            with external.writing():self.api(True)
+        except OSError:self.reply('另一个窗口正在保存，请刷新后重试',409)
     def api(self,save):
         if self.path=='/open' and save:
             ticket=self.server.ticket
@@ -147,11 +161,19 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply('Session expired',403)
             self.server.ticket=None
             return self.reply(self.server.key)
-        if self.path not in ('/scope-list','/options','/check','/models','/signin','/language') or self.headers.get('X-Session')!=self.server.key:
+        if self.path not in ('/external','/scope-list','/options','/check','/models','/signin','/language') or self.headers.get('X-Session')!=self.server.key:
             return self.reply('请重新打开桌面快捷方式',403)
         self.server.last=time.monotonic()
         try:
             import card_scope
+            if self.path=='/external':
+                size=int(self.headers.get('Content-Length','0'))
+                if not save or not 0<size<65536:return self.reply('Invalid request',400)
+                try:
+                    data=json.loads(self.rfile.read(size))
+                    return self.reply(external.manage(sys.modules[__name__],data))
+                except ValueError as exc:return self.reply(str(exc),400)
+                except Exception:return self.reply('操作失败，请核对基础地址、协议、凭据服务和模型权限。',400)
             if self.path=='/scope-list':
                 if save:return self.reply('GET only',405)
                 return self.reply(card_scope.inventory())
@@ -185,6 +207,7 @@ class Handler(BaseHTTPRequestHandler):
                 size=int(self.headers.get('Content-Length','0'))
                 if not 0<size<=262144:raise ValueError('数据大小异常')
                 data=json.loads(self.rfile.read(size))
+                if data.get('rev')!=revision():return self.reply('配置已变更，请刷新后重试',409)
                 rows=validate(data['rows'])
                 enabled=validate_enabled(data['enabled'])
                 # Preserve legacy channel-specific role IDs when only the channel changed.
@@ -199,7 +222,7 @@ class Handler(BaseHTTPRequestHandler):
                         (ROOT/'damaged.json').write_bytes(CONFIG.read_bytes())
                     scope=updated
                     write(CONFIG,rows,enabled,scope)
-            self.reply(dict(scope=scope,profile=model_settings.public(),enabled=enabled if save else prior,state=providers.detail(),rows=rows if save else old or defaults(),rev=revision(),defaults=defaults(),services=SERVICES,channels=CHANNELS,recover=not save and old is None))
+            self.reply(dict(scope=scope,profile=model_settings.public(),enabled=enabled if save else prior,state=providers.detail(),rows=rows if save else old or defaults(),rev=revision(),defaults=defaults(),services=services(),directory=external.read(),catalog=external.CATALOG,channels=CHANNELS,recover=not save and old is None))
         except (ValueError,KeyError,TypeError,OSError) as exc:self.reply(str(exc),400)
 
 def serve():

@@ -79,6 +79,9 @@ def key_location(service):
         if not p.credential(p.TARGET) and os.getenv('OPENAI_API_KEY'):
             return dict(kind='env',target='OPENAI_API_KEY')
         target=p.TARGET
+    elif service.startswith('external:'):
+        import external
+        target=external.PREFIX+external.read()['items'][service].get('ref','')
     elif service=='Ark DeepSeek':target='AgentOrchestra/Ark-DeepSeek/API'
     elif service in p.direct.FLAGS.values():target=p.direct.PREFIX+service
     else:raise ValueError()

@@ -66,6 +66,53 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 #filtered{margin:8px 0}
 @media(max-width:730px){#panel{grid-template-columns:1fr}}
 </style>
+<style>
+#serviceModal{width:min(660px,95vw);max-height:90vh;overflow:auto;border-radius:18px;padding:24px;color:var(--ink);background:var(--panel);border:1px solid var(--line)}
+#serviceModal::backdrop{background:#0009}
+#serviceModal [hidden],#guide[hidden],#assist[hidden],#storage[hidden],#removeService[hidden]{display:none!important}
+#serviceModal label{display:grid;gap:6px;min-width:0;font-weight:600;font-size:.93rem}
+#serviceModal :is(input,select){width:100%;font-weight:400}
+#serviceModal .block{display:grid;gap:16px}
+#serviceModal .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#serviceModal .entry{display:flex;gap:8px}
+#serviceModal .entry button{flex-shrink:0}#serviceModal .entry select{flex:1;min-width:0}
+#serviceModal button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:var(--tint)}
+#serviceModal footer{border-top:1px solid var(--line);padding-top:16px;justify-content:flex-end}
+#serviceModal p,#serviceModal a,#customMeta{overflow-wrap:anywhere}
+#serviceModal .action,#addService{background:var(--accent);color:var(--panel);font-weight:600}
+#removeService,#serviceModal .remove{color:var(--red);border-color:currentColor}
+#serviceModal .entry input{flex:1}
+#serviceModal input:read-only{color:var(--note);background:var(--bg)}
+#serviceModal .quiet{padding:12px;background:var(--bg);border-radius:10px}
+#customMeta{margin:16px 0;white-space:pre-line}
+@media(max-width:560px){#serviceModal .two{grid-template-columns:1fr;gap:8px}#serviceModal{padding:16px}}
+</style>
+<dialog id="serviceModal" aria-labelledby="serviceTitle">
+<div class="block">
+<h2 id="serviceTitle"></h2>
+<div class="block" id="serviceFields">
+<div class="two" id="serviceTabs"><button id="officialTab"></button><button id="customTab"></button></div>
+<label id="officeLabel"><span id="officeText"></span><select id="office"></select></label>
+<div class="quiet" id="docPanel"><p id="docState" role="status"></p><a id="docLink" target="_blank" rel="noopener noreferrer"></a></div>
+<div class="block" id="apiFields">
+<div class="two">
+<label>Provider ID<input id="extId" placeholder="acme-gateway" maxlength="40" autocomplete="off" spellcheck="false"></label>
+<label><span id="extNameText"></span><input id="extName" maxlength="24" autocomplete="off"></label>
+<label><span id="extProtocolText"></span><select id="extProtocol"><option value="chat">OpenAI Chat Completions</option><option value="messages">Anthropic Messages</option><option value="gemini">Gemini generateContent</option></select></label>
+<label><span id="extUrlText"></span><input id="extUrl" autocomplete="off" spellcheck="false" placeholder="https://gateway.example.com/v1"></label>
+</div>
+<small id="extHelp"></small>
+<label>API Key<input id="extKey" type="password" autocomplete="new-password" maxlength="1200"></label>
+<div class="bar"><strong id="modelTitle"></strong><button id="fetchModels"></button></div>
+<div class="entry"><input id="modelInput" aria-label="Model ID" placeholder="Model ID" maxlength="160"><button id="insertModel"></button></div>
+<div><label for="extModel" id="defaultText"></label><div class="entry"><select id="extModel"></select><button id="dropModel"></button></div></div>
+</div>
+</div>
+<p id="removeInfo" class="quiet" hidden></p>
+<p id="extMessage" role="alert"></p>
+<footer><button id="extCancel" autofocus></button><button id="extApply"></button></footer>
+</div>
+</dialog>
 <dialog id="subscription" aria-labelledby="subTitle" aria-describedby="subText">
 <h2 id="subTitle">Codex CLI · 已通过订阅登录会话</h2>
 <p id="subText"></p><p>继续使用可查看独立 CLI 设置，不会自动启用或发送任务。</p>
@@ -111,13 +158,13 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 </details></section>
 <section id="connections" hidden>
 <details id="expand" open><summary id="overview">服务与接入</summary>
-<div class="bar"><p class="notice">安装宿主为 <span id="agentName">当前Agent</span>。停用外部服务会删除所有相关卡片选项，保留接入设置。</p><button id="check">重新检测</button></div>
-<div id="panel"><div id="picks"></div><div id="guide">
+<div class="bar"><p class="notice">安装宿主为 <span id="agentName">当前Agent</span>。停用外部服务会删除所有相关卡片选项，保留接入设置。</p><div class="row"><button id="addService"></button><button id="check">重新检测</button><button id="removeService"></button></div></div>
+<p id="emptyService" hidden></p><div id="panel"><div id="picks"></div><div id="guide">
 <div id="channels" hidden><div class="row" role="group" aria-label="接入渠道">
 <button id="tabSub">订阅配置</button><button id="tabKey">API Key 配置</button></div>
 <p id="routeWarning"></p></div>
 <div class="bar"><h2 id="provider"></h2><button type="button" id="on" aria-describedby="local">启用服务</button></div>
-<p id="apiOnlyNote" hidden><span class="keyOnly" id="keyOnlyLabel"></span><span id="keyOnlyHelp"></span></p><p id="local" role="status"></p><button id="cliDetails" hidden></button><div id="setup">
+<p id="customMeta" hidden></p><button id="editExt" hidden></button><p id="apiOnlyNote" hidden><span class="keyOnly" id="keyOnlyLabel"></span><span id="keyOnlyHelp"></span></p><p id="local" role="status"></p><button id="cliDetails" hidden></button><div id="setup">
 <div id="zkBox" hidden>
 <label for="zkProfile">ZCode 密钥配置</label><select id="zkProfile"></select>
 <label for="zkModel">模型 ID</label><select id="zkModel"></select>
@@ -436,7 +483,7 @@ L('未指定时跟随 ZCode 客户端。'),L('以你在 ZCode 选择的服务商
 }
 let profile,chain=Promise.resolve()
 const ark='Ark DeepSeek'
-const pretty=s=>s===bailian?'AliBailian '+(profile.bailianVendor||'Qwen'):s===ark?'Ark '+profile.vendor:s===services[0]?profile.host:s
+const pretty=s=>items[s]?.name||(s===bailian?'AliBailian '+(profile.bailianVendor||'Qwen'):s===ark?'Ark '+profile.vendor:s===services[0]?profile.host:s)
 function visible(x){
  if(english&&x.label===services[0])return pretty(services[0])
  if(english&&(isAuto(x)||x.label===nameOf(x,true))&&!/^(?:新选项|New option) /.test(x.label)){
@@ -771,13 +818,13 @@ function channelUI(){
 }
 const keyOnlyService=s=>s===ark||s===bailian
 function listServices(){
- const entries=Object.keys(guides).filter(s=>groupOf(s)?.key!==s)
+ const entries=listed()
  $('picks').replaceChildren(...entries.map(s=>{
   const b=document.createElement('button'),g=groupOf(s)
   const ids=g?[g.sub,g.key]:[s]
   const live=ids.filter(v=>enabled.includes(v))
   const label=live.length?(live.some(usable)?L('已启用'):L('已启用 · 暂不可用')):ids.some(v=>state[v]?.ok)?L('未启用'):L('待配置')
-  b.textContent=(g?.name||(s===ark?'Ark':s))+'　'+(s===cli&&subscribedCLI()?bi('已通过订阅登录会话','Signed in with ChatGPT')+(live.length?' · '+label:''):label)
+  b.textContent=labelService(s)+'　'+(s===cli&&subscribedCLI()?bi('已通过订阅登录会话','Signed in with ChatGPT')+(live.length?' · '+label:''):label)
   if(state[s]?.loginConfirmed===false)b.textContent+=L(' · 登录待确认')
   b.setAttribute('aria-pressed',ids.includes(pick))
   b.onclick=()=>{if(!ids.includes(pick))selectService(keyOnlyService(s)?s:(channel(s)||s))}
@@ -786,6 +833,15 @@ function listServices(){
 }
 
 function connections(){
+ const availableEntries=listed()
+ if(!availableEntries.includes(role(pick)))pick=availableEntries[0]||''
+ const custom=items[pick]
+ $('removeService').hidden=$('guide').hidden=!pick
+ $('emptyService').hidden=!!pick
+ $('emptyService').textContent=bi('尚未添加外部服务。当前会话仍可使用。','No external services. The current session remains available.')
+ $('editExt').hidden=$('customMeta').hidden=!custom
+ $('assist').hidden=!!custom
+ if(custom)$('customMeta').textContent=[custom.id,custom.protocol,custom.url,bi('默认模型 · ','Default model · ')+custom.model].join('\n')
  showAccount()
  $('connections').hidden=false
  const agent=profile.host==='Codex'?'Codex':L('当前Agent')
@@ -793,7 +849,9 @@ function connections(){
  $('defaultName').textContent=profile.host
  $('pair').textContent=L('补齐与')+(agent==='Codex'?' Codex ':L('当前 Agent 会话区'))+L('的组合')
  $('overview').textContent=L('服务与接入　·　')+agent+' ＋ '+enabled.filter(usable).length+L(' 个外部服务')
- listServices();channelUI()
+ listServices()
+ if(!pick)return
+ channelUI()
  $('apiOnlyNote').hidden=!keyOnlyService(pick)
  $('keyOnlyLabel').textContent=bi('仅 API Key','API key only')
  $('keyOnlyHelp').textContent=bi('本页使用按量密钥，调用可能产生费用。','This page uses a metered API key. Calls may incur charges.')
@@ -802,7 +860,7 @@ function connections(){
  if(formService!==pick)directForm(pick)
  const compact=pick===cli&&subscribedCLI()&&!expandedCLI
  $('account').hidden=compact||!account
- $('storage').hidden=compact
+ $('storage').hidden=compact||!!custom&&!custom.ref
  const source=compact?'':pick
  if(source!==pathService){pathService=source;mask()}
  $('storageHint').textContent=account?L('仅展示位置，20 秒后自动隐藏。登录凭据由客户端保管。'):bi('仅显示密钥存储位置或配置来源，20 秒后自动隐藏。未配置时显示预定位置。','Only the storage location or profile source is shown. It hides after 20 seconds. Unconfigured services show the intended location.')
@@ -825,7 +883,7 @@ function connections(){
  $('on').onclick=event=>{if(event.detail<2&&!busy)setChannel(target,!active)}
  $('pair').disabled=!active||!state[pick].ok
  $('solo').disabled=!state[pick].ok||!!groupOf(pick)&&!active
- let [title,price,steps,cmd,links]=guides[pick],box=$('steps')
+ let [title,price,steps,cmd,links]=custom?[bi('只向以上地址发送任务。','Tasks go to the endpoint above.'),bi('调用可能按量计费。','Usage charges may apply.'),[],'',catalog[custom.id]?[[bi('官方文档','Documentation'),catalog[custom.id].docs]]:[]]:guides[pick],box=$('steps')
  box.replaceChildren()
  function add(parent,tag,txt){let n=document.createElement(tag);n.textContent=txt;parent.append(n);return n}
  add(box,'p',title);add(box,'strong',price).classList.toggle('planNotice',pick===mmPlan)
@@ -906,7 +964,7 @@ let rows=[],base,rev,defaults,services,i=1,busy=false
 const current=()=>rows[i], dirty=()=>base&&snapshot()!==base
 function status(t,err=false){$('msg').textContent=t;$('msg').className=err?'err':''}
 function nameOf(x,detail=false){
- const display=s=>s
+ const display=s=>items[s]?.name||s
  const lead=display(x.lead),execute=display(x.execute)
  if(!detail&&!x.review.length&&lead===execute)return '仅'+lead
  const work=lead===execute?lead+'主导并执行':lead+'主导，'+execute+'执行'
@@ -934,7 +992,7 @@ function strategy(x,slot,who){
  const local=who===services[0],via=local?who:channel(who)||who,sub=profile.subscriptions[via],r=sub?.route||profile.direct[via]||{}
  const ag=via==='Antigravity',key=slot+'|'+via
  const backup=via===ark?profile.arkBackup:r.backup
- const model=via===ark?profile.model:r.model||sub?.active
+ const model=via===ark?profile.model:items[via]?.model||r.model||sub?.active
  const describe=(m,l)=>[m||bi('跟随服务设置','Service default'),l].filter(Boolean).join(' · ')
  const main=local?bi('沿用会话中的模型和强度','Current model and effort'):describe(model,via===ark?profile.arkEffort:r.level||r.effort)
  const alt=backup?describe(backup,via===ark?profile.arkBackupEffort:r.backupLevel||r.backupEffort):''
@@ -1052,6 +1110,136 @@ for(let [id,d] of [['up',-1],['down',1]])$(id).onclick=()=>{let x=rows.splice(i,
 $('del').onclick=()=>{if(confirm(L('删除「')+current().label+L('」？保存前可以撤销。'))){rows.splice(i,1);i=Math.min(i,rows.length-1);render()}}
 $('reset').onclick=()=>{if(confirm(L('仅保留「')+profile.host+L('」，移除其他选项？服务接入设置会保留，保存后生效。'))){rows=structuredClone(defaults);i=0;render()}}
 $('undo').onclick=()=>{;({rows,enabled,scope}=JSON.parse(base));drawScope();i=Math.min(i,rows.length-1);render()}
+let items={},hiddenServices=[],catalog={},editing=false,official=false,removing=false,lookupId=0,working=false
+const dlg=$('serviceModal')
+const labelService=s=>groupOf(s)?.name||items[s]?.name||(s===ark?'Ark':s)
+const built=()=>Object.keys(guides).filter(s=>groupOf(s)?.key!==s)
+const listed=()=>[...built().filter(s=>!hiddenServices.includes(s)),...Object.keys(items)]
+const fieldText={
+ addService:['＋ 添加外部服务','＋ Add service'],removeService:['删除外部服务','Remove service'],editExt:['编辑接入设置','Edit connection'],
+ officialTab:['官方模型服务','Official providers'],customTab:['自定义模型 API','Custom model API'],officeText:['选择服务商','Choose provider'],
+ docLink:['打开官方接入文档 ↗','Official documentation ↗'],extNameText:['显示名称','Display name'],extUrlText:['API 基础地址','Base URL'],
+ extProtocolText:['API 协议','Protocol'],modelTitle:['模型','Models'],fetchModels:['获取可用模型','Fetch models'],insertModel:['＋ 添加模型','＋ Add model'],
+ defaultText:['默认模型','Default model'],dropModel:['移除','Remove'],extCancel:['取消','Cancel']
+}
+for(const [id,words] of Object.entries(fieldText))$(id).textContent=bi(...words)
+function feedback(msg,error=false){
+ $('extMessage').textContent=msg
+ $('extMessage').classList.toggle('err',error)
+}
+async function externalPost(action,payload){
+ const r=await fetch('/external',{method:'POST',headers:{'X-Session':token,'Content-Type':'application/json'},body:JSON.stringify({...payload,action,rev})})
+ const v=await r.json()
+ if(!r.ok)throw Error(english?'Check the ID, key, URL and model. Save or reload if settings changed. '+(String(v).startsWith('HTTP')?v.split(' · ')[0]:''):v)
+ return v
+}
+function formDataExt(){
+ return {id:$('extId').value.trim(),name:$('extName').value.trim(),protocol:$('extProtocol').value,url:$('extUrl').value.trim(),
+ key:$('extKey').value,models:[...$('extModel').options].map(o=>o.value),model:$('extModel').value,editing,official}
+}
+function addModels(ids){
+ const models=$('extModel'),seen=new Set([...models.options].map(x=>x.value))
+ for(const m of ids)if(m&&!seen.has(m)&&seen.size<200){models.add(new Option(m,m));seen.add(m)}
+}
+function configureExt(){
+ const seq=++lookupId
+ const saved=editing?items[pick]:null
+ const id=saved?.id||$('office').value
+ const preset=official?catalog[id]:null
+ const empty=official&&!preset
+ const cfg=saved||preset||{}
+ $('officialTab').setAttribute('aria-pressed',official)
+ $('customTab').setAttribute('aria-pressed',!official)
+ $('officeLabel').hidden=!official||editing
+ $('apiFields').hidden=empty
+ $('docPanel').hidden=!preset
+ $('extApply').disabled=empty&&!id
+ $('extApply').textContent=editing?bi('保存接入设置','Save connection'):empty?bi('重新添加','Restore'):bi('创建提供商','Create provider')
+ $('extId').value=cfg.id||'';$('extId').readOnly=official||editing
+ $('extName').value=cfg.name||'';$('extName').readOnly=official||editing
+ $('extProtocol').value=cfg.protocol||'chat';$('extProtocol').disabled=official||editing
+ $('extUrl').value=cfg.url||'';$('extUrl').readOnly=official||editing
+ $('extKey').value='';$('extKey').placeholder=saved?.ref?bi('留空沿用原密钥','Leave blank to reuse key'):bi('请输入 API Key，本机服务可留空','Required except for loopback services')
+ $('modelInput').value='';$('extModel').replaceChildren();addModels(cfg.models||[])
+ if(saved)$('extModel').value=saved.model
+ $('extHelp').textContent=bi('ID 以小写字母开头，可含数字和短横线。基础地址含版本号，省略具体接口路径。获取模型会把密钥发送到所填地址。','Use a lowercase ID with digits and hyphens. Include the version in the base URL, omit the operation path. Fetch sends the key to this address.')
+ feedback(empty?(id?bi('恢复内置入口，需手动启用。已删除的卡片不会恢复。','Restores the built-in entry only. Enable it manually.'):($('office').options.length>1?bi('仅列出尚未添加的官方服务。选择后将查询该服务商的官方文档。','Only missing providers appear. Selection checks the official docs.'):bi('所有官方服务均已添加。','All official providers added.'))):bi('密钥保存在 Windows 凭据管理器。创建后请手动启用，调用可能计费。','Keys use Windows Credential Manager. Enable separately. Calls may incur charges.'))
+ if(!preset)return
+ $('docLink').href=preset.docs
+ $('docState').textContent=bi('正在检索官方文档…','Checking official documentation…')
+ externalPost('lookup',{id}).then(r=>r.found).catch(()=>false).then(found=>{
+  if(seq===lookupId)$('docState').textContent=found?bi('已在官方文档中匹配接口。','Matched the official documentation.'):bi('未能在线核对，已使用内置模板。请查看官方文档确认模型与权限。','Using a built-in template. Check models and access in the official documentation.')
+ })
+}
+function modalStart(mode){
+ if(busy||working)return
+ removing=mode==='remove';editing=mode==='edit'
+ $('serviceTitle').textContent=removing?bi('确认删除外部服务？','Remove this service?'):editing?bi('编辑接入设置','Edit connection'):bi('添加外部服务','Add external service')
+ $('serviceFields').hidden=removing;$('removeInfo').hidden=!removing;$('serviceTabs').hidden=editing
+ $('extApply').className=removing?'remove':'action'
+ $('extApply').disabled=false
+ const id=role(pick)
+ if(removing){
+  const affected=rows.filter(x=>[x.lead,x.execute,...x.review].some(s=>role(s)===id))
+  $('removeInfo').textContent=labelService(id)+bi(' 将立即从列表移除，并删除全部关联卡片（含停用项），共 ',' will be removed immediately along with all linked cards, including disabled ones. Count: ')+affected.length+bi(' 项。','.')+(items[id]?bi('同时删除此服务的配置及专用密钥。',' Deletes this profile and its dedicated key.'):bi('包含同组全部渠道。保留原有登录和接入配置，可重新添加。',' Includes all channels. Credentials and connection settings are kept.'))
+  $('extApply').textContent=bi('确认删除','Confirm removal')
+  feedback(affected.map(x=>visible(x)).join(' / '))
+ }else{
+  $('office').replaceChildren(new Option(bi('请选择官方服务商','Choose an official provider'),''),...Object.values(catalog).filter(c=>!items['external:'+c.id]).map(c=>new Option(c.name,c.id)),...hiddenServices.map(s=>new Option(labelService(s),s)))
+  official=editing?Object.hasOwn(catalog,items[id].id):true
+  configureExt()
+ }
+ if(dirty()){
+  $('extApply').disabled=true;$('serviceFields').hidden=true;feedback(bi('请先保存或撤销页面上的修改，再管理外部服务。','Save or undo pending changes first.'),true)
+ }
+ dlg.showModal()
+}
+$('addService').onclick=()=>modalStart('add')
+$('removeService').onclick=()=>modalStart('remove')
+$('editExt').onclick=()=>modalStart('edit')
+$('officialTab').onclick=()=>{if(!official){official=true;configureExt()}}
+$('customTab').onclick=()=>{if(official){official=false;configureExt()}}
+$('office').onchange=configureExt
+$('modelInput').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('insertModel').click()}}
+$('extCancel').onclick=()=>dlg.close()
+dlg.oncancel=e=>{if(working)e.preventDefault()}
+dlg.onclose=()=>{lookupId++;$('extKey').value=''}
+for(const el of [$('extUrl'),$('extProtocol')])el.oninput=()=>{$('extKey').value=''}
+$('dropModel').onclick=()=>{const m=$('extModel');if(m.selectedIndex>=0)m.remove(m.selectedIndex)}
+$('insertModel').onclick=()=>{
+ const m=$('modelInput').value.trim()
+ if(!m)return $('modelInput').focus()
+ addModels([m]);$('extModel').value=m;$('modelInput').value=''
+}
+async function runExt(fn){
+ if(working)return
+ working=true;dlg.inert=true
+ try{await fn()}catch(err){feedback(err.message,true)}
+ finally{working=false;dlg.inert=false}
+}
+$('fetchModels').onclick=()=>runExt(async()=>{
+ feedback(bi('正在获取模型…','Fetching models…'))
+ const list=await externalPost('models',formDataExt())
+ addModels(list);feedback(bi('获取到模型数量 · ','Models returned · ')+list.length)
+})
+$('extApply').onclick=()=>runExt(async()=>{
+ if(dirty()||busy)return
+ const service=role(pick),restore=official&&!editing&&hiddenServices.includes($('office').value)
+ if(!removing&&!restore&&$('modelInput').value.trim()){
+  const m=$('modelInput').value.trim()
+  addModels([m]);$('extModel').value=m
+ }
+ const data=formDataExt()
+ feedback(bi('正在保存…','Saving…'))
+ const result=removing?await externalPost('remove',{service,confirm:service}):restore?await externalPost('restore',{service:$('office').value}):await externalPost('save',data)
+ pick=removing?'':restore?$('office').value:'external:'+data.id
+ dlg.close()
+ i=0;expandedCLI=false;pathService='';mask()
+ await sync(false)
+ if(result.warning)status(bi('配置已更新，但旧密钥需在凭据管理器手动清理。','Profile updated. Remove the old key in Credential Manager.'),true)
+})
+
+
 async function sync(save){
  if(busy)return
  busy=true;status(save?L('正在保存…'):L('正在检查本机接入…'));$('save').disabled=true;$('app').inert=true;$('connections').inert=$('scopeBox').inert=true
@@ -1063,6 +1251,9 @@ async function sync(save){
    return
  }
  formService=""
+ items=data.directory?.items||{}
+ hiddenServices=data.directory?.hidden||[]
+ catalog=data.catalog||{}
  ;({rows,rev,defaults,services,enabled,state,profile,scope}=data)
  groups=Object.entries(data.channels).map(([sub,key])=>({sub,key,name:groupNames[sub]}))
  services=services.filter(s=>role(s)===s)
