@@ -47,7 +47,17 @@
 
 同一服务的订阅与 API Key 只能启用一个。要切换渠道，在目标页点「启用服务」并保存，卡片分工会保留。**直接停用服务会删除关联卡片**。只想暂时隐藏一个组合时，请用「停用选项」。
 
-[选择模型和备选策略](docs/gallery.md#模型与额度) · [设置弹卡时机与范围](docs/gallery.md#时机与范围) · [查看完整设置页](docs/orchestra-settings.png)
+[设置弹卡时机与范围](docs/gallery.md#时机与范围) · [查看完整设置页](docs/orchestra-settings.png)
+
+## 配置主备模型
+
+以 **Antigravity 订阅**为例，在「服务与接入」中从**不同额度组**选择[默认模型和备选模型](docs/gallery.md#模型与额度)，分别设置思考强度并保存。回到协作卡片，勾选 Antigravity 负责独立复核，将「复核模型策略」设为「智能切换」。
+
+[![Antigravity 智能切换示例。默认模型为 Claude/GPT 额度组的 Claude Opus 5.5，备选模型为 Gemini 额度组的 Gemini Carbon。](docs/model-fallback.svg)](docs/gallery.md#模型与额度)
+
+只有当 **Claude Opus 5.5** 明确提示额度不足时，才会用 **Gemini Carbon** 重试一次。下次复核仍先用默认模型。
+
+在「调用预览」中勾选「模拟默认模型额度用尽」，就能[查看切换结果](docs/gallery.md#预演额度不足)。预演不会发送请求。
 
 ## 宿主兼容性
 

@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="320" viewBox="0 0 1080 320" role="img" aria-labelledby="title desc">
+  <title id="title">Antigravity 智能切换示例</title>
+  <desc id="desc">先用 Claude/GPT 额度组的 Claude Opus 5.5。仅在明确返回额度不足时，改用 Gemini 额度组的 Gemini Carbon 重试一次。下次仍先用默认模型。</desc>
+  <style>
+    @media (max-width: 600px) {
+      .brand, .version { font-size: 26px }
+      .role, .quota, .condition { font-size: 29px }
+      .model { font-size: 40px }
+      #fan use:nth-child(even) { display: none }
+    }
+  </style>
+  <defs>
+    <linearGradient id="base" x2="1" y2=".45">
+      <stop stop-color="#101929"/>
+      <stop offset=".7" stop-color="#101933"/>
+      <stop offset="1" stop-color="#112043"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".52" cy=".64" r=".64">
+      <stop stop-color="#203d77"/>
+      <stop offset="1" stop-color="#203d77" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="signal">
+      <stop stop-color="#989cff" stop-opacity=".22"/>
+      <stop offset=".19" stop-color="#a9adff" stop-opacity=".85"/>
+      <stop offset=".5" stop-color="#6bd6ff" stop-opacity=".72"/>
+      <stop offset=".81" stop-color="#6af3c9" stop-opacity=".83"/>
+      <stop offset="1" stop-color="#64f4c4" stop-opacity=".28"/>
+    </linearGradient>
+    <path id="wave" d="M-32 -47 C68 -47 106 -54 212 0 S434 54 540 0 S762 -54 868 0 S1012 47 1112 47"/>
+    <g id="fan" fill="none" stroke="url(#signal)">
+      <use xlink:href="#wave" stroke-width="1.65"/>
+      <use xlink:href="#wave" transform="scale(1 .9)" stroke-width="1.8"/>
+      <use xlink:href="#wave" transform="scale(1 .8)" stroke-width="2"/>
+      <use xlink:href="#wave" transform="scale(1 .7)" stroke-width="2.2"/>
+      <use xlink:href="#wave" transform="scale(1 .6)" stroke-width="2.5"/>
+      <use xlink:href="#wave" transform="scale(1 .5)" stroke-width="3"/>
+      <use xlink:href="#wave" transform="scale(1 .4)" stroke-width="3.6"/>
+      <use xlink:href="#wave" transform="scale(1 .3)" stroke-width="4.6"/>
+      <use xlink:href="#wave" transform="scale(1 .2)" stroke-width="6.5"/>
+      <use xlink:href="#wave" transform="scale(1 .1)" stroke-width="12"/>
+    </g>
+    <g id="node" fill="currentColor">
+      <circle r="29" opacity=".16"/>
+      <circle r="17" stroke="currentColor" stroke-width="2.5" fill="#12233f"/>
+      <circle r="7.5"/>
+    </g>
+  </defs>
+  <path fill="url(#base)" d="M0 0h1080v320H0z"/>
+  <path fill="url(#glow)" d="M0 0h1080v320H0z"/>
+  <g transform="translate(0 208)">
+    <use xlink:href="#fan"/>
+    <use xlink:href="#fan" transform="scale(1 -1)"/>
+    <use xlink:href="#node" x="212" color="#acb3ff"/>
+    <use xlink:href="#node" x="868" color="#77f1cc"/>
+    <circle cx="540" r="36" fill="#85e3ff" opacity=".12"/>
+    <circle cx="540" r="25" fill="#13294e" stroke="#85e3ff" stroke-width="2.4"/>
+    <path d="M528 0h24m-10-10 10 10-10 10" fill="none" stroke="#a3edff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5"/>
+  </g>
+  <g font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, sans-serif" fill="#f6faff">
+    <g class="brand" fill="#80e6d8" font-size="21" font-weight="600">
+      <path d="M44 41v-4m7 12V29m7 24V25m7 24V29m7 12v-4" fill="none" stroke="#80e6d8" stroke-width="3.6" stroke-linecap="round"/>
+      <text x="89" y="46">Antigravity　/　智能切换</text>
+    </g>
+    <text class="version" x="1037" y="45" text-anchor="end" font-size="18" fill="#b8cce8">V0.4　·　示例配置</text>
+    <g text-anchor="middle">
+      <g class="role" font-size="23" font-weight="600">
+        <text x="212" y="104" fill="#c2c5ff">默认模型</text>
+        <text x="868" y="104" fill="#80f1d1">备选模型</text>
+      </g>
+      <g class="model" font-size="36" font-weight="700" letter-spacing="-.8">
+        <text x="212" y="151">Claude Opus 5.5</text>
+        <text x="868" y="151">Gemini Carbon</text>
+      </g>
+      <g class="quota" font-size="22" fill="#d4e4fa">
+        <text x="212" y="278">Claude/GPT 额度组</text>
+        <text x="868" y="278">Gemini 额度组</text>
+      </g>
+      <g class="condition" font-size="22" font-weight="600" fill="#a3edff">
+        <text x="540" y="149">明确提示额度不足</text>
+        <text x="540" y="278">仅重试一次</text>
+      </g>
+    </g>
+  </g>
+</svg>
