@@ -13,6 +13,16 @@
 >
 > 也可以在新终端执行 `agent-orchestra settings`。桌面快捷方式可选。
 
+## 设计初衷
+
+出发点是一个具体问题：手上的 Agent 越来越多，能不能以官方途径把它们组织起来协同办公，并把 Antigravity 等已有订阅一并使用，而不是为每个角色再买一份额度。三条设想决定了现在的实现。
+
+- **官方渠道优先。** 订阅复用厂商客户端已有的登录会话，Codex 走 ChatGPT，Antigravity 走 `agy`，Claude Code 走 Claude.ai，ZCode 走已登录客户端。凭据由官方客户端和系统凭据库保管，本项目只存引用。
+- **不随便跳节点。** 订阅调用剥离可能改写地址与凭据的环境变量，Codex 另加 `--ignore-user-config`，任务不会被转往中转地址。订阅与 API Key 互斥，订阅失败不改用付费密钥。只有明确额度不足时，Antigravity 才按已配置的跨额度组备选切换一次。
+- **协同而非叠加。** 一张卡片安排主导、执行和独立复核。主导先决策，执行再产出，复核方各自查看同一版产物，意见彼此不可见，也不兼任前两者。
+
+接入范围可以继续扩展。[官方 API 目录和自定义服务](docs/install.md#管理外部服务)在设置页自助添加；新的订阅型客户端需要一个本机适配器，欢迎按[贡献指南](CONTRIBUTING.md)提交。各厂商真实账号与套餐尚未逐一验证，进度见[测试记录](docs/verification.md)。
+
 ## 快速开始
 
 准备 **Python 3.10+** 和 pip，下载 [main 分支 ZIP](https://github.com/Icecube-Ss/agent-orchestra/archive/refs/heads/main.zip) 并完整解压。安装前请查看[安装脚本](install.py)和[将写入的会话规则](runtime/instructions.md)。
