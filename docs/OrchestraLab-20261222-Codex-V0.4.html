@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>协作预演 · Agent Orchestra</title>
+<style>
+:root{color-scheme:light;--paper:#f5f6fa;--card:#fff;--ink:#152038;--muted:#536076;--edge:#d8dfe9;--hover:#f0f3fa;--blue:#234ecc;--select:#edf3ff;--focus:#2563eb;--action:#224ecc;--light:#fff;--stroke:#b4bfd2;--tag:#066758;--pale:#dff8ee}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--paper:#0f1521;--card:#1b2433;--ink:#f4f7ff;--muted:#c2cde0;--edge:#404d63;--hover:#25314a;--blue:#a8c4ff;--select:#20365f;--focus:#9bc1ff;--stroke:#687992;--tag:#94f3cd;--pale:#154039}}
+:root[data-theme=dark]{color-scheme:dark;--paper:#0f1521;--card:#1b2433;--ink:#f4f7ff;--muted:#c2cde0;--edge:#404d63;--hover:#25314a;--blue:#a8c4ff;--select:#20365f;--focus:#9bc1ff;--stroke:#687992;--tag:#94f3cd;--pale:#154039}
+@media(prefers-contrast:more){:root:root{--edge:currentColor;--muted:var(--ink);--stroke:currentColor;--blue:var(--ink)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+button,select{font:inherit;color:inherit;border:1px solid var(--stroke);background:var(--card);border-radius:10px;min-height:44px;padding:8px 16px;cursor:pointer;max-width:100%;transition:background-color .12s}
+button:hover,select:hover{background:var(--hover)}button:active{filter:brightness(.88)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}button:disabled{opacity:.4;cursor:default}
+header{background:var(--card);border-bottom:1px solid var(--edge)}
+nav,main{max-width:1200px;padding:0 24px;margin:auto}
+nav,.flex,.brand,.line,.choice,.row,.trace{display:flex;align-items:center;gap:12px}
+nav,.flex,.line{justify-content:space-between;flex-wrap:wrap}
+nav{padding-block:12px}.brand{font-size:1.15rem;font-weight:700;letter-spacing:-.03em}
+.brand svg{width:36px;height:36px}.version,small,label,.caption,.pill,.num,.eyebrow{font-size:.875rem;color:var(--muted)}
+.version{font-weight:500;letter-spacing:0;border-left:1px solid var(--edge);padding-left:12px}
+main{padding-block:32px 48px}
+h1,h2,h3,p{margin:0}h1{font-size:1.875rem;line-height:1.3;letter-spacing:-.03em}h2{font-size:1.18rem}h3{font-size:1rem}
+p{color:var(--muted)}.intro p{margin-top:6px}.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:24px;background:var(--pale);color:var(--tag);font-weight:600}
+.pill svg{width:17px;height:17px}
+.filters,.box,dialog{background:var(--card);border-radius:16px;border:1px solid var(--edge);padding:24px}
+.filters{margin-block:24px 16px;display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:16px;padding-block:16px}
+label{display:grid;gap:6px;font-weight:600;min-width:0}label select{width:100%;font-weight:500;font-size:1rem;color:var(--ink)}
+.grid{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,1fr);gap:16px;align-items:start}
+.box{min-width:0}.choices{display:grid;gap:8px;margin:10px -6px -6px;max-height:32rem;overflow:auto;padding:6px}
+.choice{text-align:left;width:100%;border:1px solid var(--edge);padding:14px 16px;min-height:72px;border-radius:12px;word-break:break-word}
+.choice strong,.choice small{display:block}.choice strong{font-weight:600}
+.choice[aria-pressed=true]{background:var(--select);color:var(--blue);border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.choice[aria-pressed=true] small,.choice[aria-pressed=true] .num{color:inherit}
+.num{font:600 .875rem/1.5 ui-monospace,Consolas,monospace;flex:none}
+.check{width:20px;height:20px;flex:none;margin-left:auto;border-radius:50%;border:1px solid var(--stroke)}
+[aria-pressed=true] .check{border:5px solid currentColor}
+.hint{margin-top:16px;font-size:.875rem}
+.trace{margin-top:16px;border-top:1px solid var(--edge);padding-top:16px;flex-wrap:wrap;font-size:.875rem}
+.trace span{color:var(--muted)}
+.dark{background:#142136;color:#f4f7ff;border-color:#35455f;--muted:#c1d0e6;--edge:#394d69;--focus:#96caff}
+.eyebrow{font-weight:600;color:#b4caff;letter-spacing:.06em}
+.dark .title{margin:8px 0 4px;font-size:1.5rem;line-height:1.35}
+.dark .pill{color:#a0f2db;background:#16433f}.dark .pill.off{color:#ffe2a6;background:#5b401e}
+.steps{margin:20px 0 16px;border-block:1px solid var(--edge);padding:8px 0}
+.row{position:relative;gap:16px;min-height:76px;padding:12px 0}
+.row+.row{border-top:1px solid var(--edge)}
+.node{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#2b4063;color:#c4d8ff}
+.node svg{width:22px;height:22px}.row b{overflow-wrap:anywhere;font-size:1.06rem}
+.row small{display:block}.row div:last-child{margin-left:auto;text-align:right}
+.dark button{width:100%;font-weight:600;margin-top:16px;background:#bcd3ff;color:#0f2244;border:0}
+.dark button:hover{background:#dbe8ff}
+.notice{font-size:.9rem;color:#dce6f6}
+footer{padding:24px 0 0;display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
+dialog{color:var(--ink);width:min(540px,92vw);max-height:88vh;overflow:auto}
+dialog::backdrop{background:#030b20a8}dialog p,dialog ol{margin:16px 0}dialog li{padding:6px 0;overflow-wrap:anywhere}
+.close{display:block;margin-left:auto;background:var(--action);color:var(--light);border:0}.close:hover{background:#143eaf}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.filters{grid-template-columns:1fr 1fr}.filters label:first-child{grid-column:1/-1}main{padding-block:24px}.choices{max-height:360px;overflow:auto;padding:6px;margin-inline:-6px}}
+@media(max-width:600px){nav,main{padding-inline:16px}.filters{grid-template-columns:1fr}.box,.filters,dialog{padding:16px}.version{display:none}.row,.choice{gap:8px;flex-wrap:wrap}.choice>span:nth-child(2){flex:1;min-width:60%}.intro{align-items:start}.brand{font-size:1rem}.brand svg{width:28px}nav .flex{gap:8px}button,select{padding-inline:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#sim{width:min(640px,94vw)}
+#sim .choice{min-height:48px;padding:10px 12px}
+#sim .choices{max-height:44vh;margin:8px -6px}
+#sim .line{margin-top:16px}
+#sim form{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#sim input{font:inherit;min-height:44px;min-width:0;width:100%;padding:8px;border:1px solid var(--stroke);border-radius:8px}
+#sim.terminal #simCards{background:#142136;color:#edf3ff;font:1rem/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;border-radius:10px;margin:8px 0}
+#sim.web #simCards{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
+#simError{margin:0;color:var(--ink);font-weight:600}
+</style>
+<header><nav aria-label="预演工具">
+<div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#2558dc"/><path stroke="#fff" stroke-width="3" stroke-linecap="round" d="M8 17v4m5-9v13m5-18v22m5-17v12m5-9v5"/></svg>Agent Orchestra <span class="version">V0.4 · 设计预览</span></div>
+<div class="flex"><select id="theme" aria-label="外观"><option value="auto">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select>
+<button id="transfer">迁移清单</button></div></nav></header>
+<main>
+<div class="flex intro"><div><h1>协作预演</h1><p id="subtitle">切换入口和消息来源，看看哪些卡片会出现。</p></div>
+<span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>离线运行 · 不发送任务</span></div>
+<section class="filters" aria-label="模拟环境">
+<label>宿主与交互入口<select id="surface"><option value="desktop">Codex 桌面版 · 原生卡片</option><option value="web">通用宿主 · 本机网页</option><option value="terminal">命令行 · 终端菜单</option><option value="none">无交互入口</option></select></label>
+<label>消息来源<select id="event"><option value="first">新会话首条消息</option><option value="follow">空闲时发送</option><option value="queue">排队后发送</option><option value="steer">会话中插话</option><option value="background">后台任务</option></select></label>
+<label>模拟服务状态<select id="offline"><option value="">所有已选渠道可用</option><option value="*">全部外部服务不可用</option></select></label>
+</section>
+<div class="grid">
+<section class="box"><div class="line"><h2>协作卡片</h2><span class="caption" id="summary"></span></div>
+<div class="choices" id="cards" role="group" aria-label="选择预演卡片"></div>
+<p class="hint">这里保留不可用的卡片，方便排查。实际弹卡时只显示可用项。</p></section>
+<section class="box dark" aria-live="polite" aria-atomic="true"><div class="line"><span class="eyebrow" id="code"></span><span id="status" class="pill"></span></div>
+<h2 class="title" id="title"></h2><p id="reason"></p>
+<div id="steps" class="steps"></div>
+<p class="notice" id="notice"></p>
+<button id="preview">查看本轮分工</button>
+<div class="trace"><span>交互入口</span><strong id="mode"></strong><span id="host"></span></div>
+</section></div>
+<footer><small id="source"></small><small>只模拟全局规则 · 不验证账户、额度或模型权限</small></footer>
+</main>
+<dialog id="sim" aria-labelledby="simTitle">
+<h2 id="simTitle"></h2><p id="simIntro"></p>
+<div id="simCards" class="choices"></div>
+<form id="choose"><label id="termLabel">输入卡片编号<input id="term" inputmode="numeric" autocomplete="off" maxlength="3"></label>
+<p role="alert" id="simError"></p>
+<div class="line"><button id="timeout" type="button">模拟超时</button><button id="cancel" type="button">取消预演</button><button class="close" id="confirm" type="submit">确认预演</button></div></form>
+</dialog>
+<dialog id="detail"  aria-labelledby="heading"><h2 id="heading"></h2><p id="detailText"></p><ol id="detailList"></ol><form method="dialog"><button class="close">知道了</button></form></dialog>
+<script type="application/json" id="report">{"demo":true,"dryRun":true,"readiness":"assumed","scopeMode":"global-only","cards":[{"number":1,"status":"ready","steps":[{"role":"both","service":"当前会话区模型","policy":"inherit"}],"otherChannelPolicy":[],"roles":[]},{"number":2,"status":"ready","steps":[{"role":"both","service":"当前会话区模型","policy":"inherit"},{"role":"review","service":"ZCode","policy":"inherit"}],"otherChannelPolicy":[],"roles":[]},{"number":3,"status":"ready","steps":[{"role":"lead","service":"当前会话区模型","policy":"inherit"},{"role":"execute","service":"ZCode","policy":"inherit"},{"role":"review","service":"Antigravity","policy":"smart"}],"otherChannelPolicy":[],"roles":[]},{"number":4,"status":"ready","steps":[{"role":"lead","service":"当前会话区模型","policy":"inherit"},{"role":"execute","service":"DeepSeek API","policy":"main"},{"role":"review","service":"ZCode","policy":"inherit"}],"otherChannelPolicy":[],"roles":[]},{"number":5,"status":"ready","steps":[{"role":"both","service":"Antigravity","policy":"inherit"},{"role":"review","service":"当前会话区模型","policy":"inherit"}],"otherChannelPolicy":[],"roles":[]}],"services":["ZCode","Antigravity","DeepSeek API"],"conflicts":[],"omitted":{"folders":0,"threads":0},"modes":{"desktop":{"first":[["skip","single"],["native","ready"]],"follow":[["skip","single"],["native","ready"]],"queue":[["skip","timing"],["skip","timing"]],"steer":[["skip","timing"],["skip","timing"]],"background":[["skip","source"],["skip","source"]]},"web":{"first":[["skip","single"],["web","ready"]],"follow":[["skip","single"],["web","ready"]],"queue":[["skip","timing"],["skip","timing"]],"steer":[["skip","timing"],["skip","timing"]],"background":[["skip","source"],["skip","source"]]},"terminal":{"first":[["skip","single"],["terminal","ready"]],"follow":[["skip","single"],["terminal","ready"]],"queue":[["skip","timing"],["skip","timing"]],"steer":[["skip","timing"],["skip","timing"]],"background":[["skip","source"],["skip","source"]]},"none":{"first":[["skip","single"],["skip","unsupported"]],"follow":[["skip","single"],["skip","unsupported"]],"queue":[["skip","timing"],["skip","timing"]],"steer":[["skip","timing"],["skip","timing"]],"background":[["skip","source"],["skip","source"]]}}}</script>
+<script>
+const $=id=>document.getElementById(id), data=JSON.parse($('report').textContent)
+const names={lead:'项目主导',execute:'实际执行',both:'主导并执行',review:'独立复核'}
+const modes={native:'原生卡片',terminal:'终端菜单',web:'本机网页',skip:'不弹卡'}
+const why={disabled:'此卡片已停用。',conflict:'复核方与主导或执行方重复。',unbound:'服务尚未启用，需先完成接入。',channels:'两个渠道同时启用，请选择其中一个。',unavailable:'所需服务不可用，其他卡片不受影响。',source:'后台任务跳过协作选择。',scope:'全局默认不弹卡。',timing:'当前发送时机未开启。',single:'仅当前会话可用，无需选择。',unsupported:'宿主没有交互入口，保留当前会话。'}
+const glyphs={lead:'M12 21V4M12 4L4 12M12 4l8 8',execute:'M6 4l13 8-13 8Z',both:'M5 4v16M10 5l10 7-10 7Z',review:'M4 12l5 5L20 6'}
+const policy={main:'固定默认',alt:'指定备选',smart:'智能切换',inherit:'沿用服务设置'}
+const channel=s=>s==='当前会话区模型'?'当前会话':s.startsWith('external:')?'第三方 API':s.includes('Plan')?'套餐':/API|Ark DeepSeek|Alibaba/.test(s)?'按量 API':['ZCode','Antigravity','Codex CLI','Claude Code'].includes(s)?'订阅':'外部服务'
+const name=s=>s==='当前会话区模型'?($('surface').value==='desktop'?'Codex':'当前宿主'):s.startsWith('external:')?'外部服务 '+s.split('-').pop():s
+const el=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n}
+const num=n=>String(n).padStart(2,'0')
+let pick=data.cards.find(c=>c.status==='ready'&&c.number>1)?.number||1
+for(const s of data.services)$('offline').add(new Option(name(s)+' 不可用',s))
+$('source').textContent=data.demo?'数据来源 · 内置示例':'数据来源 · 本地分工副本，名称已重新生成'
+if(data.omitted.folders||data.omitted.threads)$('subtitle').textContent='仅模拟全局规则，已排除 '+data.omitted.folders+' 条工作区规则和 '+data.omitted.threads+' 条会话规则。'
+$('theme').onchange=()=>document.documentElement.dataset.theme=$('theme').value
+function availability(c){
+ if(c.status!=='ready')return c.status
+ const down=$('offline').value
+ return c.steps.some(x=>channel(x.service)!=='当前会话'&&(down==='*'||down===x.service))?'unavailable':'ready'
+}
+function show(title,desc,lines){
+ $('heading').textContent=title;$('detailText').textContent=desc
+ $('detailList').replaceChildren(...lines.map(x=>el('li',x)));$('detail').showModal()
+}
+$('transfer').onclick=()=>show('迁移清单','此页只演示分工迁移。原配置、登录状态和凭据保持不变。',[
+ '保留 '+data.cards.length+' 张卡片的顺序、角色、启停状态及模型策略，重新生成显示名称。',
+ '模拟 '+data.services.length+' 个已选渠道。迁移后需重新绑定并启用。冲突渠道 '+data.conflicts.length+' 个。',
+ '排除 '+data.omitted.folders+' 条工作区规则和 '+data.omitted.threads+' 条会话规则，目标设备需重新设置。',
+ '不导出密钥、登录凭据、接口地址、模型配置或使用记录。'])
+function simulate(mode){
+ const sim=$('sim'),choices=data.cards.filter(x=>availability(x)==='ready')
+ let selected=pick
+ const terminal=mode==='terminal'
+ sim.className=mode
+ $('simTitle').textContent=modes[mode]+' · 预演'
+ $('simIntro').textContent=mode==='native'?'本轮使用哪种协作模式？选择外部服务会发送必要内容。OpenAI API和Claude API 可能按量计费，如需修改配置项请在输入框输入：打开协作设置':'请选择本轮分工。此处仅演练流程，不会调用外部服务。'
+ const label=x=>x.steps.map(t=>name(t.service)+' '+names[t.role]).join('，')
+ $('termLabel').style.display=terminal?'grid':'none'
+ $('term').value=String(selected)
+ $('simError').textContent=''
+ $('simCards').replaceChildren()
+ if(terminal){
+  $('simCards').textContent=choices.map(c=>num(c.number)+'  '+label(c)).join('\n')
+ }else{
+  for(const c of choices){
+   const b=el('button',label(c),'choice')
+   b.setAttribute('aria-pressed',String(selected===c.number))
+   b.onclick=()=>{
+    selected=c.number
+    for(const other of $('simCards').children)other.setAttribute('aria-pressed',String(b===other))
+   }
+   $('simCards').append(b)
+  }
+ }
+ $('choose').onsubmit=e=>{
+  e.preventDefault()
+  const item=choices.find(c=>c.number===(terminal?Number($('term').value):selected))
+  if(!item||terminal&&!/^[0-9]{1,3}$/.test($('term').value)){
+   $('simError').textContent='请输入列表中的编号。';$('term').focus();return
+  }
+  sim.close();pick=item.number;render();result(item)
+ }
+ $('cancel').onclick=()=>sim.close()
+ $('timeout').onclick=()=>{sim.close();pick=1;render();show('已回到当前会话','模拟 60 秒未选择，没有向外部服务发送内容。',[])}
+ sim.showModal()
+ if(terminal)$('term').select()
+}
+function render(){
+ const c=data.cards[pick-1],count=data.cards.filter(x=>availability(x)==='ready').length
+ const [mode,cause]=data.modes[$('surface').value][$('event').value][Number(count>1)]
+ const state=availability(c),ok=mode!=='skip'&&state==='ready'
+ $('summary').textContent=count+' / '+data.cards.length+' 项模拟可选'
+ $('cards').replaceChildren(...data.cards.map(x=>{
+  const n=el('button','','choice'),body=el('span',''),r=availability(x)
+  const assigned=x.steps.length?x.steps:x.roles, a=assigned.filter(t=>t.role!=='review'),b=assigned.filter(t=>t.role==='review')
+  body.append(el('strong',a.map(t=>name(t.service)+(t.role==='lead'?' 主导':t.role==='execute'?' 执行':b.length?' 主导并执行':' 独立处理')).join(' · ')),
+    el('small',r!=='ready'?why[r]:b.length?b.map(t=>name(t.service)).join('、')+' 独立复核':'无需独立复核'))
+  n.append(el('span',num(x.number),'num'),body,el('span','','check'))
+  n.setAttribute('aria-pressed',String(pick===x.number))
+  n.onclick=()=>{pick=x.number;render();$('cards').children[pick-1].focus({preventScroll:true})}
+  return n
+ }))
+ $('status').className='pill'+(ok?'':' off')
+ $('status').textContent=ok?'模拟可选':mode==='skip'?'跳过选择':'此项不可用'
+ $('code').textContent='卡片 '+num(pick)+'  /  '+num(data.cards.length)
+ $('title').textContent=ok?'通过'+modes[mode]+'选择':mode==='skip'?'保留当前会话':'从本轮菜单隐藏'
+ $('reason').textContent=ok?'选中后按下方分工处理，取消或超时留在当前会话。':why[mode==='skip'?cause:state]+' 以下仅显示原分工。'
+ $('steps').replaceChildren(...(c.steps.length?c.steps:c.roles).map(t=>{
+  const n=el('div','','row'),icon=el('span','','node'),left=el('div',''),right=el('div','')
+  icon.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="'+glyphs[t.role]+'"/></svg>'
+  left.append(el('small',names[t.role]),el('b',name(t.service)))
+  if(!c.steps.length)right.append(el('small','未安排调用'))
+  else right.append(el('span',channel(t.service)),el('small',channel(t.service)==='当前会话'?'跟随当前会话':policy[t.policy]))
+  n.append(icon,left,right);return n
+ }))
+ const ext=c.steps.filter(t=>channel(t.service)!=='当前会话')
+ $('notice').textContent=!ok?'本轮不会按这张卡片调用服务。':!ext.length?'仅由当前会话处理。':ext.some(t=>channel(t.service).includes('API'))?'正式调用会发送必要内容，API 可能按量计费。':'正式调用会发送必要内容，并使用对应套餐额度。'
+ if(ok&&c.otherChannelPolicy.length)$('notice').textContent+=' '+c.otherChannelPolicy.join('、')+' 沿用当前服务设置，其他渠道的策略未套用。'
+ $('mode').textContent=modes[mode];$('host').textContent=mode==='skip'?'无外部调用':'预演中 · 未连接宿主'
+ $('preview').disabled=!ok
+ $('preview').textContent=ok?'模拟打开'+modes[mode]:'当前无法预演'
+ $('preview').onclick=()=>simulate(mode)
+}
+function result(c){
+ show('本轮处理顺序','分工预演已完成，未发送任务。',[
+ ...c.steps.filter(t=>t.role!=='review').map(t=>name(t.service)+' '+names[t.role]),
+ ...(c.steps.some(t=>t.role==='review')?[c.steps.filter(t=>t.role==='review').map(t=>name(t.service)).join('、')+(c.steps.filter(t=>t.role==='review').length===1?' 独立复核成果':' 分别复核同一版成果'),name(c.steps[0].service)+' 汇总复核意见']:[])])
+}
+for(const id of ['surface','event','offline'])$(id).onchange=render
+render()
+</script>
+</html>

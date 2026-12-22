@@ -1,5 +1,11 @@
 # Agent Orchestra · 多模型协作中心
 
+## V0.4 跨平台设计分支
+
+[交互预演](docs/OrchestraLab-20261222-Codex-V0.4.html) · [架构、迁移与验收](docs/portable-design.md) · [便携命令](portable.py)
+
+下载单文件 HTML 后用浏览器打开，或运行 `python -X utf8 portable.py --demo --choose`。预演仅在本地计算分工，不连接账户或派发任务。正式安装仍限下方 Windows 路径。macOS、Linux 与其他主会话宿主待验收。
+
 > [!IMPORTANT]
 > **安装 Windows V0.3 后，在 Codex 新会话中发送下面这句话，即可在内置浏览器打开配置页。**
 >

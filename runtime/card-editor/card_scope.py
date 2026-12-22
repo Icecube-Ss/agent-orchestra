@@ -1,6 +1,7 @@
 """Local collaboration card preferences. Never read message bodies."""
 import json, os, sqlite3, uuid
 from pathlib import Path
+from orchestra_core import TRIGGERS
 
 def folder(path):
     if os.name=='nt':
@@ -8,7 +9,6 @@ def folder(path):
         elif path.startswith('\\\\?\\'): path=path[4:]
     return os.path.normcase(os.path.normpath(path)) if path else ''
 
-TRIGGERS={'first':True,'follow':True,'queue':False,'steer':False}
 
 def validate(value):
     if not isinstance(value,dict) or type(value.get('default')) is not bool:

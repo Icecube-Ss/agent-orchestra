@@ -1,5 +1,6 @@
 import json, os, secrets, sys, time, webbrowser, tempfile, hashlib
 from pathlib import Path
+from orchestra_core import CHANNELS, SMART, FIXED, role, compile_cards
 import providers, model_settings, signin, external
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -10,38 +11,11 @@ C,A,D,Z = SERVICES = ['当前会话区模型','Antigravity','Ark DeepSeek','ZCod
 LEGACY=[A,D,Z]
 SERVICES.extend([providers.API,providers.CLI,*providers.direct.FLAGS.values(),providers.zchannels.KEY])
 
-# Card roles keep their original names. Only the emitted task snapshot uses channel IDs.
-CHANNELS={providers.CLI:providers.API,providers.direct.CODE:providers.direct.CLAUDE,
-          D:providers.direct.ARK_PLAN,providers.direct.BAILIAN:providers.direct.ALI_PLAN,
-          Z:providers.zchannels.KEY,providers.direct.MM_PLAN:providers.direct.MM_API}
-ALIASES={key:sub for sub,key in CHANNELS.items()}
-def role(s):return ALIASES.get(s,s)
 
-def available(enabled,state):
-    return [C]+[s for s in validate_enabled(enabled) if state.get(s,{}).get('ok')]
+def menu(rows, enabled, state):
+    ready = {s for s, info in state.items() if info.get('ok')}
+    return [card for card, _ in compile_cards(rows, validate_enabled(enabled), ready) if card]
 
-SMART={A,providers.CLI,providers.direct.CODE}
-FIXED={D,*providers.direct.BACKUP_SERVICES}
-def policy_snapshot(x,lead,execute,review):
-    saved=x.get('policies',{})
-    slots=[('lead',lead),('execute',execute),*(('review',s) for s in review)]
-    return {key+'|'+s:saved[key+'|'+s] for key,s in slots if key+'|'+s in saved}
-
-def menu(rows,enabled,state):
-    routes={role(s):s for s in available(enabled,state)}
-    result=[]
-    for x in rows:
-        if not x['enabled']:continue
-        roles=[role(s) for s in (x['lead'],x['execute'],*x['review'])]
-        if not all(s in routes for s in roles):continue
-        lead,execute,*review=[routes[s] for s in roles]
-        if set(review)&{lead,execute} or len(review)!=len(set(review)):continue
-        item=dict(x,lead=lead,execute=execute,review=review)
-        if 'policies' in x:
-            item['policies']=policy_snapshot(x,lead,execute,review)
-            if not item['policies']:del item['policies']
-        result.append(item)
-    return result
 
 def logical_row(row):
     return dict(row,lead=role(row['lead']),execute=role(row['execute']),review=list(map(role,row['review'])))
