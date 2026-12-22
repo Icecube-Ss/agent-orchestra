@@ -1,7 +1,7 @@
 name: Portable card routing
 on:
   push:
-    branches: [design/portable-core-v04]
+    branches: [main, design/portable-core-v04]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: [windows-latest, macos-15-intel, ubuntu-latest]
         python: ['3.10', '3.13']
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
