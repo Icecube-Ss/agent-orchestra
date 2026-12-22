@@ -34,6 +34,7 @@ def trace_proxy(launch, trace):
         for line in sys.stdin.buffer:
             msg=json.loads(line)
             params=msg.get("params",{})
+            if msg.get("method"):log(method=msg["method"])
             if msg.get("method")=="initialize":
                 log(version=params.get("protocolVersion"),elicitation="elicitation" in params.get("capabilities",{}))
             elif msg.get("method")=="tools/call":
@@ -47,6 +48,7 @@ def trace_proxy(launch, trace):
         if msg.get("method")=="elicitation/create":
             log(asked=True)
         result=msg.get("result",{})
+        if result.get("tools"):log(offered=[t["name"] for t in result["tools"]])
         if result.get("content"):
             try:
                 data=json.loads(result["content"][0]["text"])
@@ -88,6 +90,11 @@ class Backend(BaseHTTPRequestHandler):
             self.send({},404)
             return
         tools={t["function"]["name"] for t in request.get("tools",[]) if "function" in t}
+        print("TOOLS",sorted(tools),flush=True)
+        for t in request.get("tools",[]):
+            name=t["function"]["name"]
+            if "mcp" in name or "discover" in name or "search_tool" in name:
+                print("MCP FUNCTION",name,json.dumps(t["function"].get("parameters",{}))[:600],flush=True)
         menu=next((k for k in tools if k.endswith("orchestra_menu")),None)
         step=next((k for k in tools if k.endswith("orchestra_step")),None)
         trace=trace_data()
