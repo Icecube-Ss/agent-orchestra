@@ -58,6 +58,10 @@ def record(service, model, payload, ok, attempt=None):
         role = os.getenv("ORCHESTRA_ROLE")
         role = role if role in ("lead", "execute", "both", "review", "test") else "unknown"
         key = uuid.UUID(attempt).hex if attempt else uuid.uuid4().hex
+        if not DB.exists():
+            try:
+                with DB.open("xb"):pass
+            except FileExistsError:pass
         with closing(sqlite3.connect(DB, timeout=2)) as db, db:
             if os.name!="nt":DB.chmod(0o600)
             db.execute("""CREATE TABLE IF NOT EXISTS events (
@@ -74,6 +78,8 @@ def summary(clear=False):
     if not DB.exists():
         return []
     with closing(sqlite3.connect(DB, timeout=2)) as db, db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='events'").fetchone():
+            return []
         if clear:
             db.execute("PRAGMA secure_delete=ON")
             db.execute("DELETE FROM events")

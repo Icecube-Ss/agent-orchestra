@@ -1,13 +1,11 @@
 # Agent Orchestra · 多模型协作中心
 
-## V0.4 跨平台设计分支
+**V0.4 本机试用版** 支持 Windows、macOS 和 Linux。保存常用分工，按任务选择协作卡片，在同一页查看各服务报告的用量。
 
-[交互预演](docs/OrchestraLab-20261222-Codex-V0.4.html) · [架构、迁移与验收](docs/portable-design.md) · [便携命令](portable.py)
-
-下载单文件 HTML 后用浏览器打开，或运行 `python -X utf8 portable.py --demo --choose`。预演仅在本地计算分工，不连接账户或派发任务。正式安装仍限下方 Windows 路径。macOS、Linux 与其他主会话宿主待验收。
+[安装指南](docs/install.md) · [其他宿主与 MCP](docs/install.md#终端网页和其他宿主) · [迁移与回滚](docs/install.md#迁移与回滚) · [自动化测试](https://github.com/Icecube-Ss/agent-orchestra/actions/workflows/portable.yml)
 
 > [!IMPORTANT]
-> **安装 Windows V0.3 后，在 Codex 新会话中发送下面这句话，即可在内置浏览器打开配置页。**
+> **安装 V0.4 并启用 Codex 会话规则后，在 Codex 新会话中发送下面这句话，即可在内置浏览器打开配置页。**
 >
 > ## 打开协作设置
 >
@@ -23,15 +21,17 @@
 
 ## 快速开始
 
-### Windows 本机版 0.3 · 试用
+### 三系统安装
 
-1. 准备 Windows、Codex 桌面版和 Python 3.10+（终端可运行 `python`）。从仓库 **Code → Download ZIP** 下载并解压到普通目录。
-2. 阅读 [安装说明](docs/install.md) 后双击根目录的 **install.cmd**。根据提示选择是否创建桌面快捷方式。无需管理员权限。
-3. 在 Codex **新会话**输入「打开协作设置」。也可在新终端执行 `agent-orchestra settings`，或双击桌面的 Agent Orchestra。
+1. 准备 Python 3.10 或更新版本。从仓库 **Code → Download ZIP** 下载并解压到普通目录。
+2. 阅读 [安装说明](docs/install.md)。Windows 双击根目录的 **install.cmd**。根据提示选择是否创建桌面快捷方式。macOS 和 Linux 按[安装指南](docs/install.md#macos-与-linux-安装)创建虚拟环境并用该环境的 Python 运行 `install.py`。
+3. 在支持本地命令的 Codex **新会话**输入「打开协作设置」。也可在新终端执行 `agent-orchestra settings`，或双击桌面的 Agent Orchestra。
 4. 在「服务与接入」配置并启用一个服务，在「卡片选项」新增或补齐分工，然后点「保存更改」。新用户默认只有 Codex，一项时不会弹卡。
 5. 回到 Codex 发起普通任务。支持交互卡片的会话会按配置询问本轮分工。只有选中含外部角色的方案才会向该服务发送必要任务内容，可能计费。
 
-本机版通过 Codex 会话指令和本地服务运行，未上架插件市场。用量统计仍是下方离线演示，不能查询实际账单。
+自动弹卡依赖 Codex 的本地会话事件和交互能力。其他宿主可手动使用终端、一次性网页或 MCP。未上架插件市场。三系统测试使用隔离目录与模拟服务，不能替代每个桌面客户端及真实账号的验证。
+
+[跨平台分工预演](docs/OrchestraLab-20261222-Codex-V0.4.html) · [技术设计与验收边界](docs/portable-design.md)
 
 ### 只体验界面 · V0.2 离线交互原型
 
@@ -54,7 +54,7 @@
 
 ## 用量统计
 
-切换到右上角的「用量统计」，先用年度热力图查看活跃日期，再按近 7 天或 30 天比较所有服务的 Token 用量。点击页底的「查看单次协作示例」，可分别查看执行报告和复核意见。
+切换到右上角的「用量统计」，先用年度热力图查看活跃日期，再按近 7 天或 30 天比较所有服务的 Token 用量。本机版统计适配器收到的 Token，未上报的请求单独计数。下图来自独立演示，示例数字仅用于展示。
 
 ![全部服务用量示例：年度活跃热力图、近七天趋势和四个服务的 Token 用量](docs/analytics.png)
 

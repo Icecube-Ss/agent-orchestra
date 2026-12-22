@@ -7,9 +7,11 @@ import sys
 ROOT = Path(__file__).resolve().parent
 
 def start():
+    flags=[] if (ROOT/"standalone").exists() else ["--codex-desktop"]
     child = subprocess.Popen(
-        [sys.executable, "-X", "utf8", str(ROOT/"card-editor/editor.py"), "--codex-desktop", "--serve"],
+        [sys.executable, "-X", "utf8", str(ROOT/"card-editor/editor.py"), *flags, "--serve"],
         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        start_new_session=os.name!="nt",
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), cwd=ROOT,
     )
     ready = queue.Queue()
@@ -29,6 +31,8 @@ def main():
     commands.add_parser("settings").add_argument("--iab",action="store_true")
     commands.add_parser("mcp")
     commands.add_parser("choose")
+    commands.add_parser("web")
+    commands.add_parser("run")
     commands.add_parser("usage").add_argument("--clear",action="store_true")
     migrate=commands.add_parser("import-plan")
     migrate.add_argument("path",type=Path)
@@ -60,7 +64,11 @@ def main():
     else:
         import bridge
         if args.command=="mcp":return bridge.mcp()
-        result=bridge.terminal()
+        if args.command=="web":
+            import picker
+            result=picker.choose()
+        elif args.command=="run":result=bridge.run_terminal()
+        else:result=bridge.terminal()
     print(json.dumps(result,ensure_ascii=False))
 
 if __name__=="__main__":

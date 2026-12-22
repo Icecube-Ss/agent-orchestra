@@ -505,7 +505,7 @@ const guides={
 'Codex CLI':[
 L('使用 ChatGPT 登录 · 适合已有订阅的用户。若当前Agent 已是 Codex，无需重复接入。另行启用会启动独立的只读 CLI 任务。'),
 L('用量受 ChatGPT 套餐、工作区和额外额度设置影响。这里不会自动改用按量计费的 API。'),
-[L('安装 Node.js 后，在 PowerShell 中按需运行安装命令。已安装可跳过，先用 codex login status 检查现有登录。'),L('运行 codex login，亲自在浏览器确认账号和工作区。无浏览器时可尝试 codex login --device-auth，按提示授权。'),L('运行 codex login status 确认显示 ChatGPT。若已使用 API Key，不要直接覆盖现有登录。')],
+[L('安装 Node.js 后，在终端中按需运行安装命令。已安装可跳过，先用 codex login status 检查现有登录。'),L('运行 codex login，亲自在浏览器确认账号和工作区。无浏览器时可尝试 codex login --device-auth，按提示授权。'),L('运行 codex login status 确认显示 ChatGPT。若已使用 API Key，不要直接覆盖现有登录。')],
 'npm install -g @openai/codex\ncodex login\ncodex login status',
 [[L('安装说明'),'https://developers.openai.com/codex/cli/'],[L('授权方式'),'https://developers.openai.com/codex/auth/'],[L('订阅用量'),'https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan']]],
 'Claude Code':[L('通过 Claude.ai 登录官方 Claude Code，独立任务只接收文本，禁用内置工具。'),L('使用 Claude.ai 账户额度，请核对套餐与额外用量设置。不会自动改用 API。'),[L('按官方文档安装最新版 Claude Code。'),L('在终端运行 claude auth login，选择 Claude.ai 并亲自完成授权。'),L('检查登录状态后重新检测。API Key 模式请用 Claude API。')],'claude auth login\nclaude auth status',[[L('安装与登录'),'https://code.claude.com/docs/en/quickstart'],[L('CLI 说明'),'https://code.claude.com/docs/en/cli-reference']]],
@@ -515,7 +515,7 @@ L('用量受 ChatGPT 套餐、工作区和额外额度设置影响。这里不�
 'OpenAI API':[
 L('使用 API Key · 适合希望独立管理模型、项目和 API 账单的用户。通过 Responses API 发送文本，不直接操作本机。'),
 L('与 ChatGPT 订阅分开计费。先检查 API 组织、项目和余额，根据模型的输入、输出用量估算费用。不会自动切换到订阅。'),
-[L('在 OpenAI 开发者平台选择组织和项目，确认计费设置与可用模型，再创建项目密钥。'),L('在自己的终端 运行下方命令，输入模型 ID 和密钥。输入密钥时不回显，保存在本机凭据管理器。也可由启动进程提供 OPENAI_API_KEY 和 OPENAI_MODEL，本机凭据优先。'),L('重新检测并启用，补齐组合后保存。仅在选用该服务时发送任务。Windows 需要 pywin32，macOS 和 Linux 需要 keyring，使用环境变量时无需 pywin32。')],
+[L('在 OpenAI 开发者平台选择组织和项目，确认计费设置与可用模型，再创建项目密钥。'),L('在自己的终端运行下方命令，输入模型 ID 和密钥。输入密钥时不回显，保存在本机凭据管理器。也可由启动进程提供 OPENAI_API_KEY 和 OPENAI_MODEL，本机凭据优先。'),L('重新检测并启用，补齐组合后保存。仅在选用该服务时发送任务。Windows 需安装 pywin32，macOS 和 Linux 需安装 keyring。')],
 'python -X utf8 "$HOME/.codex/agent-orchestra/card-editor/providers.py" --setup-api',
 [[L('创建密钥'),'https://platform.openai.com/api-keys'],[L('模型与定价'),'https://developers.openai.com/api/docs/pricing'],[L('账单区别'),'https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform'],[L('官方接入'),'https://developers.openai.com/api/docs/quickstart']]],
 'Antigravity':[

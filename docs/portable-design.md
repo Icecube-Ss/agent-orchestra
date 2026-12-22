@@ -4,17 +4,17 @@
 
 ## 交付边界
 
-当前的完整安装路径仍是 **Windows + Codex 桌面版**。本分支让原编辑器和独立预演工具使用同一个分工计算模块。下载 HTML 可直接体验，运行便携工具可读取自己指定的 V0.3 设置。两者都不能授权调用模型。预演成功只说明分工可解析。
+V0.4 的[安装和操作说明](install.md)覆盖三系统、本机统计和手动宿主接入。独立的 HTML 和 portable.py 保留离线演练功能，不传递授权。
 
-| 场景 | 本分支已实现 | 正式启用还需要 |
+| 入口 | 已实现 | 验证边界 |
 | --- | --- | --- |
-| Windows 原有用户 | 保留原编辑器、触发范围、单渠道规则及第三方接入，共用分工计算 | 在隔离目录验证升级、回滚及外部账号 |
-| 不安装 Codex 的用户 | 浏览器打开单文件，或在交互式终端预演选择 | 接入能确认人工来源并回传选择的宿主 |
-| macOS 与 Linux | 同一套无第三方依赖的 Python 预演代码、三系统 CI 定义 | 运行 CI、安装器、系统凭据、真实客户端验收 |
-| Claude Code、ZCode、Antigravity 等 | 可在分工中作为外部参与者，网页可模拟通用入口 | 分别验证主会话事件、交互回传、权限和取消机制 |
-| 用量 | 原 V0.2 统计演示独立保留 | 适配器逐次返回用量，单独验证统计和账单差异 |
+| Windows、macOS、Linux | 用户级安装、设置、服务发现、凭据后端、迁移和回滚 | CI 使用隔离主目录。钥匙串解锁和供应商登录需在实际桌面验证 |
+| Codex 会话 | 原有人工消息判断和原生选择 | 依赖本地会话事件与交互能力 |
+| 终端和浏览器 | 手动选择，终端可单步确认并派发 | 网页选卡只返回结果 |
+| 其他宿主 | MCP stdio 菜单和单次确认派发 | 逐步请求，未确认不发出。暂未逐一实测第三方宿主 |
+| 用量 | 本机按日、模型、服务汇总 | 仅含本工具经适配器观察到的数据 |
 
-## 第一次使用
+## 离线预演
 
 1. 打开离线预演，选第 02 项。Codex 主导并执行，ZCode 只拿本轮复核所需材料。点击「模拟打开原生卡片」，确认后查看顺序。
 2. 将 ZCode 设为不可用。第 02 项从可选菜单消失，诊断列表仍显示原因。选第 05 项，Antigravity 主导并执行，当前会话负责复核。
@@ -50,7 +50,7 @@
 | 系统适配器 | 提供路径、锁、凭据读写和启动方式 | 未获得安全存储时禁用保存凭据，保留本地预演 |
 | 用量 | 只记录服务、模型、角色、时间、尝试编号、调用结果与计数 | 缺数据展示「未返回」，不能推算官方余额 |
 
-已落地的接口为 `compile_cards`、`steps`、`presentation` 和只读迁移。Windows 保留既有来源判断与交互方式。跨宿主的一次性选择、派发、系统凭据和统计属于后续阶段。
+共享分工逻辑由 orchestra_core 提供，bridge 负责终端和 MCP，picker 处理限时网页选择，migration 负责显式导入，vault 和 usage 负责本机凭据及用量。
 
 ### 正式任务需要的约束
 
@@ -74,13 +74,7 @@ python -X utf8 orchestra-lab.pyz --config plan.json --html migrated.html
 
 - 只读取显式指定的 V0.3 对象格式或 `orchestra.plan/1`。输入上限 1 MiB、500 张卡。旧式裸数组需要先在原版本转换。第一个选项必须是当前会话独立处理。
 - 新文件使用独占创建。不可覆盖原配置。计划保留角色、顺序、启停、策略、全局范围和触发开关。自定义 ID 按出现顺序匿名化。排除用户标签、端点、凭据引用、语言、模型配置、登录记录、工作区路径和会话标识。第三方端点需重新关联。按量与订阅的原选择仅作为参考。
-- 后续正式迁移采用「检查原配置 → 展示差异 → 新目录暂存 → 重新绑定凭据与范围 → 显式确认 → 切换版本」。仅在确认后启用新入口。失败保留旧版本和配置。跨系统不自动映射盘符、会话或账户。卸载时将移除程序和清除个人数据分为两个动作。
-
-| 平台 | 计划中的用户数据位置 | 凭据方案 |
-| --- | --- | --- |
-| Windows | %LOCALAPPDATA%/AgentOrchestra，兼容读取原安装目录 | 延用 [Windows Credential Manager](https://learn.microsoft.com/en-us/windows/win32/api/wincred/nf-wincred-credwritew) |
-| macOS | ~/Library/Application Support/AgentOrchestra | [Keychain Services](https://developer.apple.com/documentation/security/keychain-services) |
-| Linux | $XDG_CONFIG_HOME/agent-orchestra，缺省 ~/.config/agent-orchestra | [Secret Service](https://specifications.freedesktop.org/secret-service/latest/)，不可用时禁止明文持久化 |
+- 三系统均以当前用户的 `~/.codex/agent-orchestra` 为安装和数据目录。导入、映射与回滚见[迁移说明](install.md#迁移与回滚)。程序不把密钥写入迁移清单。
 
 ## 桌面 Web 与终端交互
 
@@ -90,7 +84,7 @@ python -X utf8 orchestra-lab.pyz --config plan.json --html migrated.html
 
 ## 用量与验收
 
-后续用量页按所有服务汇总。先展示已报告 Token 和报告覆盖率，再展示全年热力图、近 7 天或 30 天趋势与模型占比。缺少用量的尝试只计调用次数，失败或备选重试单独记录，重复回调按尝试 ID 去重。缓存与推理子项不重复累加。同一调用承担两个角色只计一次。账户官方账单与本机已观察用量分开展示。默认不记录正文和补丁。
+本机用量页按所有服务汇总。先展示已报告 Token 和报告覆盖率，再展示全年热力图、近 7 天或 30 天趋势与模型占比。缺少用量的尝试只计调用次数，失败或备选重试单独记录，重复回调按尝试 ID 去重。缓存与推理子项不重复累加。同一调用承担两个角色只计一次。账户官方账单与本机已观察用量分开展示。默认不记录正文和补丁。
 
 | 阶段 | 进入正式版本的条件 |
 | --- | --- |
@@ -100,4 +94,4 @@ python -X utf8 orchestra-lab.pyz --config plan.json --html migrated.html
 | 0.7 服务扩展 | 按供应商逐项验证模型发现、协议、授权和失败处理 |
 | 1.0 发行 | 兼容矩阵列明验证平台和限制，安装包仅含允许的资源，保留上一版回滚包 |
 
-[测试](../tests/test_portable.py)覆盖分工、渠道、范围、匿名化和打包。[三系统工作流](../.github/workflows/portable.yml)在 PR 或手动触发时执行。CI 通过后仍需真实桌面和账户验收。
+[测试](../tests/test_portable.py)覆盖分工、渠道、范围、匿名化和打包。[三系统工作流](../.github/workflows/portable.yml)在 main 与开发分支推送、PR 或手动触发时执行。CI 通过后仍需真实桌面和账户验收。

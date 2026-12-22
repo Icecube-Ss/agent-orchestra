@@ -50,7 +50,7 @@ def install(home, standalone=False):
         raise SystemExit("AGENTS.md would exceed 32 KiB. Shorten it before installing.")
     names = ["launch.py", "settings.ico", "scripts/collaboration_card_gate.py"]
     names.extend("card-editor/"+n for n in (
-        "migration.py","bridge.py","usage.py","vault.py","clients.py","orchestra_core.py","external.py","task_input.py","index.html","en.json","editor.py","card_scope.py","model_settings.py",
+        "picker.py","migration.py","bridge.py","usage.py","vault.py","clients.py","orchestra_core.py","external.py","task_input.py","index.html","en.json","editor.py","card_scope.py","model_settings.py",
         "providers.py","direct.py","subscriptions.py","signin.py","zchannels.py"))
     names.extend(f"adapters/{name}/scripts/invoke.py" for name in ("google-ai","ark-deepseek","zcode-ai"))
     files={Path(n):(SOURCE/n).read_bytes() for n in names}
@@ -64,10 +64,14 @@ def install(home, standalone=False):
         replace(target/name,data)
     launch = target/"launch.py"
     replace(target/"python.txt",sys.executable.encode())
+    if standalone and not (target/"codex-installed").exists():replace(target/"standalone",b"1")
+    if not standalone:
+        replace(target/"codex-installed",b"1")
+        (target/"standalone").unlink(missing_ok=True)
     command = r"""@echo off
 setlocal
 set "AO_ACTION="
-for %%a in (settings choose mcp usage) do if /I "%~1"=="%%a" set "AO_ACTION=%%a"
+for %%a in (settings choose web run mcp usage) do if /I "%~1"=="%%a" set "AO_ACTION=%%a"
 if not defined AO_ACTION exit /b 2
 set "AO_ROOT=%~dp0.."
 powershell.exe -NoProfile -NonInteractive -Command "& (Get-Content -LiteralPath (Join-Path $env:AO_ROOT python.txt) -Raw -Encoding UTF8) -X utf8 (Join-Path $env:AO_ROOT launch.py) $env:AO_ACTION; exit $LASTEXITCODE"

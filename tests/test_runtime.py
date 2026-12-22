@@ -102,6 +102,24 @@ class Runtime(unittest.TestCase):
         self.assertEqual(self.cfg.read_bytes(),before)
         self.assertEqual(json.loads(source.read_bytes()),raw)
 
+    def test_credential_backend(self):
+        if os.name=="nt":
+            import vault,win32cred
+            self.assertIs(vault.CredRead,win32cred.CredRead)
+            return
+        import vault
+        with patch.object(vault,"backend") as store:
+            fake=store.return_value
+            vault.CredWrite(dict(TargetName="demo",UserName="model",CredentialBlob="dummy"),0)
+            fake.get_password.return_value=fake.set_password.call_args.args[2]
+            actual=vault.CredRead("demo",1)
+            self.assertEqual(actual["CredentialBlob"].decode("utf-16le"),"dummy")
+            self.assertEqual(actual["UserName"],"model")
+            vault.CredDelete("demo",1,0)
+            fake.delete_password.assert_called_once_with("AgentOrchestra","demo")
+            store.side_effect=OSError()
+            with self.assertRaises(OSError):vault.CredWrite(dict(TargetName="demo",CredentialBlob="dummy"),0)
+
     def test_protocols_and_clear(self):
         server=self.stub()
         for protocol in ("chat","messages","gemini"):
@@ -142,6 +160,27 @@ class Runtime(unittest.TestCase):
         with patch.dict(os.environ,{"OTHER_SECRET":"test","OPENAI_API_KEY":"test"}):
             self.assertNotIn("OTHER_SECRET",bridge.child_env(snapshot["cards"][0]["steps"][0]))
             self.assertNotIn("OPENAI_API_KEY",bridge.child_env(snapshot["cards"][0]["steps"][0]))
+
+    def test_web_picker(self):
+        from urllib.request import Request, urlopen
+        from urllib.error import HTTPError
+        data=json.loads(self.cfg.read_bytes())
+        data["rows"].append(dict(label="Second",lead=HOST,execute=HOST,review=[],enabled=True))
+        self.cfg.write_text(json.dumps(data))
+        with subprocess.Popen(self.cmd+["web"],env=self.env,stdout=subprocess.PIPE) as proc:
+            try:
+                url,key=proc.stdout.readline().decode().strip().split("#")
+                headers={"Origin":url.rstrip("/"),"X-Selection":key}
+                self.assertIn(b"X-Selection",urlopen(url,timeout=5).read())
+                with self.assertRaises(HTTPError):
+                    urlopen(Request(url+"select",b"2",{"Origin":url.rstrip("/")}),timeout=5)
+                menu=json.load(urlopen(Request(url+"menu",b"0",headers),timeout=20))
+                self.assertEqual(len(menu["cards"]),2)
+                result=json.load(urlopen(Request(url+"select",b"2",headers),timeout=20))
+                self.assertEqual(result["label"],"Second")
+                self.assertEqual(json.loads(proc.communicate(timeout=8)[0])["card"],2)
+            finally:
+                if proc.poll() is None:proc.kill()
 
     def test_mcp_stubs(self):
         server=self.stub()

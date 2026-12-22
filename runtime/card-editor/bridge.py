@@ -125,10 +125,10 @@ def send_step(params, approve):
     return invoke(part,task)
 
 
-def terminal():
+def terminal(snapshot=None):
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         raise ValueError("Interactive terminal required")
-    snapshot=menu()
+    snapshot=snapshot or menu()
     cards=snapshot["cards"]
     for entry in cards:
         print(entry["card"], entry["label"], describe(entry))
@@ -156,6 +156,22 @@ def terminal():
     if not value.isdecimal() or not 1<=int(value)<=len(cards) or snapshot["revision"]!=menu()["revision"]:
         return cards[0]
     return cards[int(value)-1]
+
+
+def run_terminal():
+    snapshot=menu()
+    chosen=terminal(snapshot)
+    if chosen["card"]==1:return chosen
+    for i,part in enumerate(chosen["steps"],1):
+        print(i,part["role"],part["service"],part["policy"])
+    step=int(input("选择本次要执行的步骤编号，其他步骤由宿主另行处理。 "))
+    if item(snapshot,chosen["card"],step)["service"]==HOST:
+        return dict(local=True)
+    text=input("输入本次提交的脱敏文本，最多 4096 字符。 ")
+    def approve(message):
+        print(message)
+        return input("输入 SEND 确认本次调用，其他输入取消。 ")=="SEND"
+    return send_step(dict(revision=snapshot["revision"],card=chosen["card"],step=step,text=text),approve)
 
 
 def mcp():

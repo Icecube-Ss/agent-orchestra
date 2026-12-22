@@ -7,7 +7,7 @@ from pathlib import Path
 import card_scope
 import editor
 import external
-from orchestra_core import slots, HOST
+from orchestra_core import slots, HOST, role
 from portable import read_plan
 
 
@@ -33,6 +33,10 @@ def import_plan(source, apply=False, bindings=None):
             names = ["Host" if name == HOST else name for _, name in slots(row)]
             row["label"] = (f"{i:02} · " + " / ".join(names))[:100].strip()
             rows.append(row)
+        for row in rows:
+            reviews=list(map(role,row["review"]))
+            if len(set(reviews))!=len(reviews) or set(reviews)&{role(row["lead"]),role(row["execute"])}:
+                raise ValueError("Review role conflict")
         editor.validate(rows)
         scope = dict(plan["scope"], folders={}, threads={})
         path = editor.CONFIG

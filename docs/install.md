@@ -1,12 +1,70 @@
-# 在 Windows 上使用 Agent Orchestra
+# 安装与使用 Agent Orchestra
 
-本机版为 0.3 试用版。它在 Codex 新会话中加载分工说明，按需启动本机网页。不会增加侧边栏按钮或系统常驻服务。仓库里的 V0.2 HTML 是独立的演示。
+本机版为 0.4 试用版。它在 Codex 新会话中加载分工说明，按需启动本机网页。不会增加侧边栏按钮或系统常驻服务。仓库里的 V0.2 HTML 是独立的演示。
 
-## 安装前
+## Windows 安装
 
 - 需要 Windows、Codex 桌面版、用户自行安装的 Python 3.10+ 和 pip。终端运行 `python --version` 核对版本。当前仅支持默认的用户目录 `~/.codex`。请使用长期保留的 Python 环境。
 - 下载 ZIP 后完整解压，核对 [安装脚本](../install.py) 和 [将添加的规则](../runtime/instructions.md)。双击 `install.cmd`，按回车跳过桌面快捷方式，或输入 y 创建。终端可用 `python -X utf8 install.py` 无交互安装，需要桌面入口时加 `--desktop`。缺少 pywin32 时通过 pip 安装到当前 Python 环境。
 - 安装文件在 `~/.codex/agent-orchestra`。安装器向当前用户 PATH 追加该目录的 bin 子目录，备份已有 AGENTS.md 后更新标记区间。重复运行保留选项。检测到旧版全局协作规则时停止，避免重复弹卡。请勿直接覆盖旧版目录。
+
+## macOS 与 Linux 安装
+
+使用长期保留的 Python 3.10 或更新版本。下载 ZIP 后解压，在项目根目录执行以下命令。使用独立虚拟环境可以避免覆盖系统依赖。
+
+```sh
+python3 -m venv "$HOME/.local/share/agent-orchestra-venv"
+PY="$HOME/.local/share/agent-orchestra-venv/bin/python"
+"$PY" -m pip install keyring
+"$PY" -X utf8 install.py
+"$HOME/.local/bin/agent-orchestra" settings
+```
+
+只需要手动入口时，把安装命令改成 `"$PY" -X utf8 install.py --standalone`。Windows 也可运行 `python -X utf8 install.py --standalone`。独立安装保留既有 Codex 指令，首次安装时不写入协作规则。已启用的规则不会由这个选项撤销。三系统都使用当前用户的默认 `~/.codex/agent-orchestra`，无需管理员权限。macOS 与 Linux 安装器创建个人命令链接，不修改 shell 启动文件。遇到同名其他程序会停止。
+
+Windows 使用系统凭据管理器。macOS 与 Linux 通过 [keyring](https://keyring.readthedocs.io/en/latest/) 分别指定 Keychain、Secret Service 后端。Linux 需要可用的桌面密钥环和会话总线。未解锁或未安装依赖时，保存密钥会失败，仍可使用离线功能。安装不包括厂商的客户端和登录授权。Antigravity 需能找到 agy 命令，ZCode 需客户端带有兼容的 CLI 模块。登录、CLI 版本和套餐请用自己的账户验证。
+
+## 终端、网页和其他宿主
+
+- `agent-orchestra settings` 打开本机设置页。首次使用时需要先配置服务并保存卡片。
+- `agent-orchestra choose` 在交互终端选择，`agent-orchestra web` 打印仅限本机使用的一次性选择链接。只有默认项时直接返回。两者都只输出分工，60 秒未选择时使用当前会话。不要转发带片段的链接。
+- `agent-orchestra run` 在交互终端选择一张卡、一个步骤并输入脱敏文本。核对服务、角色和内容后输入 `SEND`，仅请求这一步。宿主步骤留在本地，后续步骤需要重新确认。
+- `agent-orchestra mcp` 启动标准输入输出服务。需要支持 [MCP 表单确认](https://modelcontextprotocol.io/specification/2025-06-18/client/elicitation) 的可信客户端才能请求外部角色。未提供确认能力时只能查看分工。手动入口遵循全局和当前目录范围，不模拟 Codex 的聊天事件。
+
+在支持 stdio 的宿主中注册名为 `agent-orchestra` 的本机服务。请将下例的两个占位符换成安装时的解释器绝对路径和用户目录绝对路径，Windows 的 JSON 路径可使用正斜杠。可参考 [Claude Code](https://code.claude.com/docs/en/mcp) 与 [Codex](https://developers.openai.com/codex/mcp/) 的宿主配置说明。
+
+```json
+{
+  "mcpServers": {
+    "agent-orchestra": {
+      "command": "<python>",
+      "args": ["-X", "utf8", "<home>/.codex/agent-orchestra/launch.py", "mcp"]
+    }
+  }
+}
+```
+
+先调用 `orchestra_menu` 列出可用卡片。用户选定分工后，宿主将返回的 revision、从 1 开始的 card 和 step、需要发送的 text 交给 `orchestra_step`。每步显示实际渠道、角色和待发文本。外部请求可能计费，60 秒内未确认、拒绝或配置变更时不发送。不同客户端对确认弹窗的支持各异。此入口按步骤调用，宿主负责准备上下文和汇总结果。只在可信工作区使用，CLI 可能具有本机工具权限。
+
+## 迁移与回滚
+
+同一安装目录直接重装会保留偏好。跨设备可在源码目录运行 `python -X utf8 portable.py --config options.json --export plan.json`，仅复制导出的清单。导出会移除标签、密钥、接口、会话和路径。请保留原文件，先在目标端配置需要重新绑定的自定义服务，保持未启用状态。
+
+下列命令使用安装时的 Python 运行。macOS 和 Linux 可直接使用 `~/.local/bin/agent-orchestra` 代替 `python -X utf8 "$HOME/.codex/agent-orchestra/launch.py"`。
+
+```sh
+python -X utf8 "$HOME/.codex/agent-orchestra/launch.py" import-plan plan.json
+python -X utf8 "$HOME/.codex/agent-orchestra/launch.py" import-plan plan.json --apply
+python -X utf8 "$HOME/.codex/agent-orchestra/launch.py" rollback REVISION
+```
+
+第一条只检查。若有匿名服务，第二条需按检查结果为每项追加 `--bind external:provider-1=external:demo`，右侧填写目标服务 ID。导入只接受初始卡片、默认范围和无已启用服务的目标，按分工生成名称，保留顺序、启停、策略、全局开关。导入后外部渠道仍需手动启用。第三条用于撤销本次导入，把占位符换成导入输出的 revision，导入后的配置已有更改时拒绝覆盖。旧程序版本可从原下载包恢复，导入回滚只还原卡片配置。
+
+## 本机统计
+
+右上角「用量统计」汇总所有已记录服务。年度热力图与明细可切换年份，近 7 天或 30 天趋势与模型占比始终从今天回溯。只统计适配器实际收到的用量字段，失败、未返回、已报告零值分别展示。未包含宿主聊天、供应商后台历史、未接入的调用或在记录前中断的请求。不能据此推算套餐余量或账单。
+
+本地 SQLite 文件 `card-editor/usage.sqlite3` 仅保存日期、随机标识、服务、模型、可用的角色信息、结果状态与计数。模型名和自定义服务 ID 可能包含内部信息，不要上传数据库。运行 `agent-orchestra usage` 可查看汇总。如需清空，使用安装时的解释器运行 `python -X utf8 "$HOME/.codex/agent-orchestra/launch.py" usage --clear`。此操作不会影响服务商记录。
 
 ## 第一次打开
 
@@ -17,22 +75,22 @@
 
 ## 数据与权限
 
-首次安装不启用外部服务。API 密钥使用 Windows 凭据管理器的 AgentOrchestra 条目，订阅登录由相应客户端管理。OpenAI 也支持当前进程环境变量。模型和卡片偏好位于安装目录的 card-editor 子目录。展开范围时会读取本地项目、会话目录。判断弹卡时读取当前会话的本地事件。外部模型调用可能产生费用，测试连接也可能计费。
+首次安装不启用外部服务。API 密钥使用系统凭据库的 AgentOrchestra 条目，订阅登录由相应客户端管理。OpenAI 也支持当前进程环境变量。模型和卡片偏好位于安装目录的 card-editor 子目录。展开范围时会读取本地项目、会话目录。判断弹卡时读取当前会话的本地事件。外部模型调用可能产生费用，测试连接也可能计费。
 
 只有在可信工作区使用 CLI。外部客户端有各自的权限，可能读取工作区，命令行参数也可能包含任务内容。请勿传入敏感资料。本版不自动批准 Antigravity 权限请求，不读取 ZCode 客户端加密主密钥。ZCode 需要兼容的已登录客户端，非标准安装位置可设置 ZCODE_INSTALL_DIR。若客户端不能独立完成认证，调用会失败。未逐一验证各厂商真实账号与套餐。
 
 ## 停用与卸载
 
-暂时停用时在「弹卡范围」关闭全部触发时机并保存。卸载时先关闭编辑页，等待服务退出。仅移除用户 AGENTS.md 中 agent-orchestra:start 到 agent-orchestra:end 的完整标记块，并从用户 PATH 中移除本工具的 bin 路径。备份需要保留的偏好后移除安装目录和可选快捷方式。凭据管理器中的 AgentOrchestra 条目按需单独删除。不要删除其他应用的凭据、整个 .codex 或其他会话规则。
+暂时停用时在「弹卡范围」关闭全部触发时机并保存。卸载时先关闭编辑页，等待服务退出。macOS 和 Linux 可以先移除本工具创建的个人命令链接。仅移除用户 AGENTS.md 中 agent-orchestra:start 到 agent-orchestra:end 的完整标记块，并从用户 PATH 中移除本工具的 bin 路径。备份需要保留的偏好后移除安装目录和可选快捷方式。凭据管理器中的 AgentOrchestra 条目按需单独删除。不要删除其他应用的凭据、整个 .codex 或其他会话规则。
 
 ## 离线自测
 
-从解压目录执行 `python -X utf8 tests/install_smoke.py`。测试使用临时目录、模拟消息和占位配置，不提交模型任务。
+从解压目录执行 `python -X utf8 tests/install_smoke.py`。测试使用临时目录、模拟消息和占位配置，不提交模型任务。运行 `python -B -X utf8 -m unittest discover -s tests -p "test_*.py"` 可检查分工、授权、迁移和本机统计。另可安装 Playwright 及 Chromium 后运行 `python -B -X utf8 tests/usage_browser.py` 进行无头浏览器测试。
 
 ## 管理外部服务
 
 在「服务与接入」点击「添加外部服务」。官方目录隐藏已有服务，选中后会访问对应官方文档核对接口。页面无法核对时会标明使用内置模板，请打开文档确认。可参考 [Kimi](https://platform.kimi.com/docs/get-api-key)、[智谱](https://docs.bigmodel.cn/cn/guide/develop/openai/introduction) 和 [腾讯混元](https://cloud.tencent.com/document/product/1823/131382)。
 
-自定义服务填写唯一 ID、显示名、协议、基础地址和密钥。仅信任的服务才应接收密钥和任务。仅本机回环地址允许 HTTP 和免密。点击「获取可用模型」会向该地址请求模型列表，也可手动添加模型 ID。选择默认模型后创建，密钥保存在 Windows 凭据管理器。创建后还需启用并保存才能参与协作，调用可能按量计费。
+自定义服务填写唯一 ID、显示名、协议、基础地址和密钥。仅信任的服务才应接收密钥和任务。仅本机回环地址允许 HTTP 和免密。点击「获取可用模型」会向该地址请求模型列表，也可手动添加模型 ID。选择默认模型后创建，密钥保存在系统凭据库。创建后还需启用并保存才能参与协作，调用可能按量计费。
 
 点击「删除外部服务」会列出受影响的卡片。确认后立即移除服务和所有关联卡片，包括停用的卡片。新增服务的配置及专用密钥同时移除。内置服务保留原登录和配置，可在目录中重新添加，原卡片不会恢复。
