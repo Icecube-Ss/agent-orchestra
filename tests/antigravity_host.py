@@ -48,6 +48,7 @@ def trace_proxy(launch, trace):
         if msg.get("method")=="elicitation/create":
             log(asked=True)
         result=msg.get("result",{})
+        if "error" in msg and msg.get("id") is not None:log(error_code=msg["error"].get("code"))
         if result.get("tools"):log(offered=[t["name"] for t in result["tools"]])
         if result.get("content"):
             try:
@@ -90,11 +91,11 @@ class Backend(BaseHTTPRequestHandler):
             self.send({},404)
             return
         tools={t["function"]["name"] for t in request.get("tools",[]) if "function" in t}
-        print("TOOLS",sorted(tools),flush=True)
+        print("MCP_ROUTER", "call_mcp_tool" in tools, "orchestra_menu" in json.dumps(request["messages"]),flush=True)
         for t in request.get("tools",[]):
             name=t["function"]["name"]
             if "mcp" in name or "discover" in name or "search_tool" in name:
-                print("MCP FUNCTION",name,json.dumps(t["function"].get("parameters",{}))[:600],flush=True)
+                print("MCP FUNCTION",name,json.dumps(t["function"].get("parameters",{}))[:1150],flush=True)
         menu=next((k for k in tools if k.endswith("orchestra_menu")),None)
         step=next((k for k in tools if k.endswith("orchestra_step")),None)
         trace=trace_data()
@@ -107,6 +108,9 @@ class Backend(BaseHTTPRequestHandler):
             return
         msg=dict(role="assistant",content="Simulation complete.")
         action=None
+        router="call_mcp_tool" in tools
+        if router:
+            menu,step="orchestra_menu","orchestra_step"
         if menu and step:
             self.server.discovered=True
             if not self.server.sent_menu:
@@ -115,6 +119,9 @@ class Backend(BaseHTTPRequestHandler):
             elif self.server.menu_in_context and not self.server.sent_step:
                 action,args=step,dict(revision=revision,card=2,step=2,text=REVIEW)
                 self.server.sent_step=True
+        if action and router:
+            args=dict(ServerName="orchestra",ToolName=action,Arguments=args,toolAction="Checking card selection",toolSummary="Checking a local sample")
+            action="call_mcp_tool"
         if action:
             msg=dict(role="assistant",content="",tool_calls=[dict(id="call_"+str(self.server.rounds),
                 type="function",function=dict(name=action,arguments=json.dumps(args)))])
@@ -176,7 +183,9 @@ def baseline(root, work):
     agy=gate(dict(os.environ,CARD_AGENT_HOST="Antigravity"))
     assert codex[0]=="SHOW" and len(json.loads(codex[1]))==2
     assert agy==["SKIP"]
-    return dict(codex_event=codex[0],antigravity_without_codex_events=agy[0])
+    name=subprocess.check_output([sys.executable,"-B","-X","utf8","-c","import model_settings;print(model_settings.host())"],
+          cwd=root/"card-editor",env=dict(os.environ,CARD_AGENT_HOST="Antigravity")).decode().strip()
+    return dict(codex_event=codex[0],antigravity_without_codex_events=agy[0],editor_host=name)
 
 
 def test(tmp):
