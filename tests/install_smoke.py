@@ -39,12 +39,15 @@ with tempfile.TemporaryDirectory(prefix="AO 中文 ") as tmp:
         from install import create_link
         shell=Dispatch("WScript.Shell")
         create_link(root/"launch.py",shell,home)
-        link=shell.CreateShortcut(str(home/"Agent Orchestra.lnk"))
-        assert link.TargetPath.endswith("pythonw.exe") and str(root/"launch.py") in link.Arguments
+        import pythoncom
+        from win32com.shell import shell as links
+        link=pythoncom.CoCreateInstance(links.CLSID_ShellLink,None,pythoncom.CLSCTX_INPROC_SERVER,links.IID_IShellLink)
+        link.QueryInterface(pythoncom.IID_IPersistFile).Load(str(home/"Agent Orchestra.lnk"))
+        assert link.GetPath(0)[0].lower().endswith("pythonw.exe") and str(root/"launch.py") in link.GetArguments()
     original=rules.read_bytes()
     assert original.startswith(b"# Existing\r\n") and original.count(b"agent-orchestra:start")==1
     tid=str(uuid.uuid4())
-    env=dict(os.environ,USERPROFILE=tmp,LOCALAPPDATA=tmp,CODEX_HOME=str(home),
+    env=dict(os.environ,USERPROFILE=tmp,HOME=tmp,LOCALAPPDATA=tmp,CODEX_HOME=str(home),
         PATH=os.path.dirname(sys.executable),CODEX_THREAD_ID=tid,OPENAI_MODEL="test-model",OPENAI_API_KEY="dummy")
     for script,flag in [("card-editor/providers.py",["--api"]),("adapters/google-ai/scripts/invoke.py",[]),
                         ("adapters/ark-deepseek/scripts/invoke.py",["--model","test"]),("adapters/zcode-ai/scripts/invoke.py",[])]:

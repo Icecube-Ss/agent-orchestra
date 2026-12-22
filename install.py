@@ -100,14 +100,19 @@ def integrate(launch,desktop):
 
 def create_link(launch,shell,folder):
     link=folder/"Agent Orchestra.lnk"
-    shortcut=shell.CreateShortcut(str(link))
-    if link.exists() and str(launch) not in shortcut.Arguments:
-        raise SystemExit("Existing desktop shortcut belongs to another application.")
-    shortcut.TargetPath=str(Path(sys.executable).with_name("pythonw.exe"))
-    shortcut.Arguments=f'-X utf8 "{launch}" settings'
-    shortcut.WorkingDirectory=str(launch.parent)
-    shortcut.IconLocation=str(launch.with_name("settings.ico"))+",0"
-    shortcut.Save()
+    import pythoncom
+    from win32com.shell import shell as links
+    shortcut=pythoncom.CoCreateInstance(links.CLSID_ShellLink, None, pythoncom.CLSCTX_INPROC_SERVER, links.IID_IShellLink)
+    file=shortcut.QueryInterface(pythoncom.IID_IPersistFile)
+    if link.exists():
+        file.Load(str(link))
+        if shortcut.GetArguments()!=f'-X utf8 "{launch}" settings':
+            raise SystemExit("Existing desktop shortcut belongs to another application.")
+    shortcut.SetPath(str(Path(sys.executable).with_name("pythonw.exe")))
+    shortcut.SetArguments(f'-X utf8 "{launch}" settings')
+    shortcut.SetWorkingDirectory(str(launch.parent))
+    shortcut.SetIconLocation(str(launch.with_name("settings.ico")),0)
+    file.Save(str(link),1)
 
 
 if __name__=="__main__":
