@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+test-user/
+.env*
+runtime/card-editor/*.json
+!runtime/card-editor/en.json
+runtime/card-editor/accounts/
+runtime/card-editor/language.txt

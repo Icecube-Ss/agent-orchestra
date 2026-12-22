@@ -1,0 +1,124 @@
+"""Per-user Windows setup. Preserve previous preferences and unrelated instructions."""
+import argparse
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+SOURCE = Path(__file__).resolve().parent / "runtime"
+BEGIN = "<!-- agent-orchestra:start -->"
+END = "<!-- agent-orchestra:end -->"
+
+def replace(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
+        f.write(data)
+    os.replace(f.name, path)
+
+def install(home):
+    target = home/"agent-orchestra"
+    instructions = home/"AGENTS.md"
+    previous = instructions.read_bytes() if instructions.exists() else b""
+    text = previous.decode("utf-8")
+    if text.count(BEGIN) != text.count(END) or text.count(BEGIN)>1 or text.find(END)<text.find(BEGIN):
+        raise SystemExit("Invalid managed block in AGENTS.md")
+    if BEGIN in text:
+        before, after = text.split(BEGIN)
+        after = after.split(END,1)[1]
+    else:
+        before, after = text, ""
+        if before and not before.endswith("\n"):
+            before += "\n"
+    if "collaboration_card_gate.py" in before+after:
+        raise SystemExit("Existing collaboration rules detected. No changes made.")
+    if target.is_symlink() or target.resolve()!=home.resolve()/"agent-orchestra":
+        raise SystemExit("Unexpected installation path")
+    if target.exists() and not (target/".managed").is_file():
+        raise SystemExit("Directory already in use. No changes made.")
+    block = (SOURCE/"instructions.md").read_text(encoding="utf8").strip()
+    new = (before+BEGIN+"\n"+block+"\n"+END+after).encode()
+    if len(new)>32768:
+        raise SystemExit("AGENTS.md would exceed 32 KiB. Shorten it before installing.")
+    names = ["launch.py", "settings.ico", "scripts/collaboration_card_gate.py"]
+    names.extend("card-editor/"+n for n in (
+        "index.html","en.json","editor.py","card_scope.py","model_settings.py",
+        "providers.py","direct.py","subscriptions.py","signin.py","zchannels.py"))
+    names.extend(f"adapters/{name}/scripts/invoke.py" for name in ("google-ai","ark-deepseek","zcode-ai"))
+    files={Path(n):(SOURCE/n).read_bytes() for n in names}
+    for name, data in files.items():
+        if name.suffix==".py":
+            compile(data,str(name),"exec")
+    replace(target/".managed",b"0.3\n")
+    for name, data in files.items():
+        replace(target/name,data)
+    launch = target/"launch.py"
+    replace(target/"bin/agent-orchestra.cmd",b'@echo off\r\npython -X utf8 "%~dp0..\\launch.py" %*\r\n')
+    options = target/"card-editor/options.json"
+    if not options.exists():
+        replace(options, b'{"enabled":[],"rows":' + subprocess.check_output(
+            [sys.executable,"-X","utf8","-c","import json,editor;print(json.dumps(editor.defaults()))"],
+            cwd=options.parent).strip()+b'}')
+    if previous != new:
+        if previous:
+            with tempfile.NamedTemporaryFile(dir=home,prefix="AGENTS-before-orchestra-",suffix=".bak",delete=False) as backup:
+                backup.write(previous)
+        replace(instructions,new)
+    return launch
+
+def integrate(launch,desktop):
+    import winreg
+    import win32con, win32gui
+    folder=str(launch.parent/"bin")
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER,"Environment") as env:
+        try:
+            path, kind=winreg.QueryValueEx(env,"Path")
+        except FileNotFoundError:
+            path, kind="",winreg.REG_EXPAND_SZ
+        if folder.casefold() not in path.casefold().split(";"):
+            winreg.SetValueEx(env,"Path",0,kind,path.rstrip(";")+(";" if path else "")+folder)
+            try:
+                win32gui.SendMessageTimeout(win32con.HWND_BROADCAST,win32con.WM_SETTINGCHANGE,0,"Environment",2,1000)
+            except win32gui.error:
+                print("PATH updated. Sign in again if needed.")
+    if desktop:
+        from win32com.client import Dispatch
+        shell=Dispatch("WScript.Shell")
+        create_link(launch,shell,Path(shell.SpecialFolders("Desktop")))
+
+def create_link(launch,shell,folder):
+    link=folder/"Agent Orchestra.lnk"
+    shortcut=shell.CreateShortcut(str(link))
+    if link.exists() and str(launch) not in shortcut.Arguments:
+        raise SystemExit("Existing desktop shortcut belongs to another application.")
+    shortcut.TargetPath=str(Path(sys.executable).with_name("pythonw.exe"))
+    shortcut.Arguments=f'-X utf8 "{launch}" settings'
+    shortcut.WorkingDirectory=str(launch.parent)
+    shortcut.IconLocation=str(launch.with_name("settings.ico"))+",0"
+    shortcut.Save()
+
+
+if __name__=="__main__":
+    ap=argparse.ArgumentParser()
+    ap.add_argument("--desktop", action="store_true")
+    ap.add_argument("--interactive", action="store_true")
+    args=ap.parse_args()
+    if os.name!="nt" or sys.version_info<(3,10):
+        sys.exit("Windows + Python 3.10+ required")
+    home=Path.home()/".codex"
+    if Path(os.getenv("CODEX_HOME") or home).resolve()!=home.resolve():
+        sys.exit("Custom CODEX_HOME not supported yet.")
+    if args.interactive:
+        print("将安装到当前用户的 .codex，添加协作规则及用户 PATH，按需安装 pywin32。默认不启用外部服务。")
+        desktop=input("创建桌面快捷方式？ [y/N] ").strip().lower()=="y"
+    else:
+        desktop=args.desktop
+    try:
+        import win32cred, win32com.client
+    except ImportError:
+        subprocess.run([sys.executable,"-m","pip","install","pywin32"],check=True)
+    launch=install(home)
+    integrate(launch,desktop)
+    print("安装完成。请在 Codex 新会话中输入「打开协作设置」，或在新终端运行 agent-orchestra settings。")
+    if args.interactive:
+        input("按回车键退出。")
