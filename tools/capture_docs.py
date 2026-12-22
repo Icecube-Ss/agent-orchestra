@@ -94,7 +94,13 @@ def editor(browser, errors):
 def capture(browser, number, path):
     errors = []
     page = editor(browser, errors)
-    if number in (4, 5):
+    if number == 13:
+        page.emulate_media(color_scheme="light")
+        page.locator("#picks button").filter(has_text=AG).first.click()
+        page.locator("#list button").filter(has_text="Antigravity 独立复核").first.click()
+        assert page.locator("#reviewPolicies select").input_value() == "smart"
+        assert not page.locator("#simulate").is_checked()
+    elif number in (4, 5):
         page.locator("#picks button").filter(has_text=Z if number == 4 else AG).first.click()
     elif number == 6:
         page.locator("#list button").nth(2).click()
@@ -126,10 +132,23 @@ def capture(browser, number, path):
         assert "Gemini Carbon" in page.inner_text("#forecast")
     elif number == 8:
         assert page.locator("#scopeList label").count() == len(FOLDERS)
+    elif number == 13:
+        previews = page.locator("#sheet .reviewPreview")
+        assert previews.count() == 2
+        for index, field in enumerate(("#zmodel", "#backup")):
+            preview = previews.nth(index)
+            assert preview.locator("input").is_checked() == bool(index)
+            assert page.locator(field).input_value() in preview.inner_text()
+        assert "仅重试一次" in previews.last.inner_text()
     assert not page.locator("input[type=password]").count() or page.evaluate(
         """[...document.querySelectorAll('input[type=password]')].every(el => !el.value)""")
     page.locator("#sheet").screenshot(path=path, animations="disabled")
     print(path.name, page.locator("#sheet").bounding_box()["height"])
+    if number == 13:
+        page.set_viewport_size({"width": 540, "height": 1200})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.locator("#sheet").screenshot(path=path.with_name("model-fallback-mobile.png"),
+                                          animations="disabled")
     page.close()
     assert not errors, errors
 
@@ -139,7 +158,7 @@ if __name__ == "__main__":
     posters = [DOCS / "posters" / f"{i:02d}-{topic}.png" for i, topic in enumerate(topics, 1)]
     files = [DOCS / "intro.png", *posters,
              DOCS / "orchestra-settings.png", DOCS / "orchestra-usage.png", DOCS / "analytics.png",
-             DOCS / "external.png"]
+             DOCS / "external.png", DOCS / "model-fallback.png"]
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=True, executable_path=pw.chromium.executable_path)
         for index, target in enumerate(files):

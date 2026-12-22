@@ -51,13 +51,19 @@
 
 ## 配置主备模型
 
-以 **Antigravity 订阅**为例，在「服务与接入」中从**不同额度组**选择[默认模型和备选模型](docs/gallery.md#模型与额度)，分别设置思考强度并保存。回到协作卡片，勾选 Antigravity 负责独立复核，将「复核模型策略」设为「智能切换」。
+1. 在「服务与接入」选 **Antigravity**，从不同额度组选择[主备模型](docs/gallery.md#模型与额度)，点「保存 Antigravity 设置」。
+2. 在协作卡片的「独立复核」中勾选 Antigravity，将「复核模型策略」设为「智能切换」。
 
-[![Antigravity 智能切换示例。默认模型为 Claude/GPT 额度组的 Claude Opus 5.5，备选模型为 Gemini 额度组的 Gemini Carbon。](docs/model-fallback.svg)](docs/gallery.md#模型与额度)
+<p>
+  <picture>
+    <source media="(max-width: 700px)" srcset="docs/model-fallback-mobile.png">
+    <img src="docs/model-fallback.png" width="100%" alt="Antigravity 设置页与同一张协作卡的两次调用预览。默认由 Claude Opus 5.5 复核，勾选模拟额度用尽后，预览改为 Gemini Carbon，仅重试一次。">
+  </picture>
+</p>
 
-只有当 **Claude Opus 5.5** 明确提示额度不足时，才会用 **Gemini Carbon** 重试一次。下次复核仍先用默认模型。
+在[调用预览](docs/gallery.md#预演额度不足)中勾选「模拟默认模型额度用尽」，复核模型就会从 **Claude Opus 5.5** 变为 **Gemini Carbon**。预览不会发送请求。确认后点「保存更改」。
 
-在「调用预览」中勾选「模拟默认模型额度用尽」，就能[查看切换结果](docs/gallery.md#预演额度不足)。预演不会发送请求。
+实际调用时，只有服务明确提示额度不足，才会用备选模型**重试一次**。下次仍先用默认模型。
 
 ## 宿主兼容性
 

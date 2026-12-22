@@ -61,6 +61,58 @@ function frame(number) {
     if(elements.length < selectors.length) throw Error("missing editor fields")
     panel.append(...elements)
     sheet.append(node("div","copy",'<div class="brand">'+mark+' AGENT ORCHESTRA</div><div class="folio">0'+number+' &nbsp; / &nbsp; '+tag+'</div><div class="head">'+title+'</div><div class="subtitle">'+copy+'</div><div class="sample">V0.4 &nbsp; · &nbsp; 示例配置</div>'),panel)
+  } else if(number === 13) {
+    // Capture the review row twice from the same card. The editor handles the simulation.
+    const preview = () => {
+      const view = node("div", "reviewPreview")
+      view.append(one("#forecast > .bar").cloneNode(true),
+                  one("#forecastRows > div:last-of-type").cloneNode(true))
+      view.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"))
+      return view
+    }
+    const before = preview()
+    one("#simulate").click()
+    const after = preview()
+    sheet.className = "models"
+    const setup = node("section", "routes")
+    setup.append(one("#picks button[aria-pressed=true]"), one("#setup"))
+    const review = node("section", "compare")
+    review.append(one("#fields > fieldset"), before, after)
+    sheet.append(node("h2", "first", "<span>1</span>选择主备模型"), setup,
+                 node("h2", "second", "<span>2</span>预览模型切换"), review)
+    css.textContent += `
+      .models{display:grid;grid-template-columns:1fr 1fr;gap:16px 26px;padding:30px 34px 34px;
+        color:var(--ink);background:radial-gradient(ellipse at 95% 8%,#d4f4ee,transparent 55%),
+        linear-gradient(120deg,#e9eeff,#dfe9ff 65%,#edf6ff);font:17px/26px system-ui,sans-serif}
+      .models>h2{display:flex;align-items:center;gap:12px;font-size:25px;line-height:39px;letter-spacing:-.5px;color:#122443}
+      .models>h2 span{display:grid;place-items:center;font-size:18px;width:32px;height:32px;
+        border-radius:50%;color:white;background:#2756cd}
+      .models .second{grid-column:2;grid-row:1}
+      .models .second span{background:#08776f}
+      .models>section{border:1px solid #fff9;box-shadow:0 8px 22px #243f7110;padding:22px 24px}
+      .models .routes,.models .compare{display:flex;flex-direction:column;justify-content:space-between}
+      .models .routes>button{border-color:var(--accent);background:var(--tint);color:var(--accent);
+        text-align:left;font-weight:600;margin-bottom:6px}
+      .models #setup,.models fieldset,.models .policyPair{margin:0}
+      .models #setup .cols{grid-template-columns:1.3fr 1fr;gap:16px;margin-bottom:12px}
+      .models #setup small,.models .reviewPreview small{font-size:15px;line-height:23px}
+      .models .policyPair{display:block}
+      .models .policyPair .who,.models .policyPair small{display:none}
+      .models .policyPair>div:last-child{display:grid;grid-template-columns:auto 1fr;gap:16px}
+      .models .compare{gap:16px}
+      .models .reviewPreview{border-radius:12px;padding:4px 16px 14px;background:#f2f5fa}
+      .models .reviewPreview label{font-size:15px}
+      .models .reviewPreview>div+div{border-top:1px solid var(--line);padding-top:10px}
+      .models .reviewPreview small{display:block;margin-top:4px;color:#274ea8;font-weight:600}
+      .models .reviewPreview:last-child{background:#e7f8f4}
+      .models .reviewPreview:last-child input{accent-color:#08776f;outline:4px solid #14947e23;outline-offset:2px}
+      .models .reviewPreview:last-child small{color:#07695e}
+      .models #zmodel{border-color:#7597e8;background:#f4f7ff}
+      .models #backup{border-color:#51b5a6;background:#f0fbf8}
+      @media(max-width:700px){
+        .models{grid-template-columns:1fr;padding:22px;gap:14px}
+        .models .second{grid-column:auto;grid-row:auto;margin-top:10px}
+      }`
   } else {
     sheet.className = "board"
     const title = {9:"协作设置 · 分栏示意",10:"全部服务用量",11:"年度热力图与近 30 天用量",12:"添加外部服务"}[number]
