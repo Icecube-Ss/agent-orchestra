@@ -121,7 +121,9 @@ The tests use synthetic messages and local services. **They do not sign in to ev
 
 ## External service usage
 
-**Usage** at the top right covers only calls to external services. The annual heatmap shows today’s local date and totals by default. Hover over any date for details, then move away to return to today. Switch the trend and model breakdown between 7 and 30 days without affecting the annual totals. The illustration uses sample data.
+**Usage** at the top right covers only calls to external services. The annual heatmap shows today’s local date and totals by default. Hover over any date for details, then move away to return to today. Switch the trend and model breakdown between 7 and 30 days without affecting the annual totals.
+
+The vertical axis shows the total tokens reported by external services each day. Hover, tap, or use the left and right arrow keys to inspect a date. A dashed amber line marks a day with recorded activity but no reported usage. The illustration uses sample data.
 
 [![Annual heatmap, 30-day trend and model share. Calls with and without reported token usage are counted separately.](docs/analytics.png)](docs/orchestra-usage.png)
 

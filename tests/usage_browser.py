@@ -13,6 +13,47 @@ sys.path.insert(0,str(ROOT))
 from install import install
 from antigravity_fixture import isolated_env, TITLE
 
+def trend_controls(page,today):
+    """One keyboard stop, an explicit daily scale, and the same data in both periods."""
+    plot=page.locator("#uPlot")
+    assert plot.get_attribute("role")=="slider"
+    assert page.inner_text("#uUnit")=="每日已报告 Token"
+    assert page.locator("#uTrend i").count()==7
+    assert page.locator("#uScale span").all_text_contents()==["60","45","30","15","0"]
+    assert page.locator("#uPlot svg path[stroke]").count()==1
+    assert page.locator("#uPlot i.idle").count()==6
+    assert plot.get_attribute("aria-valuetext")==f"{today} · 54 Token"
+    box=plot.bounding_box()
+    plot.hover(position={"x":box["width"]/2,"y":box["height"]/2})
+    assert page.inner_text("#uPoint")==f"{today-timedelta(days=3)} · 无调用"
+    page.hover("#uTrendTitle")
+    assert page.inner_text("#uPoint")==f"{today} · 54 Token"
+    plot.press("Home")
+    assert plot.get_attribute("aria-valuenow")=="1"
+    assert page.inner_text("#uPoint")==f"{today-timedelta(days=6)} · 无调用"
+    plot.press("ArrowRight")
+    assert plot.get_attribute("aria-valuenow")=="2"
+    plot.press("End")
+    plot.press("ArrowLeft")
+    assert plot.get_attribute("aria-valuenow")=="6"
+    plot.press("Escape")
+    assert page.inner_text("#uPoint")==f"{today} · 54 Token"
+    for period in ("7","30"):
+        page.select_option("#uRange",period)
+        assert page.locator("#uTrend i").count()==int(period)
+        assert plot.get_attribute("aria-valuemax")==period
+        assert page.locator("#uEndpoints span").first.inner_text()==(today-timedelta(days=int(period)-1)).strftime("%m-%d")
+        assert page.locator("#uEndpoints span").last.inner_text()==today.strftime("%m-%d")
+        for width in (1440,1024,851,740,390,320):
+            page.set_viewport_size({"width":width,"height":860})
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"),width
+            assert page.locator("#uEndpoints span:visible").evaluate_all("""nodes=>{
+                const r=nodes.map(n=>n.getBoundingClientRect())
+                return r.length>=2&&r.every((b,i)=>i===0||b.left>r[i-1].right)
+            }"""),(period,width)
+    page.set_viewport_size({"width":390,"height":860})
+
+
 def option_controls(page,folder):
     """Exercise draft display, read-only preview and both save scopes on a real temporary file."""
     path=folder/"options.json"
@@ -584,6 +625,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.locator('#uMessage').filter(has_text='暂无记录').wait_for()
         assert '暂无记录' in page.inner_text('#uMessage')
         assert page.inner_text('#uDay')==f"{today} · 无调用"
+        assert page.inner_text("#uPoint")==f"{today} · 无调用"
+        assert page.locator("#uPlot i.idle").count()==7
         assert page.locator("#uHeat i").count()>=365
         assert page.locator("#uNumbers strong").all_text_contents()==["—","0 / 0","0","0"]
         assert page.get_attribute("#usageTab","aria-expanded")=="true"
@@ -614,9 +657,13 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         usage.record("Sample","unreported",{},True)
         page.click("#uRefresh")
         page.locator("#uDay").filter(has_text=f"{today} · 未返回").wait_for()
+        assert page.inner_text("#uPoint")==f"{today} · 未返回"
+        assert page.is_visible("#uGap") and page.locator("#uPlot i.gap").count()==1
         usage.record("Sample","reported-zero",dict(usage=dict(total_tokens=0)),True)
         page.click("#uRefresh")
         page.locator("#uDay").filter(has_text=f"{today} · 0 Token").wait_for()
+        assert page.inner_text("#uPoint")==f"{today} · 0 Token"
+        assert not page.is_visible("#uGap") and page.locator("#uPlot i.idle").count()==6
         usage.summary(clear=True)
         for n in range(4):usage.record("ZCode",f"model-{n}",dict(usage=dict(total_tokens=12+n)),True)
         usage.record("ZCode","model-4",{},False)
@@ -625,12 +672,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert page.locator("#uNumbers strong").all_text_contents()==["54","4 / 5","1","1"]
         assert page.locator("#uHeat i").count()>=365
         assert page.locator("#uModels>div").count()==4
-        assert page.locator("#uTrend i").count()==7
-        page.select_option("#uRange","30")
-        assert page.locator("#uTrend i").count()==30
-        for width in (1440,1024,390):
-            page.set_viewport_size({"width":width,"height":860})
-            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"),width
+        trend_controls(page,today)
         page.check("#uAuto")
         page.wait_for_selector('#uRefresh:enabled')
         page.click("#uTableTitle")
@@ -665,10 +707,13 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert page.inner_text("#usageTitle").startswith("All services")
         assert "Refresh every 10 seconds" in page.inner_text("#uAutoLabel")
         assert page.inner_text("#uDay")==f"{today} · 85 Token"
+        assert page.inner_text("#uPoint")==f"{today} · 85 Token"
+        assert page.inner_text("#uUnit")=="Daily reported tokens"
         page.clock.fast_forward(86400000)
         tomorrow=today+timedelta(days=1)
         page.locator("#uDay").filter(has_text=f"{tomorrow} · No calls").wait_for()
         assert page.input_value("#uYear")==str(tomorrow.year)
+        assert page.inner_text("#uPoint")==f"{tomorrow} · No calls"
         assert page.inner_text('h1')==page.title()=='Usage overview'
         assert page.inner_text('#usageScope')=='External service usage only'
         usage.summary(clear=True)
@@ -701,8 +746,33 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             page.set_viewport_size({'width':width,'height':850})
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             assert page.is_visible('#usageScope')
+        # A missing report splits the line. It must not create a dip to zero.
+        refreshes=iter((139207,139208))
+        def sample_trend(route):
+            data=[dict(day=str(tomorrow-timedelta(days=age)),service="Sample",
+                       model="example",calls=1,reported=int(n is not None),tokens=n)
+                  for age,n in [(2,21000),(1,None),(0,next(refreshes))]]
+            route.fulfill(json=data)
+        page.route("**/usage",sample_trend,times=2)
+        page.click("#uRefresh")
+        page.locator("#uPoint").filter(has_text="139,207").wait_for()
+        assert page.locator("#uScale span").all_text_contents()==["160,000","120,000","80,000","40,000","0"]
+        assert page.locator("#uPlot svg path[stroke]").count()==2
+        assert page.locator("#uPlot i.gap").count()==1 and page.is_visible("#uGap")
+        plot=page.locator("#uPlot")
+        plot.press("ArrowLeft")
+        assert plot.get_attribute("aria-valuetext")==f"{today} · Not reported"
+        plot.press("ArrowLeft")
+        assert page.inner_text("#uPoint")==f"{today-timedelta(days=1)} · 21,000 Token"
+        page.clock.fast_forward(11000)
+        page.locator("#uModels").filter(has_text="160,208").wait_for()
+        assert plot.evaluate("node=>node===document.activeElement")
+        assert page.inner_text("#uPoint")==f"{today-timedelta(days=1)} · 21,000 Token"
+        for width in (1440,851,390,320):
+            page.set_viewport_size({"width":width,"height":860})
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         assert not errors,errors
-        print("PASS card previews, draft key toggles, storage paths, model labels, scoped saves, editor signals, Token Plan, draft language changes, headless usage, local day, hover reset, rollover, empty state, live updates, provider names, pending requests, paired titles, pause, manual refresh, recovery, coverage, 7/30 days, widths, English")
+        print("PASS card previews, daily trend, labeled scales, missing data, keyboard and hover, draft key toggles, storage paths, model labels, scoped saves, editor signals, Token Plan, draft language changes, headless usage, local day, hover reset, rollover, empty state, live updates, provider names, pending requests, paired titles, pause, manual refresh, recovery, coverage, 7/30 days, widths, English")
         browser.close()
     finally:
         server.terminate()

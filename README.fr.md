@@ -121,7 +121,9 @@ Les tests utilisent des messages synthétiques et des services locaux simulés. 
 
 ## Utilisation des services externes
 
-La vue d’utilisation, en haut à droite, comptabilise **uniquement les appels aux services externes**. Sous la carte thermique annuelle, la date et le total du jour sont affichés par défaut selon l’heure locale. Survolez une autre date pour voir ses détails. En quittant la carte, vous revenez à aujourd’hui. Les tendances et la part des modèles couvrent les 7 ou 30 derniers jours, sans modifier le total annuel. L’illustration utilise des données fictives.
+La vue d’utilisation, en haut à droite, comptabilise **uniquement les appels aux services externes**. Sous la carte thermique annuelle, la date et le total du jour sont affichés par défaut selon l’heure locale. Survolez une autre date pour voir ses détails. En quittant la carte, vous revenez à aujourd’hui. Les tendances et la part des modèles couvrent les 7 ou 30 derniers jours, sans modifier le total annuel.
+
+L’axe vertical indique le nombre total de jetons déclarés chaque jour par les services externes. Survolez un point, touchez-le ou utilisez les flèches gauche et droite pour consulter une journée. Un trait orange en pointillé indique une activité sans décompte de jetons. L’illustration utilise des données fictives.
 
 [![Carte thermique annuelle, évolution sur 30 jours et part de chaque modèle. Les appels avec et sans décompte de jetons sont distingués.](docs/analytics.png)](docs/orchestra-usage.png)
 
