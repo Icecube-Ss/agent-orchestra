@@ -50,6 +50,16 @@ with tempfile.TemporaryDirectory(prefix="AO 中文 ") as tmp:
         assert link.GetPath(0)[0].lower().endswith("pythonw.exe") and str(root/"launch.py") in link.GetArguments()
     original=rules.read_bytes()
     assert original.startswith(b"# Existing\r\n") and original.count(b"agent-orchestra:start")==1
+    # Codex writes the chat response from its installed instructions. A notice
+    # in the settings page or a tool log alone cannot explain an expired reply.
+    instructions=original.decode("utf8")
+    for notice in (
+        "协作卡在 60 秒内未收到回复，本轮由 Codex 独立执行，不调用外部模型。",
+        "最终答复中也必须单独写明「协作卡超时（60 秒），本轮由 Codex 独立完成，未调用外部模型。」",
+        "协作卡已超时，这次选择未生效。",
+        "按 questionItemId 匹配本卡", "其他有效答复照常生效", "插话卡超时沿用原分工",
+    ):
+        assert instructions.count(notice)==1,notice
     tid=str(uuid.uuid4())
     env=dict(os.environ,USERPROFILE=tmp,HOME=tmp,LOCALAPPDATA=tmp,CODEX_HOME=str(home),
         PATH=os.path.dirname(sys.executable),CODEX_THREAD_ID=tid,OPENAI_MODEL="test-model",OPENAI_API_KEY="dummy")
@@ -88,6 +98,12 @@ with tempfile.TemporaryDirectory(prefix="AO 中文 ") as tmp:
         assert api()["rows"]==saved["rows"]
         result=gate()
         assert result[0]=="SHOW" and json.loads(result[1])[1]["review"]==["OpenAI API"],result
+        # A delayed card reply can arrive bundled with a separate question.
+        # Neither one is a new independent request, even after reinstallation.
+        replies=[dict(questionItemId=json.dumps(["request_user_input_async",name,0]),answer=answer)
+                 for name,answer in [("expired","review"),("other","offline")]]
+        simulate("<send_user_message_question_reply>\n"+json.dumps(replies)+"\n</send_user_message_question_reply>")
+        assert gate()==["SKIP"]
         simulate("打开协作设置")
         assert gate()==["SKIP"]
         simulate("test","queue")
