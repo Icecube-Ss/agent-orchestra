@@ -46,6 +46,7 @@ def run_task(task, model, fallback=None):
         if len(subprocess.list2cmdline(command).encode("utf-16-le")) >= 65534:
             raise SystemExit("Prompt exceeds Windows command length. Shorten the input.")
         result = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True,
+                                env=dict(os.environ, ORCHESTRA_AGY_CHILD="1"),
                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         try:
             data = json.loads(result.stdout)

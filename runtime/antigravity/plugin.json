@@ -1,0 +1,11 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "agent-orchestra",
+  "displayName": "Agent Orchestra",
+  "version": "0.4.1",
+  "author": "Agent Orchestra",
+  "description": "Choose who leads, executes and reviews a task in Antigravity. Open local collaboration settings with 打开协作设置.",
+  "homepage": "https://github.com/Icecube-Ss/agent-orchestra",
+  "license": "Proprietary",
+  "suggestedPrompts": ["打开协作设置"]
+}

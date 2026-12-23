@@ -60,6 +60,7 @@ def main():
         parser.error("Prompt exceeds Windows command length. Reference authorized workspace files instead.")
 
     env = os.environ.copy()
+    env["ORCHESTRA_CHILD"] = "1"
     env["ELECTRON_RUN_AS_NODE"] = "1"
     env["ZCODE_BUILTIN_PROVIDER_CONFIG_FILE"] = str(builtin)
     env["ZCODE_PERSONAL_PROVIDER_CONFIG_FILE"] = str(personal)

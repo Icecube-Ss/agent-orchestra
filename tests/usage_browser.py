@@ -29,13 +29,17 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.on("pageerror",lambda e:errors.append(e))
         page.goto(url,wait_until="domcontentloaded")
         page.wait_for_selector("#app")
+        assert page.inner_text('#usageTab')=='用量概览'
         page.click('#usageTab')
         page.locator('#uMessage').filter(has_text='暂无记录').wait_for()
         assert '暂无记录' in page.inner_text('#uMessage')
+        assert page.locator("#uHeat i").count()>=365
+        assert page.locator("#uNumbers strong").all_text_contents()==["—","0 / 0","0","0"]
+        assert page.get_attribute("#usageTab","aria-expanded")=="true"
         for n in range(4):usage.record("ZCode",f"model-{n}",dict(usage=dict(total_tokens=12+n)),True)
         usage.record("ZCode","model-4",{},False)
         page.click("#uRefresh")
-        page.wait_for_selector("#uNumbers strong")
+        page.locator("#uNumbers strong").filter(has_text="4 / 5").wait_for()
         assert page.locator("#uNumbers strong").all_text_contents()==["54","4 / 5","1","1"]
         assert page.locator("#uHeat i").count()>=365
         assert page.locator("#uModels>div").count()==4
