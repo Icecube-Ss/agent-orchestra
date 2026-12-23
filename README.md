@@ -123,7 +123,12 @@ Antigravity 只有在明确收到额度不足的提示时才用备选模型**重
 
 折线图的纵轴是外部服务每天返回的 Token 总数。悬停、轻触或用左右方向键查看某天的数值。橙色虚线表示当天有调用记录，但没有返回用量。图中使用示例数据。
 
-[![全部外部服务年度热力图、近 30 天每日用量和各模型占比。已报告和未返回用量的调用分别计数。](docs/analytics.png)](docs/orchestra-usage.png)
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/analytics-mobile.png">
+  <img src="docs/analytics.png" width="100%" alt="全部外部服务年度热力图、近 30 天每日用量和各模型占比。已报告和未返回用量的调用分别计数。">
+</picture>
+
+[近 7 天 · 含按日明细](docs/orchestra-usage.png) · [近 30 天](docs/analytics.png) · [手机预览](docs/orchestra-usage-mobile.png)
 
 **用量何时更新？** 请求发出后先显示「进行中」，收到结果后才计入总调用。页面在前台时默认每 10 秒检查一次，也可以手动刷新。展开「查看按日明细」，可分别核对服务商和模型，例如 `Ark / deepseek-v4-1-flash-261214`。
 

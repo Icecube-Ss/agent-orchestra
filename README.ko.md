@@ -125,7 +125,12 @@ Bailian과 Ark는 역할별로 기본 모델 또는 예비 모델을 고정할 �
 
 꺾은선 그래프의 세로축은 외부 서비스가 보고한 일별 토큰 합계입니다. 포인터를 올리거나 화면을 탭하거나 좌우 방향키를 눌러 날짜별 수치를 확인하세요. 주황색 점선은 호출 기록은 있지만 사용량이 보고되지 않은 날을 표시합니다. 그림은 예시 데이터입니다.
 
-[![연간 히트맵, 최근 30일의 추세와 모델별 비율. 토큰 사용량이 보고된 호출과 보고되지 않은 호출을 나눠 집계합니다.](docs/analytics.png)](docs/orchestra-usage.png)
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/analytics-en-mobile.png">
+  <img src="docs/analytics-en.png" width="100%" alt="연간 히트맵, 최근 30일의 추세와 모델별 비율. 토큰 사용량이 보고된 호출과 보고되지 않은 호출을 나눠 집계합니다.">
+</picture>
+
+[최근 7일과 일별 내역](docs/orchestra-usage-en.png) · [최근 30일](docs/analytics-en.png) · [모바일 화면](docs/orchestra-usage-en-mobile.png)
 
 **언제 갱신되나요?** 요청은 발송 후 진행 중으로 표시되고 완료되면 합계에 들어갑니다. 화면이 보이는 동안 기본적으로 10초마다 확인하며 직접 새로 고칠 수도 있습니다. 일별 상세 내역에서 `Ark / deepseek-v4-1-flash-261214`처럼 서비스 제공자와 모델을 구분해 볼 수 있습니다.
 

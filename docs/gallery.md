@@ -124,9 +124,12 @@ Codex 默认在新会话首条消息和空闲后的后续请求时询问。排�
 
 ## 用量统计
 
-年度热力图下方的折线按日汇总外部服务已报告的 Token。悬停、轻触或用左右方向键查看当天数值。橙色虚线标出有调用记录却没有用量数据的日期。右侧圆环展示同一时段的模型占比。下图为近 7 天，也可查看 [30 天示例](analytics.png)。
+年度热力图下方的折线按日汇总外部服务已报告的 Token。悬停、轻触或用左右方向键查看当天数值。橙色虚线标出有调用记录却没有用量数据的日期。圆环展示同一时段的模型占比。下图为近 7 天，也可查看 [30 天示例](analytics.png)。
 
-![年度热力图、近一周每日 Token 趋势和模型占比。所有数字均为模拟数据。](orchestra-usage.png)
+<picture>
+  <source media="(max-width: 600px)" srcset="orchestra-usage-mobile.png">
+  <img src="orchestra-usage.png" width="100%" alt="近 7 天每日已报告 Token 折线图、年度热力图与模型占比。所有数字均为模拟数据。">
+</picture>
 
 ## 离线预演
 

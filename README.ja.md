@@ -125,7 +125,12 @@ Bailian と Ark は役割ごとに既定モデルまたは予備モデルを固�
 
 折れ線グラフの縦軸は、外部サービスが報告した 1 日あたりの合計トークン数です。ポインターを合わせるか、タップまたは左右の矢印キーで日ごとの値を確認できます。オレンジ色の破線は、呼び出しの記録はあるものの使用量の報告がない日を示します。図はサンプルデータです。
 
-[![年間ヒートマップ、直近 30 日の推移、モデルの構成比。使用量の報告がある呼び出しとない呼び出しを別々に集計します。](docs/analytics.png)](docs/orchestra-usage.png)
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/analytics-en-mobile.png">
+  <img src="docs/analytics-en.png" width="100%" alt="年間ヒートマップ、直近 30 日の推移、モデルの構成比。使用量の報告がある呼び出しとない呼び出しを別々に集計します。">
+</picture>
+
+[直近7日間と日別明細](docs/orchestra-usage-en.png) · [直近30日間](docs/analytics-en.png) · [スマートフォン表示](docs/orchestra-usage-en-mobile.png)
 
 **更新のタイミング**　送信したリクエストは処理中として表示され、完了後に合計へ反映されます。画面の表示中は既定で 10 秒ごとに確認します。手動更新も可能です。日別明細で `Ark / deepseek-v4-1-flash-261214` のようにサービスとモデルを確認できます。
 

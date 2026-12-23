@@ -125,7 +125,12 @@ La vue d’utilisation, en haut à droite, comptabilise **uniquement les appels 
 
 L’axe vertical indique le nombre total de jetons déclarés chaque jour par les services externes. Survolez un point, touchez-le ou utilisez les flèches gauche et droite pour consulter une journée. Un trait orange en pointillé indique une activité sans décompte de jetons. L’illustration utilise des données fictives.
 
-[![Carte thermique annuelle, évolution sur 30 jours et part de chaque modèle. Les appels avec et sans décompte de jetons sont distingués.](docs/analytics.png)](docs/orchestra-usage.png)
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/analytics-en-mobile.png">
+  <img src="docs/analytics-en.png" width="100%" alt="Carte thermique annuelle, évolution sur 30 jours et part de chaque modèle. Les appels avec et sans décompte de jetons sont distingués.">
+</picture>
+
+[7 jours avec le détail quotidien](docs/orchestra-usage-en.png) · [30 jours](docs/analytics-en.png) · [Vue mobile](docs/orchestra-usage-en-mobile.png)
 
 **Quand les chiffres changent-ils ?** Une requête apparaît d’abord en cours, puis entre dans le total une fois terminée. Par défaut, la page visible vérifie les données toutes les 10 secondes. Une actualisation manuelle est possible. Le détail quotidien distingue le fournisseur du modèle, par exemple `Ark / deepseek-v4-1-flash-261214`.
 
