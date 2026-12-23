@@ -81,10 +81,13 @@ def test(model,key,effort):
         payload=dict(model=model,messages=[dict(role='user',content='Reply OK')],max_tokens=8)
         if effort:payload['reasoning_effort']=effort
         body=json.dumps(payload).encode()
-        conn.request('POST','/api/v3/chat/completions',body,{'Authorization':'Bearer '+key,'Content-Type':'application/json'})
-        r=conn.getresponse()
-        if r.status!=200:raise ValueError(f'连接失败，HTTP {r.status}，请核对模型与密钥权限')
-        if not json.load(r).get('choices'):raise ValueError('未收到标准 Chat 响应')
+        import usage
+        with usage.Attempt(ARK,model,25,test=True) as attempt:
+            conn.request('POST','/api/v3/chat/completions',body,{'Authorization':'Bearer '+key,'Content-Type':'application/json'})
+            r=conn.getresponse()
+            if r.status!=200:raise ValueError(f'连接失败，HTTP {r.status}，请核对模型与密钥权限')
+            attempt.payload=json.load(r)
+            if not attempt.payload.get('choices'):raise ValueError('未收到标准 Chat 响应')
     finally:conn.close()
 
 def change(d):

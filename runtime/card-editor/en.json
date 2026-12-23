@@ -258,5 +258,17 @@
   "留空不启用备选": "Leave blank for no backup",
   "互换主备模型": "Swap primary and backup",
   "同时互换模型和思考强度，保存接入设置后生效。额度用尽时不会自动重试。": "Swaps both models and their reasoning levels. Save to apply. No retry when quota runs out.",
-  "核对登录及可用模型。仅在可信工作区使用。": "Check login and available models. Use only in trusted workspaces."
+  "核对登录及可用模型。仅在可信工作区使用。": "Check login and available models. Use only in trusted workspaces.",
+  "请使用百炼 Token Plan 北京地域的套餐专属 Base URL": "Use the Beijing Token Plan Base URL.",
+  "请使用百炼北京地域的官方 Base URL": "Use an official Beijing Model Studio Base URL.",
+  "请使用套餐专用配置": "Token Plan keys require the dedicated Token Plan URL. Do not use a metered endpoint.",
+  "Token Plan 请使用 sk-sp- 专属密钥": "Use the dedicated Token Plan key beginning with sk-sp-.",
+  "请使用该服务的官方接口地址": "Use the official endpoint for this provider.",
+  "请为此接口输入 API Key": "Enter the API key for this endpoint.",
+  "请检查 API Key": "Check the API key format.",
+  "请检查备选模型 ID": "Check the backup model ID.",
+  "备选模型须与默认模型不同": "Choose a different model for the backup.",
+  "请核对模型支持的档位": "Check the reasoning levels supported by this model.",
+  "未收到标准 Chat 响应": "The provider did not return a standard chat response.",
+  "操作失败，请检查网络、模型配置和系统凭据服务": "Check the network, model settings and system credential store."
 }

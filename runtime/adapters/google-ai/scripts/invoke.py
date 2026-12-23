@@ -45,17 +45,19 @@ def run_task(task, model, fallback=None):
                    "--output-format", "json", "--print-timeout", "15m", "-p", prompt]
         if len(subprocess.list2cmdline(command).encode("utf-16-le")) >= 65534:
             raise SystemExit("Prompt exceeds Windows command length. Shorten the input.")
-        result = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True,
-                                env=dict(os.environ, ORCHESTRA_AGY_CHILD="1"),
-                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        try:
-            data = json.loads(result.stdout)
-            if not isinstance(data, dict):
-                data = {}
-        except (ValueError, UnicodeError):
-            data = {}
         import usage
-        usage.record("Antigravity",selected,data,not result.returncode and data.get("status")=="SUCCESS")
+        with usage.Attempt("Antigravity",selected,900) as meter:
+            result = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, timeout=930,
+                                    env=dict(os.environ, ORCHESTRA_AGY_CHILD="1"),
+                                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            try:
+                data = json.loads(result.stdout)
+                if not isinstance(data, dict):
+                    data = {}
+            except (ValueError, UnicodeError):
+                data = {}
+            meter.payload=data
+            meter.ok=not result.returncode and data.get("status")=="SUCCESS"
         if not result.returncode and data.get("status") == "SUCCESS":
             break
         if attempt or not cross_pool(model,fallback) or not quota_error(data, result):

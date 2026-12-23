@@ -116,25 +116,30 @@ def call(c,key,task=None):
     else:raise ValueError('Unknown protocol')
     conn=(http.client.HTTPSConnection if u.scheme=='https' else http.client.HTTPConnection)(u.hostname,u.port,timeout=180 if task else 10)
     import usage
-    data=None
+    from contextlib import nullcontext
     try:
-        conn.request('POST' if task else 'GET',u.path.rstrip('/')+path,json.dumps(body).encode() if body else None,headers)
-        r=conn.getresponse()
-        if r.status!=200:raise ValueError('HTTP '+str(r.status)+' · 请核对接口和权限，可手动添加模型。')
-        data=json.loads(r.read(4194304))
-        if not task:
-            ids=[m['name'].removeprefix('models/') for m in data['models'] if 'generateContent' in m.get('supportedGenerationMethods',['generateContent'])] if protocol=='gemini' else [m['id'] for m in data['data']]
-            return list(dict.fromkeys(x for x in ids if valid_model(x)))[:200]
-        if protocol=='chat':return data['choices'][0]['message']['content']
-        parts=data['content'] if protocol=='messages' else data['candidates'][0]['content']['parts']
-        return '\n'.join(p['text'] for p in parts if 'text' in p and not p.get('thought'))
+        tracking=usage.Attempt('external:'+c.get('id','custom'),model,180) if task else nullcontext()
+        with tracking as attempt:
+            conn.request('POST' if task else 'GET',u.path.rstrip('/')+path,json.dumps(body).encode() if body else None,headers)
+            r=conn.getresponse()
+            if r.status!=200:raise ValueError('HTTP '+str(r.status)+' · 请核对接口和权限，可手动添加模型。')
+            data=json.loads(r.read(4194304))
+            if not task:
+                ids=[m['name'].removeprefix('models/') for m in data['models'] if 'generateContent' in m.get('supportedGenerationMethods',['generateContent'])] if protocol=='gemini' else [m['id'] for m in data['data']]
+                return list(dict.fromkeys(x for x in ids if valid_model(x)))[:200]
+            attempt.payload=data
+            if protocol=='chat':
+                answer=data['choices'][0]['message']['content']
+            else:
+                parts=data['content'] if protocol=='messages' else data['candidates'][0]['content']['parts']
+                answer='\n'.join(p['text'] for p in parts if 'text' in p and not p.get('thought'))
+            if not isinstance(answer,str) or not answer.strip():raise ValueError('未收到有效正文')
+            return answer
     except (OSError,http.client.HTTPException):
         raise ValueError('连接失败，请检查网络、证书和基础地址。') from None
     except (KeyError,IndexError,TypeError,AttributeError,json.JSONDecodeError,UnicodeError):
         raise ValueError('响应与所选协议不匹配，可手动输入模型 ID。') from None
     finally:
-        import sys as _sys
-        if task:usage.record('external:'+c.get('id','custom'),model,data,_sys.exc_info()[0] is None)
         conn.close()
 
 def valid_model(s):

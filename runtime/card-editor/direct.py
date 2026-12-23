@@ -26,12 +26,20 @@ PREFIX='AgentOrchestra/CardEditor/'
 SILENT=getattr(subprocess,'CREATE_NO_WINDOW',0)
 
 def endpoint(service,url):
-    if service==ARK_PLAN and url in ARK_PLAN_URLS:return
-    if service==BAILIAN and url==URLS[ALI_PLAN]:raise ValueError('请使用套餐专用配置')
-    if url==URLS[service]:return
-    if service in MM and url in MM_URLS:return
-    if service==BAILIAN and re.fullmatch(r'https://[a-z0-9][a-z0-9-]{0,62}\.cn-beijing\.maas\.aliyuncs\.com'+CHAT,url):return
-    raise ValueError('请使用该服务的官方接口地址。百炼仅支持北京地域。')
+    """Accept the console Base URL and legacy Chat URL, but never change billing routes."""
+    if service in (BAILIAN,ALI_PLAN):
+        url=url.strip().removesuffix('/')
+        if url.endswith('/compatible-mode/v1'):url+='/chat/completions'
+        if service==ALI_PLAN and url!=URLS[ALI_PLAN]:
+            raise ValueError('请使用百炼 Token Plan 北京地域的套餐专属 Base URL')
+        if service==BAILIAN and url==URLS[ALI_PLAN]:
+            raise ValueError('请使用套餐专用配置')
+        if service==BAILIAN and re.fullmatch(r'https://[a-z0-9][a-z0-9-]{0,62}\.cn-beijing\.maas\.aliyuncs\.com'+CHAT,url):return url
+        if url!=URLS[service]:raise ValueError('请使用百炼北京地域的官方 Base URL')
+    if url==URLS[service]:return url
+    if service==ARK_PLAN and url in ARK_PLAN_URLS:return url
+    if service in MM and url in MM_URLS:return url
+    raise ValueError('请使用该服务的官方接口地址')
 
 def read(service):
     import vault as win32cred
@@ -40,7 +48,8 @@ def read(service):
     try:
         data=json.loads(item['CredentialBlob'].decode('utf-16le'))
         key=data.pop('key')
-        endpoint(service,data['url'])
+        data['url']=endpoint(service,data['url'])
+        check_channel(service,key)
         cfg={k:data[k] for k in ('model','url','effort')}
         if service in BACKUP_SERVICES:
             cfg.update(backup=data.get('backup',''),backupEffort=data.get('backupEffort',''))
@@ -81,8 +90,8 @@ def backup_settings(d,model,choices):
 def request(service,cfg,key,task,test=False):
     check_channel(service,key)
     check_minimax(service,cfg,key)
-    endpoint(service,cfg['url'])
-    host,path=cfg['url'][8:].split('/',1)
+    url=endpoint(service,cfg['url'])
+    host,path=url[8:].split('/',1)
     body=dict(model=cfg['model'],messages=[dict(role='user',content=task)])
     headers={'Content-Type':'application/json'}
     if service==CLAUDE:
@@ -94,27 +103,24 @@ def request(service,cfg,key,task,test=False):
         if cfg['effort']:body['reasoning_effort']=cfg['effort']
     conn=http.client.HTTPSConnection(host,timeout=35 if test else 600)
     import usage
-    data=None
     try:
-        conn.request('POST','/'+path,json.dumps(body).encode(),headers)
-        r=conn.getresponse()
-        if r.status!=200:raise ValueError(f'请求失败，HTTP {r.status}，请检查密钥、模型和参数')
-        data=json.load(r)
-        if service==CLAUDE:
-            answer=''.join(x['text'] for x in data['content'] if x['type']=='text')
-        else:answer=data['choices'][0]['message'].get('content')
-        if not test and not answer:raise ValueError('未返回正文，请检查输出限制')
-        return answer
+        with usage.Attempt(service,cfg['model'],35 if test else 600,test=test) as attempt:
+            conn.request('POST','/'+path,json.dumps(body).encode(),headers)
+            r=conn.getresponse()
+            if r.status!=200:raise ValueError(f'请求失败，HTTP {r.status}，请检查密钥、模型和参数')
+            attempt.payload=data=json.load(r)
+            if service==CLAUDE:
+                answer=''.join(x['text'] for x in data['content'] if x['type']=='text')
+            else:answer=data['choices'][0]['message'].get('content')
+            if not test and (not isinstance(answer,str) or not answer.strip()):raise ValueError('未返回正文，请检查输出限制')
+            return answer
     finally:
-        import sys as _sys
-        usage.record(service,cfg['model'],data,_sys.exc_info()[0] is None)
         conn.close()
 
 def change(d):
     s=d['service']
     if s not in URLS:raise ValueError('未知服务')
-    url=d['url'].strip()
-    endpoint(s,url)
+    url=endpoint(s,d['url'].strip())
     model=d['model'].strip()
     if not re.fullmatch(r'[\w][\w.:-]{0,126}',model) or (model.lower().startswith(('sk-','ark-')) and not (s==ARK_PLAN and model=='ark-code-latest')):
         raise ValueError('请填写模型 ID')
@@ -156,14 +162,10 @@ def claude(task=None,policy=None):
             flags=['--model',model] if model else []
             if level:flags+=['--effort',level]
             import usage
-            data=None
-            try:
-                data=json.loads(run(['-p',*flags,'--restricted','--tools','','--strict-mcp-config','--no-session-persistence','--output-format','json'],600))
-                if data.get('is_error'):raise ValueError('Claude Code failed')
+            with usage.Attempt(CODE,model,600) as attempt:
+                attempt.payload=data=json.loads(run(['-p',*flags,'--restricted','--tools','','--strict-mcp-config','--no-session-persistence','--output-format','json'],600))
+                if data.get('is_error') or not data['result'].strip():raise ValueError('Claude Code failed')
                 return data['result'].strip()
-            finally:
-                import sys
-                usage.record(CODE,model,data,sys.exc_info()[0] is None)
 
         return subscriptions.invoke(CODE,invoke,policy)
 

@@ -1,10 +1,17 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="zh-CN" data-appearance="light"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>协作卡片设置</title>
 <style>
-:root{color-scheme:light dark;--bg:#f3f5f8;--panel:white;--ink:#192333;--note:#536275;--line:#d8dee7;--accent:#1457bd;--tint:#eaf2ff;--red:#b02028}
-@media(prefers-color-scheme:dark){:root{--bg:#101216;--panel:#1b1f26;--ink:#f6f7fa;--note:#c1cad8;--line:#485363;--accent:#a4caff;--tint:#223852;--red:#ffb4aa}}
-:root[data-appearance="light"]{color-scheme:light dark;--bg:#f3f5f8;--panel:white;--ink:#192333;--note:#536275;--line:#d8dee7;--accent:#1457bd;--tint:#eaf2ff;--red:#b02028;color-scheme:light}:root[data-appearance="dark"]{--bg:#101216;--panel:#1b1f26;--ink:#f6f7fa;--note:#c1cad8;--line:#485363;--accent:#a4caff;--tint:#223852;--red:#ffb4aa;color-scheme:dark}#appearance{width:auto}#list small{display:block;margin-top:4px} @media(prefers-contrast:more){:root{--line:currentColor;--note:var(--ink)}}
-*{box-sizing:border-box}body{margin:0 auto;padding:32px 16px;max-width:1140px;background:var(--bg);color:var(--ink);font:1rem/1.55 system-ui,"Microsoft YaHei",sans-serif}
+:root{
+ color-scheme:light;
+ --bg:#f4f7fa;--panel:#fff;--ink:#182747;--note:#53627b;--line:#adbbcf;--lineSoft:#e9edf5;--edge:#dae2ee;
+ --control:#fff;--inset:#f6f8fc;--accent:#354ac0;--hover:#f1f4fc;--tint:#edf0ff;--sel:#899af0;
+ --success:#087358;--red:#b43138;--brand:#22469a;--wave:#06a880;
+ --wash:linear-gradient(107deg,#e7eaff 0%,#e3efff 48%,#d7f6ef 100%);
+ --elevation:0 2px 4px #22355a04,0 9px 28px #1d436609
+}
+:root[data-appearance="dark"]{color-scheme:dark;--bg:#1d1d25;--panel:#272832;--ink:#f4f4fb;--note:#bec1d2;--line:#656678;--lineSoft:#20212b;--edge:#40414e;--control:#2c2d39;--inset:#22232c;--accent:#b8bcff;--hover:#383947;--tint:#373752;--sel:#888bce;--success:#6fdfbf;--red:#ffada6;--brand:#86eddb;--wave:#64e5c6;--wash:linear-gradient(107deg,#322e4b,#2a3248 48%,#1c4344);--elevation:0 4px 18px #100e1b17}
+#appearance{width:auto}#list small{display:block;margin-top:4px} @media(prefers-contrast:more){:root{--line:currentColor;--note:var(--ink)}}
+*{box-sizing:border-box}body{margin:0 auto;padding:32px 16px;max-width:1200px;background:linear-gradient(transparent 0,var(--bg) 540px),var(--wash) no-repeat,var(--bg);min-height:100vh;color:var(--ink);font:1rem/1.55 system-ui,"Microsoft YaHei",sans-serif}
 header,.bar,footer,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.bar,footer{justify-content:space-between}
 h1,h2,p{margin:0}h1{font-size:1.7rem;letter-spacing:-.04em}h2{font-size:1.1rem}p,small,#msg{color:var(--note);font-size:.92rem}
 main{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;margin:24px 0;align-items:start}
@@ -25,6 +32,11 @@ footer{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
 #setup .cols>div{min-width:0}#setup .cols select{min-width:0;max-width:100%}#setup .cols input:not([hidden]){margin-top:6px}#setup [hidden]{display:none!important}
 #setup .cols{margin:0 0 8px}#setup .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:16px}
 #setup .apply,#signin.apply{color:var(--panel);background:var(--accent)}#feedback{overflow-wrap:anywhere;color:var(--note)}
+#connectionResult{display:flex;align-items:baseline;gap:8px;color:var(--note);margin-top:12px;font-weight:600;overflow-wrap:anywhere}
+#connectionResult[hidden]{display:none}
+#connectionResult[data-state="ok"]{color:var(--success)}
+#connectionResult[data-state="error"]{color:var(--red)}
+#connectionResult span:first-child{font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}
 #list b{flex-shrink:0}#setup .keyrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 p.notice,#agentName,.planNotice{font-family:SimHei,"黑体","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-weight:700}
 p.notice{position:relative;padding-inline-start:1em}
@@ -32,7 +44,20 @@ p.notice{position:relative;padding-inline-start:1em}
 p.notice::before{content:"*";position:absolute;inset-inline-start:0}
 #backupRow[hidden],#retryHelp[hidden],#poolHelp[hidden]{display:none!important}
 </style>
-<header><div><h1>协作卡片设置</h1><p class="notice">本机所有工作区 · 保存后下次弹卡生效</p></div>
+<header>
+<div class="brandRow">
+ <div class="brand" lang="en"><svg class="pageMark" aria-hidden="true" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"><path d="M3 16v4M10.5 8v20M18 3v30M25.5 10v16M33 16v4"/></svg>Agent Orchestra</div>
+ <svg class="wave" viewBox="0 0 520 72" aria-hidden="true" fill="none">
+  <defs><linearGradient id="spectrum"><stop stop-color="#746ce9" stop-opacity="0"/><stop offset=".28" stop-color="#847ded"/><stop offset=".62" stop-color="#26acdc"/><stop offset=".86" stop-color="var(--wave)"/><stop offset="1" stop-color="var(--wave)" stop-opacity="0"/></linearGradient></defs>
+  <g id="waveLines" stroke="url(#spectrum)" stroke-width=".95" opacity=".77"></g>
+  <g fill="var(--panel)" stroke-width="2.2">
+   <circle cx="156" cy="36" r="7" stroke="#847ded"/><circle cx="281" cy="19" r="7" stroke="#26acdc"/><circle cx="402" cy="50" r="7" stroke="var(--wave)"/>
+  </g>
+  <circle cx="156" cy="36" r="3" fill="#847ded"/><circle cx="281" cy="19" r="3" fill="#26acdc"/><circle cx="402" cy="50" r="3" fill="var(--wave)"/>
+ </svg>
+</div>
+<div class="pageHeading">
+<div><div class="row"><h1 id="pageTitle">协作卡片设置</h1><small id="usageScope" hidden></small></div><p id="settingsNote" class="notice">本机所有工作区 · 保存后下次弹卡生效</p></div></div>
 <div class="row"><select id="appearance"></select><button id="usageTab" aria-controls="usagePage"></button><button id="language" lang="en">English</button><span id="msg" role="status">加载中…</span><button id="save" disabled>保存更改</button></div></header>
 <div id="settingsPage">
 <style>
@@ -180,10 +205,10 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 <button id="directSwap" type="button">互换主备模型</button>
 <small>同时互换模型和思考强度，保存接入设置后生效。额度用尽时不会自动重试。</small></div>
 <small>各模型支持的档位不同。请按官方模型文档选择，不确定时保留自动。</small>
-<label for="directUrl">接口地址</label><input id="directUrl" type="url" spellcheck="false">
+<div class="bar endpointBar"><label id="directUrlLabel" for="directUrl">接口地址</label><button type="button" id="aliAddress" hidden></button></div><input id="directUrl" type="url" aria-describedby="directHint" spellcheck="false">
 <small id="directHint"></small>
 <label for="directKey">API Key</label><div class="keyrow"><input id="directKey" type="password" autocomplete="new-password"><button id="directTest">测试连接</button></div>
-<small>密钥仅保存到本机凭据管理器。测试会发起一次可能计费的请求。</small>
+<small id="testCost">密钥仅保存到本机凭据管理器。测试会发起一次可能计费的请求。</small>
 <div class="actions"><button class="apply" id="directSave">保存接入设置</button><button id="directCancel">取消修改</button></div>
 </div>
 <div id="arkbox" hidden>
@@ -208,7 +233,7 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 <small id="poolHelp"></small>
 <small id="retryHelp">仅在明确提示额度不足时切换一次。下次任务仍优先使用默认模型。设置只影响本工具的独立调用。</small>
 <div class="actions"><button class="apply" id="savez">保存模型设置</button><button id="clearz">恢复默认</button></div>
-</div><small role="status" id="feedback"></small></div><div id="account" hidden>
+</div><small role="status" id="feedback"></small><div id="connectionResult" role="status" aria-atomic="true" hidden><span aria-hidden="true"></span> <span></span></div></div><div id="account" hidden>
 <div class="row"><button id="signin" class="apply">一键配置</button><span id="loginPlatform" hidden></span><label id="region" hidden>登录平台 <select id="zlogin"><option value="bigmodel">BigModel</option><option value="zai">Z.AI</option></select></label></div>
 <p id="loginState" role="status"></p>
 </div><div id="storage" hidden><strong>存储位置</strong>
@@ -221,9 +246,9 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 </section>
 
 <main hidden id="app" style="display:none">
-<section><div class="bar"><h2>卡片选项 <small id="count"></small></h2><button id="add">＋ 新增选项</button></div>
+<section id="cardChoices"><div class="bar"><h2>卡片选项 <small id="count"></small></h2><button id="add">＋ 新增选项</button></div>
 <p class="notice">停用选项会保留分工，保存后不再弹出该项。停用外部服务会删除相关选项。</p><p class="notice" id="tip"></p><label><input type="checkbox" id="all">查看暂不可用的组合</label><div id="list"></div></section>
-<section><div class="bar"><h2>编辑选项</h2><button id="enabled" type="button"></button></div>
+<section id="cardEditor"><div class="bar"><h2>编辑选项</h2><button id="enabled" type="button"></button></div>
 <fieldset id="fields"><div class="bar"><label for="name">显示名称</label><button id="auto">按分工生成名称</button></div>
 <input id="name" style="margin:8px 0" maxlength="100" aria-describedby="hint"><p id="hint">名称只用于显示，实际分工以下方设置为准。</p>
 <div class="policyPair"><div><label for="lead">项目主导</label><select id="lead"></select></div><div id="leadPolicy"></div></div>
@@ -240,6 +265,7 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
   <div class="bar"><h2 id="usageTitle"></h2><div class="row"><select id="uYear"></select><button id="uRefresh"></button></div></div>
   <div class="bar"><label><input type="checkbox" id="uAuto" checked><span id="uAutoLabel"></span></label><small id="uChecked"></small></div>
   <p id="uMessage" role="status"></p>
+  <p id="uProgress" role="status" hidden></p>
   <div id="uData" hidden>
     <div id="uNumbers"></div>
     <div id="uMonths" aria-hidden="true"></div>
@@ -283,10 +309,165 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 #uDates td,#uDates th{padding:5px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 @media(max-width:850px){#uChart{grid-template-columns:160px 1fr}#uChart>div:first-child{grid-column:1/-1}}
 @media(max-width:520px){#uChart{grid-template-columns:minmax(0,1fr)}#uRing{justify-self:center}#uMonths{font-size:10px}}
+/* Shared desktop chrome. Usage graphs keep their existing scales and geometry. */
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;font-size:15px;line-height:1.55;padding-block:12px 36px}
+header{gap:8px 20px;padding:0 4px 4px}
+header>.row{gap:8px}
+.brandRow,.brand{display:flex;align-items:center}
+.brandRow{width:100%;gap:18px;justify-content:space-between;overflow:hidden}
+.brand{gap:10px;font-size:1.0625rem;letter-spacing:.075em;font-weight:750;text-transform:uppercase;color:var(--brand);white-space:nowrap}
+.wave{width:min(49%,520px);height:64px;min-width:0}
+.pageMark{width:30px;height:30px;flex:none}
+.pageHeading{display:flex;align-items:center;gap:12px;min-width:0}
+.pageHeading .row{gap:8px 16px}
+#pageTitle{font-size:clamp(1.5rem,2.4vw,1.8rem);font-weight:700;line-height:1.27;letter-spacing:-.025em}
+#usageScope{color:var(--note);font-size:.9375rem;line-height:1.45;border-inline-start:1px solid var(--line);padding-inline-start:16px}
+#settingsNote{margin-top:4px}
+#settingsNote::before{display:none}
+#settingsNote.notice{font-weight:500;font-family:inherit;padding-inline-start:0}
+header #usageScope{color:var(--note);border-color:var(--line)}
+/* Keep native select interaction. Reserve the same right inset for every chevron. */
+select:not([multiple]),#scopeList select.explicit{
+ appearance:none;-webkit-appearance:none;
+ background-image:linear-gradient(45deg,transparent 38%,currentColor 40% 60%,transparent 62%),linear-gradient(-45deg,transparent 38%,currentColor 40% 60%,transparent 62%);
+ background-position:right 19px center,right 14px center;background-size:6px 6px;background-repeat:no-repeat;
+ padding-inline:12px 40px;text-overflow:ellipsis;min-height:44px;max-width:100%
+}
+summary{list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"";display:inline-block;width:7px;height:7px;vertical-align:middle;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);margin:-3px 12px 0 3px}
+details[open]>summary::before{transform:rotate(45deg);margin-top:-7px}
+.endpointBar{margin-top:4px}
+#aliAddress{padding:6px 10px;background:transparent;color:var(--accent);border-color:transparent}
+#aliAddress:hover{background:var(--tint)}
+#guide .endpointBar label{margin:0}
+@media(forced-colors:active){
+ select:not([multiple]),#scopeList select.explicit{appearance:auto;background-image:none;padding-right:8px}
+ .wave{visibility:hidden}
+}
+header.viewingUsage #msg:not(.err){display:none}
+header #msg{margin-inline:4px;font-size:.875rem}
+h2,summary{font-size:1.075rem;font-weight:650;letter-spacing:-.015em}
+p,small,#msg{font-size:.875rem}
+p.notice{font-size:.875rem;line-height:1.6}
+button,input,select{border-radius:10px;min-height:44px;background:var(--control);border-color:var(--line);font-size:.9375rem}
+button,select{cursor:pointer}
+button{font-weight:550}
+button:disabled,input:disabled,select:disabled{cursor:default;opacity:.65}
+input[type=checkbox]{cursor:pointer;flex:none}
+input[type=checkbox]:disabled{cursor:default}
+input::placeholder{color:var(--note);opacity:1}
+button:hover:enabled{background:var(--hover);border-color:var(--accent)}
+:focus-visible{outline-offset:2px}
+#usageTab,#add{color:var(--accent);background:var(--tint);border-color:var(--edge);font-weight:600}
+#usageTab:hover,#add:hover:enabled{border-color:var(--accent)}
+section{border:1px solid var(--edge);border-radius:16px;padding:20px;box-shadow:var(--elevation)}
+#connections,#scopeBox{margin-top:16px;padding:12px 20px}
+#connections>details[open],#scopeBox>details[open]{padding-bottom:8px}
+#connections summary,#scopeBox summary{padding:8px 0}
+#connections details[open]>summary,#scopePanel[open]>summary{border-bottom:1px solid var(--edge);margin-bottom:16px;padding-bottom:16px}
+#panel{grid-template-columns:minmax(208px,1fr) minmax(0,2.15fr);gap:16px}
+#guide,#forecast,#summary,#triggerGrid label{background:var(--inset);border-radius:12px}
+#guide{border:1px solid var(--edge);padding:20px}
+#guide .notice{margin-bottom:0}
+#picks{gap:4px}
+#picks button{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px;min-height:48px;color:var(--ink);font-weight:550;background:transparent;border-color:transparent;padding:8px 12px}
+#picks button small{color:var(--note);font-size:.8125rem;font-weight:500}
+#picks button .connected{color:var(--success)}
+#picks button .connected::before{content:"";display:inline-block;vertical-align:middle;width:6px;height:6px;border-radius:50%;margin-inline-end:6px;background:currentColor}
+#picks button:hover,#list button:hover{background:var(--hover)}
+#picks button[aria-pressed=true],#list button[aria-pressed=true]{background:var(--tint);border-color:var(--sel);color:var(--ink)}
+#picks button[aria-pressed=true] span{color:var(--accent);font-weight:650}
+#channels .row{background:var(--lineSoft);padding:4px;gap:4px;border-radius:12px}
+#channels button{border-color:transparent;background:transparent;color:var(--note)}
+#channels button[aria-pressed=true]{background:var(--panel);color:var(--accent);box-shadow:var(--elevation)}
+#guide label,.policyPair label,#fields>div>label,#fields legend,#storage strong{font-size:.9375rem;font-weight:600}
+#guide label[for],.policyPair label{min-height:32px;margin-bottom:4px}
+#guide .row,#cardEditor .row,#cardEditor .bar{gap:8px}
+#review.row{gap:0 16px}
+#app{gap:16px;margin:16px 0;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+#cardChoices,#cardEditor{display:flex;flex-direction:column;min-width:0;gap:8px}
+#cardChoices>.bar,#cardEditor>.bar:first-child{border-bottom:1px solid var(--edge);padding-bottom:12px;margin-bottom:4px}
+#cardChoices .notice+#tip{margin-top:-4px}
+#cardChoices h2 small{margin-inline-start:6px;font-weight:500}
+#list{margin:0;grid-auto-rows:max-content;gap:4px;min-width:0;grid-template-columns:minmax(0,1fr)}
+#list button{padding:8px 10px;border-radius:10px;gap:12px;min-height:46px;background:transparent;font-weight:500}
+#list button b{font-variant-numeric:tabular-nums;display:grid;place-items:center;min-height:26px;border-radius:8px;font-size:.8125rem;background:var(--inset);color:var(--note);padding:0 4px;flex:none}
+#list [aria-pressed=true] b{background:var(--accent);color:var(--panel)}
+#fields{margin-top:0}
+#fields>fieldset{border-top:1px solid var(--edge);margin-top:16px}
+#fields legend{padding:0 8px 0 0}
+#fields>.policyPair{margin:16px 0}
+.policyPair{gap:16px}
+#reviewPolicies .policyPair{margin:8px 0}
+#reviewPolicies .who{font-weight:600;align-self:center;padding-top:8px}
+#forecast{margin-top:8px;padding:12px 16px}
+#cardChoices #forecast{margin-top:auto}
+#forecast .bar{gap:4px 12px}
+#forecastRows>div{border-color:var(--edge);display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-top:4px;padding-block:8px 4px}
+#forecastRows>div small{margin:0}
+#forecastRows>small{padding-top:8px;border-top:1px solid var(--edge);font-size:.8125rem}
+#summary{padding:12px 16px;margin:0;font-weight:550;line-height:1.6}
+#cardRoute{padding:4px 0}
+#cardEditor>.bar:last-of-type{margin-top:auto;padding-top:8px}
+#cardEditor footer{border-color:var(--edge);margin-top:4px;padding-top:12px;gap:8px}
+#usagePage{margin-top:24px}
+#usagePage .bar{gap:8px 16px}
+#uNumbers>div{background:var(--inset);border:1px solid var(--edge);padding:16px;min-width:0}
+#uNumbers strong{font-weight:650;line-height:1.25;letter-spacing:-.02em;margin-top:6px}
+#uNumbers small,#uChecked,#uDay,#uDates{font-variant-numeric:tabular-nums}
+#uDay{color:var(--ink);font-weight:600}
+#uDates table{border-spacing:0}
+#uDates th,#uDates td{height:44px;border-color:var(--edge)}
+#uDates th{position:sticky;top:0;background:var(--inset);font-weight:600}
+#uDates tr:hover td{background:var(--hover)}
+#uProgress:not([hidden]){padding:8px 12px;border-radius:8px;background:var(--tint);color:var(--accent);overflow-wrap:anywhere}
+#uNote{line-height:1.65}
+@media(min-width:851px){
+ #cardChoices{min-height:0}
+ #list{max-height:36rem;overflow-y:auto;scroll-padding:6px;padding:4px;margin:-4px}
+}
+@media(max-width:850px){
+ #app{grid-template-columns:minmax(0,1fr)}
+ body{padding-top:16px}
+ section,#guide{padding:16px}
+ #connections,#scopeBox{padding:8px 16px}
+ header .row{gap:8px}
+}
+@media(max-width:730px){#panel{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){
+ .pageMark{width:24px;height:24px}
+ .brand{font-size:.875rem;gap:8px}
+ .brandRow{gap:8px}
+ .wave{height:44px}
+ header{padding-inline:0}
+ .pageHeading{gap:8px}
+ .pageHeading .row{align-items:flex-start;flex-direction:column;gap:4px}
+ #usageScope{border:0;padding:0}
+ #usagePage #uMonths{font-size:11px}
+ #uDates table{min-width:520px}
+ #cardChoices .bar,#cardEditor .bar{gap:8px}
+ #usagePage .bar{gap:8px}
+ #cardChoices h2 small{display:block;margin:0}
+ #list button{gap:8px;padding:8px}
+}
+@media(prefers-reduced-motion:no-preference){
+ button,select,input{transition:border-color .14s,box-shadow .14s}
+}
+@media(prefers-reduced-motion:reduce){button:active:enabled{transform:none}}
+@media(prefers-contrast:more){:root,:root[data-appearance]{--line:currentColor;--edge:currentColor;--sel:currentColor;--note:var(--ink)}}
+@media(forced-colors:active){button[aria-pressed=true]{outline:2px solid Highlight}button:disabled{opacity:1}}
 </style>
 <script>
 
 const $=id=>document.getElementById(id)
+// The three nodes and five-bar mark use the same motif as the repository cover.
+for(let n=-7;n<=7;n++){
+ const curve=document.createElementNS('http://www.w3.org/2000/svg','path')
+ const d=n*4.6
+ curve.setAttribute('d',['M0 40 C68',22+d,99,36+d,156,36,'S240',23-d,281,19,'C332',14+d,356,50+d*.55,402,50,'S466',2-d,520,30].join(' '))
+ $('waveLines').append(curve)
+}
 let token
 async function openEditor(){
  try {
@@ -304,7 +485,8 @@ async function openEditor(){
   status(english?'Open collaboration settings again':'请重新打开协作设置',true)
  }
 }
-const words=/*dictionary*/{},english=document.documentElement.lang==='en'
+const words=/*dictionary*/{}
+let english=document.documentElement.lang==='en'
 function L(t){
  if(!english||!t)return t
  const key=t.trim()
@@ -312,17 +494,29 @@ function L(t){
 }
 function localizedError(t){
  const msg=L(t)
+ const http=t?.match(/HTTP (\d{3})/)
+ if(english&&http){
+  const reason={'401':'Check the key and billing channel.','403':'Check model access and permissions.','429':'Check your quota or try again later.'}
+  return http[0]+' · '+(reason[http[1]]||'Check the API key, model and parameters.')
+ }
  return english&&/[一-鿿]/.test(msg)?'Check your settings and try again. '+(t.match(/HTTP \d+/)?.[0]||''):msg
 }
-if(english){
- const walker=document.createTreeWalker(document.documentElement,NodeFilter.SHOW_TEXT)
- while(walker.nextNode()){
-  const n=walker.currentNode
-  if(!n.parentElement.closest('style,script'))n.data=L(n.data)
- }
- for(const a of ['placeholder','aria-label'])for(const e of document.querySelectorAll('['+a+']'))e.setAttribute(a,L(e.getAttribute(a)))
- $('language').textContent='简体中文';$('language').lang='zh-CN'
+// Keep translation sources only for static labels. Never copy form values or reload a draft.
+const localeHooks=[]
+function localized(fn){localeHooks.push(fn);fn()}
+const walker=document.createTreeWalker(document.documentElement,NodeFilter.SHOW_TEXT)
+while(walker.nextNode()){
+ const n=walker.currentNode,source=n.data
+ if(!n.parentElement.closest('style,script')&&Object.hasOwn(words,source.trim()))localized(()=>n.data=L(source))
 }
+for(const a of ['placeholder','aria-label'])for(const e of document.querySelectorAll('['+a+']')){
+ const source=e.getAttribute(a)
+ localized(()=>e.setAttribute(a,L(source)))
+}
+localized(()=>{
+ $('language').textContent=english?'简体中文':'English'
+ $('language').lang=english?'zh-CN':'en'
+})
 const bi=(zh,en)=>english?en:zh
 async function localPost(path,data){
  const r=await fetch(path,{method:'POST',headers:{'X-Session':token,'Content-Type':'application/json'},body:JSON.stringify(data)})
@@ -330,9 +524,24 @@ async function localPost(path,data){
  return r.json()
 }
 $('language').onclick=async()=>{
- if(dirty()||busy||$('apikey').value||$('directKey').value){status(bi('请先保存或撤销修改再切换语言','Save or discard edits before switching languages.'),true);return}
- try{await chain;await localPost('/language',{lang:english?'zh-CN':'en'});location.reload()}
- catch{status(bi('请重新打开桌面快捷方式','Reopen the desktop shortcut.'),true)}
+ const button=$('language')
+ if(button.disabled)return
+ button.disabled=true
+ try{
+  english=!english
+  document.documentElement.lang=english?'en':'zh-CN'
+  for(const fn of localeHooks)fn()
+  if(profile){
+   if(profile.host===services[0]||profile.host===words[services[0]])profile.host=L(services[0])
+   mask()
+   translateConnection()
+   drawScope()
+   render(true)
+  }
+  await localPost('/language',{lang:document.documentElement.lang})
+ }catch{
+  status(bi('语言偏好未保存，请重新打开协作设置后重试。','Language preference not saved. Reopen settings to retry.'),true)
+ }finally{button.disabled=false}
 }
 let pathService='',pathVersion=0,account='',poll,maskTimer,sequence=0
 function mask(){
@@ -359,19 +568,18 @@ $('expand').addEventListener('toggle',()=>{if(!$('expand').open)mask()})
 function showAccount(){
  const next=Object.hasOwn(profile.subscriptions,pick)?pick:''
  $('account').hidden=!next
- if(next===account)return
- account=next;sequence++;mask();clearTimeout(poll)
- $('region').hidden=account!=='ZCode'
- const platform={'Claude Code':'Claude.ai','Codex CLI':'ChatGPT','Antigravity':'Google'}[account]
+ $('region').hidden=next!=='ZCode'
+ const platform={'Claude Code':'Claude.ai','Codex CLI':'ChatGPT','Antigravity':'Google'}[next]
  $('loginPlatform').hidden=!platform
  $('loginPlatform').textContent=platform?bi('登录平台 · ','Sign-in provider · ')+platform:''
+ if(next===account)return
+ account=next;sequence++;mask();clearTimeout(poll)
+ delete $('loginState').dataset.status
  $('loginState').textContent=''
  if(account)auth('status')
 }
-async function auth(action){
- const id=sequence,service=account
- clearTimeout(poll)
- $('signin').disabled=true
+function loginMessage(result){
+ $('loginState').dataset.status=result
  const messages={
  idle:bi('由官方客户端保存登录。授权不会自动启用协作。','The official client saves sign-in. Collaboration stays unchanged.'),
  saved:bi('已有本机授权记录，当前状态见本机检测。','Local authorization recorded. See the current connection check.'),
@@ -383,11 +591,17 @@ async function auth(action){
  busy:bi('另一个授权正在进行，请稍后重试。','Another sign-in is in progress. Try again later.'),
  done:bi('授权已保存。请核对模型设置。','Sign-in saved. Review your model settings.')
  }
+ $('loginState').textContent=messages[result]||messages.failed
+}
+async function auth(action){
+ const id=sequence,service=account
+ clearTimeout(poll)
+ $('signin').disabled=true
  try{
  const {status:result,provider}=await localPost('/signin',service==='ZCode'?{action,service,provider:$('zlogin').value}:{action,service})
  if(sequence!==id)return
  if(service==='ZCode'&&provider&&['saved','done'].includes(result))$('zlogin').value=provider
- $('loginState').textContent=messages[result]||messages.failed
+ loginMessage(result)
  $('signin').disabled=$('zlogin').disabled=result==='waiting'
  if(result==='waiting')poll=setTimeout(()=>auth('poll'),1500)
  if(result==='done'&&action!=='status'){
@@ -395,7 +609,7 @@ async function auth(action){
    const fresh=await read('/check'),updated=await read('/models')
    state=fresh;profile=updated;if(english&&profile.host===services[0])profile.host=L(profile.host);routeService='';render()
  }
- }catch{if(sequence===id){$('signin').disabled=false;$('loginState').textContent=messages.failed}}
+ }catch{if(sequence===id){$('signin').disabled=false;loginMessage('failed')}}
 }
 $('signin').onclick=()=>{mask();auth('start')}
 let enabled=[],state={},pick='Codex CLI'
@@ -403,6 +617,12 @@ let scope, directory=[], scopeLoaded=false, scopeError=false
 const snapshot=()=>JSON.stringify({rows,enabled,scope})
 const scopeMode=v=>v?bi('允许弹卡','Allow'):bi('不弹卡','Skip')
 const scopeKind=$('scopeKind'),scopeQuery=$('scopeQuery'),scopeDefault=$('scopeDefault')
+const triggerInputs={}
+localized(()=>{
+const kind=scopeKind.value
+scopeKind.replaceChildren()
+scopeDefault.replaceChildren()
+$('triggerGrid').replaceChildren()
 scopeKind.add(new Option(bi('工作区','Workspaces'),'folders'))
 scopeKind.add(new Option(bi('会话','Chats'),'threads'))
 scopeKind.setAttribute('aria-label',bi('按范围查看','Scope type'))
@@ -415,7 +635,6 @@ $('scopeUndo').textContent=bi('撤销范围修改','Undo scope edits')
 $('scopeNote').textContent=bi('先选择弹卡时机，再设置允许弹卡的范围。会话优先于工作区，工作区优先于全局默认。列表仅显示 Codex 侧栏「项目」下的工作区和会话，包括暂无聊天的项目。点击顶部「保存更改」生效。','Choose when and where to ask. Chat rules override workspace rules, then the global default applies. Only sidebar projects and their chats are listed, including empty projects. Save changes at the top to apply.')
 $('triggerLegend').textContent=bi('弹卡时机 · 所有允许的范围','When to ask in allowed locations')
 $('triggerHint').textContent=bi('取消勾选以上所有选项即可暂停弹卡。回复卡片或回答澄清问题时不会弹卡。自动化任务、后台任务、子代理任务和来源不明的消息也不会触发弹卡。','Clear all to pause. Picker replies, clarifications, automations, background tasks, subagents and unknown sources always skip.')
-const triggerInputs={}
 for(const [key,title,hint] of [
  ['first',bi('新会话首条消息','First message'),bi('手动发起新会话时询问','Ask when starting a chat manually.')],
  ['follow',bi('已有会话后续消息','Follow-up messages'),bi('空闲时每次发送新请求都询问','Ask for each new request sent while idle.')],
@@ -427,6 +646,8 @@ for(const [key,title,hint] of [
  box.onchange=()=>{scope.triggers[key]=box.checked;drawScope(true);update()}
  name.append(detail);row.append(box,name);$('triggerGrid').append(row)
 }
+if(kind)scopeKind.value=kind
+})
 function drawScope(keep=false){
  if(profile.scoped){
   $('scopeNote').textContent=bi('这里只列出从 '+profile.host+' 打开设置时提供的工作区和会话。会话优先，其次是工作区和全局默认。工作区和全局设置由各客户端共用。','Only the workspace and chat provided by '+profile.host+' are shown. Chat overrides workspace, then global. Workspace and global rules are shared across clients.')
@@ -503,7 +724,12 @@ const mini=s=>s===mmPlan||s===mmAPI
 const mmUrl=region=>'https://api.minimax.'+region+'/v1/chat/completions'
 const arkPlan='Ark Plan',aliPlan='AliBailian Token Plan'
 const planServices=[arkPlan,aliPlan]
-const guides={
+const isBailian=s=>s===bailian||s===aliPlan
+const aliBase=url=>url.trim().replace(/\/$/,'').replace(/\/chat\/completions$/,'')
+const planBase='https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1'
+const meteredBase='https://dashscope.aliyuncs.com/compatible-mode/v1'
+let guides
+localized(()=>{guides={
 [mmPlan]:[bi('在 MiniMax 开放平台的 Token Plan 页面获取 sk-cp 专属密钥。','Get a dedicated sk-cp key from your MiniMax Token Plan page.'),bi('使用订阅套餐，额度和超额规则以平台设置为准。','Plan limits and overages follow your MiniMax account settings.'),[],'',[[bi('中国站订阅','China plan'),'https://platform.minimax.cn/subscribe/token-plan'],[bi('国际站订阅','Global plan'),'https://platform.minimax.io/subscribe/token-plan']]],
 [mmAPI]:[bi('在对应站点的开放平台创建普通 API Key。','Create a regular API key on the matching MiniMax platform.'),bi('按量计费，请先确认余额及模型价格。','Usage is billed separately. Check pricing and balance first.'),[],'',[[bi('中国站接口','China API'),'https://platform.minimax.cn/docs/api-reference/text-openai-api'],[bi('国际站接口','Global API'),'https://platform.minimax.io/docs/api-reference/text-openai-api']]],
 
@@ -516,6 +742,7 @@ L('用量受 ChatGPT 套餐、工作区和额外额度设置影响。这里不�
 [[L('安装说明'),'https://developers.openai.com/codex/cli/'],[L('授权方式'),'https://developers.openai.com/codex/auth/'],[L('订阅用量'),'https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan']]],
 'Claude Code':[L('通过 Claude.ai 登录官方 Claude Code，独立任务只接收文本，禁用内置工具。'),L('使用 Claude.ai 账户额度，请核对套餐与额外用量设置。不会自动改用 API。'),[L('按官方文档安装最新版 Claude Code。'),L('在终端运行 claude auth login，选择 Claude.ai 并亲自完成授权。'),L('检查登录状态后重新检测。API Key 模式请用 Claude API。')],'claude auth login\nclaude auth status',[[L('安装与登录'),'https://code.claude.com/docs/en/quickstart'],[L('CLI 说明'),'https://code.claude.com/docs/en/cli-reference']]],
 'Claude API':[L('在 Claude Console 创建 API Key，填写可用的模型 ID。使用官方 Messages API。'),L('API 按量计费，与 Claude.ai 订阅分开。'),[],'',[[L('管理密钥'),'https://platform.claude.com/settings/keys'],['Messages API','https://platform.claude.com/docs/en/build-with-claude/working-with-messages']]],
+[aliPlan]:[bi('从百炼控制台复制套餐专属的 OpenAI 兼容 Base URL 和 API Key。','Copy the OpenAI-compatible Base URL and dedicated key from the Token Plan console.'),bi('仅限本人在 AI 工具中交互使用。按套餐扣减额度，不会自动切换到按量接口。','For personal interactive use in AI tools only. Consumes plan quota with no metered fallback.'),[],'',[[bi('套餐接入说明','Token Plan setup'),'https://help.aliyun.com/zh/model-studio/use-chat-client-or-development-tool/'],[bi('官方地址','Official endpoints'),'https://help.aliyun.com/zh/model-studio/base-url']]],
 [bailian]:[L('在阿里云百炼北京地域创建 API Key，选择业务空间有权限的模型。使用 OpenAI 兼容 Chat 接口。'),L('按模型和用量计费，不使用 Qoder Token Plan 凭据。'),[],'',[[L('密钥管理说明'),'https://help.aliyun.com/zh/model-studio/get-api-key'],[L('Chat 接口'),'https://help.aliyun.com/zh/model-studio/compatibility-of-openai-with-dashscope']]],
 'DeepSeek API':[L('在 DeepSeek 开放平台创建 API Key，填写官方模型 ID。'),L('官方 API 独立计费，不使用 Ark 的凭据或额度。'),[],'',[[L('管理密钥'),'https://platform.deepseek.com/api_keys'],[L('Chat 接口'),'https://api-docs.deepseek.com/zh-cn/']]],
 'OpenAI API':[
@@ -536,6 +763,7 @@ L('未指定时跟随 ZCode 客户端。'),L('以你在 ZCode 选择的服务商
 [L('从官网下载适合当前系统的版本，在应用中选择模型和账号。'),L('完成服务商登录授权。自定义安装目录可设置 ZCODE_INSTALL_DIR。'),L('本机版本另需 ZCode CLI 登录配置和适配器。请确认本机适配器可以读取个人提供商配置与 CLI 登录凭据。')],
 '',[[L('官方下载'),'https://zcode.z.ai/cn']]]
 }
+})
 let profile,chain=Promise.resolve()
 const ark='Ark DeepSeek'
 const pretty=s=>items[s]?.name||(['ZCode','Antigravity'].includes(s)&&profile.host===s?s+' CLI':'')||(s===bailian?'AliBailian '+(profile.bailianVendor||'Qwen'):s===ark?'Ark '+profile.vendor:s===services[0]?profile.host:s)
@@ -587,10 +815,10 @@ function backups(model,level){
 
  setLevels('backupLevel',opt.value,level)
 }
-function routeForm(service,reset=false){
+function routeForm(service,reset=false,draft){
  routeService=service
  const info=profile.subscriptions[service],ag=service==='Antigravity'
- const r=reset?(ag?{model:'Claude Opus 5.5',level:'medium',backup:'Gemini Carbon',backupLevel:'medium'}:{}):info.route
+ const r=draft||(reset?(ag?{model:'Claude Opus 5.5',level:'medium',backup:'Gemini Carbon',backupLevel:'medium'}:{}):info.route)
  const names=Object.keys(info.models),main=$('zmodel')
  main.replaceChildren(...names.map(v=>new Option(v,v)))
  if(!ag)main.prepend(new Option(L('跟随客户端')+(info.active?' · '+info.active:''),''))
@@ -622,7 +850,7 @@ function modelMenus(prefix,primary,backup,main,refresh){
  const models=prefix==='ark'?Object.keys(profile.arkPresets):
   pick==='DeepSeek API'?['deepseek-flash','deepseek-v4-pro']:
   pick===arkPlan?['doubao-seed-2.1-pro','doubao-seed-2.1-lite','glm-5.4','deepseek-v4.1-flash']:
-  ['qwen4-max','qwen3.8-max','qwen3.8-flash','qwen3.7-plus']
+  ['qwen4-max','qwen3.8-max','qwen3.8-flash','qwen3.7-plus','deepseek-v4-pro']
  const saved=[primary.value,backup.value]
  const first=$(prefix+'PrimarySelect'),second=$(prefix+'BackupSelect')
  function sync(){
@@ -683,10 +911,10 @@ function secondary(prefix,model='',effort='',choices=Object.keys(profile.arkName
  refresh(effort)
 }
 const backupData=prefix=>({backup:$(prefix+'Backup').value.trim(),backupEffort:$(prefix+'BackupEffort').value})
-function arkSettings(){
+function arkSettings(draft){
  const model=$('modelid').value.trim(),saved=model===profile.model
  const preset=Object.hasOwn(profile.arkPresets,model)?profile.arkPresets[model]:null
- const levels=preset||(saved&&profile.arkLevels)||[]
+ const levels=preset||draft?.levels||(saved&&profile.arkLevels)||[]
  const box=$('arkLevels')
  box.replaceChildren(L('支持的思考强度'))
  for(const [v,name] of Object.entries(profile.arkNames)){
@@ -697,7 +925,7 @@ function arkSettings(){
   label.append(input,L(name));box.append(label)
  }
  $('arkHelp').textContent=preset?L('已按模型 ID 匹配档位。自动时默认使用高强度。'):L('请按模型文档勾选支持的档位。不确定时保留自动，请求将省略思考强度参数。')
- arkOptions(saved?profile.arkEffort:'')
+ arkOptions(draft?draft.effort:saved?profile.arkEffort:'')
 }
 
 function fillSettings(){
@@ -710,9 +938,30 @@ function fillSettings(){
  $('apikey').value='';$('apikey').placeholder=profile.configured?L('已保存，留空沿用原密钥'):L('输入 API Key')
 
 }
+// A test result belongs to a single service and the exact draft that was checked.
+let testVersion=0,testError=''
+function showTest(result='',reason=''){
+ const node=$('connectionResult')
+ testError=reason
+ node.hidden=!result
+ node.dataset.state=result
+ node.firstElementChild.textContent=result==='ok'?'✅':result==='error'?'❌':''
+ node.lastElementChild.textContent=result==='ok'?bi('连接成功，测试参数未保存。','Connection successful. Test settings were not saved.'):
+  result==='error'?bi('连接失败 · ','Connection failed · ')+localizedError(reason).replace(/^连接失败，/,''):
+  result==='pending'?bi('正在测试连接…','Testing connection…'):''
+}
+function resetTest(){
+ testVersion++
+ showTest()
+}
+for(const event of ['input','change'])$('setup').addEventListener(event,resetTest)
+for(const id of ['clearark','directCancel','arkSwap','directSwap','check'])$(id).addEventListener('click',resetTest)
 function change(data,msg){
+ const test=data.action==='directTest'||data.action==='test'
+ const version=++testVersion
+ showTest(test?'pending':'')
  chain=chain.then(async()=>{
-  $('feedback').textContent=L('处理中…')
+  $('feedback').textContent=test?'':L('处理中…')
   try{
    const res=await fetch('/models',{method:'POST',headers:{'X-Session':token,'Content-Type':'application/json'},body:JSON.stringify(data)})
    const result=await res.json()
@@ -742,8 +991,15 @@ function change(data,msg){
     state=await (await fetch('/check',{headers:{'X-Session':token}})).json()
     render()
    }
-   $('feedback').textContent=msg
-  }catch(e){$('feedback').textContent=localizedError(e.message)}
+   if(test){
+    if(version===testVersion)showTest('ok')
+   }else $('feedback').textContent=msg
+  }catch(e){
+   const reason=e instanceof TypeError?'连接已关闭，请重新打开快捷方式':e.message
+   if(test){
+    if(version===testVersion)showTest('error',reason)
+   }else $('feedback').textContent=localizedError(reason)
+  }
  })
  return chain
 }
@@ -751,10 +1007,11 @@ $('vendor').onchange=()=>change({action:'vendor',vendor:$('vendor').value},L('�
 $('clearark').onclick=()=>{fillSettings();$('feedback').textContent=L('已还原未保存的接口设置')}
 for(const [id,action] of [['testkey','test'],['saveark','ark']])$(id).onclick=async()=>{
  const key=$('apikey').value
+ if(action==='test')resetTest()
  if(action==='test'&&!confirm(L('将向 Ark 发送一次简短测试请求，可能按量计费。继续吗？')))return
  if(action==='ark'&&key&&profile.configured&&!confirm(L('替换本机保存的 Ark 密钥？')))return
  $('arkbox').inert=true
- try{await change({action,key,...backupData('ark'),arkLevels:arkLevels(),arkEffort:$('arkEffort').value,url:$('endpoint').value,model:$('modelid').value},action==='test'?L('连接成功，测试未保存参数'):L('接入设置已保存'))}
+ try{await change({action,key,...backupData('ark'),arkLevels:arkLevels(),arkEffort:$('arkEffort').value,url:$('endpoint').value,model:$('modelid').value},L('接入设置已保存'))}
  finally{$('arkbox').inert=false}
 }
 let expandedCLI=false,formService=''
@@ -762,7 +1019,7 @@ const subscribedCLI=()=>profile.host==='Codex'&&state[cli]?.ok
 function selectService(s,focusId){
  if(pick===s)return
  expandedCLI=false
- pick=s;$('feedback').textContent='';connections()
+ resetTest();pick=s;$('feedback').textContent='';connections()
  const target=focusId?$(focusId):$('picks').querySelector('[aria-pressed=true]')
  target.focus({preventScroll:true})
 }
@@ -784,33 +1041,74 @@ $('mmRegion').onchange=()=>{
  $('directKey').value=''
  $('directKey').placeholder=L('输入 API Key')
 }
-function directForm(s){
+function aliHints(){
+ const plan=pick===aliPlan,active=channel(bailian)
+ $('aliAddress').textContent=plan?bi('填入按量地址','Use metered URL'):bi('填入套餐地址','Use Token Plan URL')
+ $('directHint').textContent=plan?
+  bi('使用北京地域 Token Plan 专属 Base URL。请求时自动补全 /chat/completions。','Beijing Token Plan Base URL. The app appends /chat/completions when sending a request.'):
+  bi('按量接口可使用北京地域业务空间的 Base URL。套餐密钥请使用套餐专属地址。','Use a metered Beijing workspace Base URL. Plan keys require the Token Plan URL.')
+ $('keyOnlyLabel').textContent=plan?'Token Plan · API Key':bi('按量 API Key','Metered API key')
+ const current=active===aliPlan?'Token Plan':active===bailian?bi('按量 API','Metered API'):bi('未启用','Disabled')
+ $('keyOnlyHelp').textContent=bi('保存后调用渠道 · ','Route after saving · ')+current+bi('。','. ')+(plan?
+  bi('请使用套餐专属密钥，仅限交互使用。','Use a dedicated plan key for interactive requests only.'):
+  bi('此地址按量计费。','This URL uses metered billing.'))+
+  (active===pick?'':bi('如需切换，保存接入设置后点击「启用服务」，再保存更改。',' To switch, save the connection, enable the service and save changes.'))
+ $('directKey').placeholder=profile.direct[pick].configured?L('已保存，留空沿用原密钥'):plan?bi('套餐专属 API Key','Token Plan API key'):bi('普通 API Key','Regular API key')
+ $('testCost').textContent=plan?bi('密钥保存在系统凭据库。测试会消耗套餐额度。','Keys stay in the system credential store. Testing uses plan quota.'):L('密钥仅保存到本机凭据管理器。测试会发起一次可能计费的请求。')
+}
+$('directUrl').oninput=()=>{
+ if(!isBailian(pick))return
+ const base=aliBase($('directUrl').value)
+ const next=base===planBase?aliPlan:bailian
+ if(pick!==next){
+  pick=formService=next
+  $('feedback').textContent=''
+  connections()
+ }
+}
+$('aliAddress').onclick=()=>{
+ if(!isBailian(pick))return
+ const next=pick===aliPlan?bailian:aliPlan
+ resetTest()
+ $('directKey').value=''
+ if(profile.direct[next].configured)selectService(next,'aliAddress')
+ else{
+  $('directUrl').value=next===aliPlan?planBase:meteredBase
+  $('directUrl').oninput()
+ }
+}
+function directForm(s,keep=false){
  formService=s
  const cfg=profile.direct[s]
- $('directKey').value=''
+ if(!keep)$('directKey').value=''
  if(!cfg)return
- $('bailianName').hidden=s!==bailian
- $('bailianVendor').value=profile.bailianVendor||'Qwen'
+ $('bailianName').hidden=!isBailian(s)
+ if(!keep)$('bailianVendor').value=profile.bailianVendor||'Qwen'
  $('bailianPreview').textContent=L('卡片显示 · ')+pretty(bailian)+L('（名称自动保存）')
  $('mmBox').hidden=!mini(s)
  if(mini(s)){
-  $('mmRegion').value=cfg.url===mmUrl('io')?'io':'cn'
+  if(!keep)$('mmRegion').value=cfg.url===mmUrl('io')?'io':'cn'
   $('directModel').setAttribute('list','mmModels')
  }else $('directModel').removeAttribute('list')
- $('directModel').value=cfg.model||(mini(s)?'MiniMax-M4':'')
- $('directUrl').value=cfg.url
- $('directUrl').readOnly=s!==bailian
- $('directHint').textContent=s===bailian?L('北京地域。可将域名改为「业务空间 ID.cn-beijing.maas.aliyuncs.com」，其余路径不变。'):L('仅使用此服务的官方地址。')
+ if(!keep){
+  $('directModel').value=cfg.model||(mini(s)?'MiniMax-M4':'')
+  $('directUrl').value=isBailian(s)?aliBase(cfg.url):cfg.url
+ }
+ $('directUrl').readOnly=!isBailian(s)
+ $('directUrlLabel').textContent=isBailian(s)?'Base URL':L('接口地址')
+ $('aliAddress').hidden=!isBailian(s)
+ $('directHint').textContent=L('仅使用此服务的官方地址。')
  $('directKey').placeholder=cfg.configured?L('已保存，留空沿用原密钥'):L('输入 API Key')
- $('directThinking').hidden=s==='Claude API'
+ $('testCost').textContent=L('密钥仅保存到本机凭据管理器。测试会发起一次可能计费的请求。')
  if(mini(s)){
   $('directHint').textContent=bi('站点须与密钥一致。模型以账号权限为准，其他模型请保留自动强度。','Match the site to your key. Check model access and use Auto for unlisted models.')
   if(!cfg.configured)$('directKey').placeholder=s===mmPlan?'sk-cp…':bi('普通 API Key','Regular API key')
  }
- const choices=s===bailian?Object.keys(profile.arkNames):mini(s)?['low','medium','high','xhigh','max']:['none','low','high','max']
+ const draft=keep?{effort:$('directEffort').value,...backupData('direct')}:cfg
+ const choices=isBailian(s)?Object.keys(profile.arkNames):mini(s)?['low','medium','high','xhigh','max']:['none','low','high','max']
  $('directEffort').replaceChildren(new Option(L('自动（跟随服务商默认值）'),''),...choices.map(v=>new Option(L(profile.arkNames[v])+' · '+v,v)))
- $('directEffort').value=cfg.effort
- $('directAlternate').hidden=s!=='DeepSeek API'&&s!==bailian
+ $('directEffort').value=draft.effort
+ $('directAlternate').hidden=s!=='DeepSeek API'&&!isBailian(s)
  $('directBackup').oninput=null
  $('directSwap').onclick=null
  const grid=!$('directAlternate').hidden
@@ -821,17 +1119,34 @@ function directForm(s){
  $('directModel').hidden=grid
  $('directModel').oninput=null
  $('directEffort').disabled=false
- if(!$('directAlternate').hidden)secondary('direct',cfg.backup,cfg.backupEffort,choices)
+ if(!$('directAlternate').hidden)secondary('direct',draft.backup,draft.backupEffort,choices)
 
 }
 $('directCancel').onclick=()=>{directForm(pick);$('feedback').textContent=L('已取消修改')}
 for(const action of ['directTest','directSave'])$(action).onclick=async()=>{
  const service=pick,key=$('directKey').value
- if(action==='directTest'&&!confirm(L('将向 ')+service+L(' 发送一次测试请求，可能按量计费。继续吗？')))return
+ if(action==='directTest'){
+  resetTest()
+  const warning=service===aliPlan?bi('向百炼 Token Plan 发送一次测试请求，将消耗套餐额度。继续吗？','Send one test to the Token Plan endpoint? This uses plan quota.'):L('将向 ')+service+L(' 发送一次测试请求，可能按量计费。继续吗？')
+  if(!confirm(warning))return
+ }
  if(action==='directSave'&&key&&profile.direct[service].configured&&!confirm(L('替换 ')+service+L(' 的已保存密钥？')))return
  $('panel').inert=true
- try{await change({action,service,key,...($('directAlternate').hidden?{}:backupData('direct')),url:$('directUrl').value,model:$('directModel').value,effort:$('directEffort').value},action==='directTest'?L('连接成功，测试未保存参数'):L('接入设置已保存'))}
+ try{await change({action,service,key,...($('directAlternate').hidden?{}:backupData('direct')),url:$('directUrl').value,model:$('directModel').value,effort:$('directEffort').value},L('接入设置已保存'))}
  finally{$('panel').inert=false}
+}
+function translateConnection(){
+ const custom=[['arkPrimarySelect','modelid'],['arkBackupSelect','arkBackup'],['directPrimarySelect','directModel'],['directBackupSelect','directBackup']].filter(([menu])=>$(menu).value==='@custom')
+ $('feedback').textContent=''
+ showTest($('connectionResult').dataset.state,testError)
+ if($('loginState').dataset.status)loginMessage($('loginState').dataset.status)
+ if(routeService)routeForm(routeService,false,{model:$('zmodel').value,level:$('effort').value,backup:$('backup').value,backupLevel:$('backupLevel').value})
+ $('vendorHint').textContent=L('卡片显示 · ')+pretty(ark)
+ $('apikey').placeholder=profile.configured?L('已保存，留空沿用原密钥'):L('输入 API Key')
+ arkSettings({effort:$('arkEffort').value,levels:arkLevels()})
+ secondary('ark',$('arkBackup').value,$('arkBackupEffort').value)
+ if(profile.direct[pick])directForm(pick,true)
+ for(const [menu,field] of custom){$(menu).value='@custom';$(field).hidden=false}
 }
 const zkey='ZCode API Key'
 const groupNames={[ark]:'Ark',[bailian]:bailian,[cli]:'OpenAI','Claude Code':'Claude',ZCode:'ZCode',[mmPlan]:'MiniMax'}
@@ -873,7 +1188,11 @@ function channelUI(){
  const test=pick===g.key&&profile.direct[pick]?bi('确认「测试连接」会单独发送一次请求，可能计费。',' Confirming a connection test sends a separate request that may incur charges.'):''
  $('routeWarning').textContent=plan+task+settings+test
 }
-const keyOnlyService=s=>s===ark||s===bailian
+const keyOnlyService=s=>s===ark||isBailian(s)
+function preferredService(s){
+ if(s===bailian)return channel(s)||(profile.direct[bailian].configured?bailian:aliPlan)
+ return s===ark?s:(channel(s)||s)
+}
 function listServices(){
  const entries=listed()
  $('picks').replaceChildren(...entries.map(s=>{
@@ -881,17 +1200,21 @@ function listServices(){
   const ids=g?[g.sub,g.key]:[s]
   const live=ids.filter(v=>enabled.includes(v))
   const label=live.length?(live.some(usable)?L('已启用'):L('已启用 · 暂不可用')):ids.some(v=>state[v]?.ok)?L('未启用'):L('待配置')
-  b.textContent=labelService(s)+'　'+(s===cli&&subscribedCLI()?bi('已通过订阅登录会话','Signed in with ChatGPT')+(live.length?' · '+label:''):label)
-  if(state[s]?.loginConfirmed===false)b.textContent+=L(' · 登录待确认')
+  const name=document.createElement('span'),badge=document.createElement('small')
+  name.textContent=labelService(s)
+  badge.textContent=s===cli&&subscribedCLI()?bi('已通过订阅登录会话','Signed in with ChatGPT')+(live.length?' · '+label:''):label
+  if(state[s]?.loginConfirmed===false)badge.textContent+=L(' · 登录待确认')
+  if(live.some(usable))badge.className='connected'
+  b.append(name,badge)
   b.setAttribute('aria-pressed',ids.includes(pick))
-  b.onclick=()=>{if(!ids.includes(pick))selectService(keyOnlyService(s)?s:(channel(s)||s))}
+  b.onclick=()=>{if(!ids.includes(pick))selectService(preferredService(s))}
   return b
  }))
 }
 
 function connections(){
  const availableEntries=listed()
- if(!availableEntries.includes(role(pick)))pick=availableEntries[0]||''
+ if(!availableEntries.includes(role(pick)))pick=preferredService(availableEntries[0]||'')
  const custom=items[pick]
  $('removeService').hidden=$('guide').hidden=!pick
  $('emptyService').hidden=!!pick
@@ -914,7 +1237,8 @@ function connections(){
  $('keyOnlyHelp').textContent=bi('本页使用按量密钥，调用可能产生费用。','This page uses a metered API key. Calls may incur charges.')
  $('note').hidden=true; $('provider').textContent=planServices.includes(pick)?pretty(role(pick)):pretty(pick);$('arkbox').hidden=pick!==ark
  $('directBox').hidden=!profile.direct[pick]
- if(formService!==pick)directForm(pick)
+ if(formService!==pick){resetTest();directForm(pick)}
+ if(isBailian(pick))aliHints()
  const compact=pick===cli&&subscribedCLI()&&!expandedCLI
  $('account').hidden=compact||!account
  $('storage').hidden=compact||!!custom&&!custom.ref
@@ -993,7 +1317,7 @@ $('pair').onclick=()=>{const n=pairs(pick);render();status(n?L('已补齐 ')+n+L
 function setChannel(target,enable){
  const previous=channel(target)
  if(enable){
-  if(planServices.includes(target)||previous===target||!state[target]?.ok)return
+  if(target===arkPlan||previous===target||!state[target]?.ok)return
   const group=groupOf(target)
   if(group&&!planServices.includes(target)&&(group.key===target||keyOnlyService(target))&&!confirm(bi('保存后，所有分配给 '+group.sub+' 的卡片任务都将通过 '+target+' 调用，可能产生费用。继续吗？','After saving, all '+group.sub+' roles will use '+target+' and may incur charges. Continue?')))return
   if(previous)enabled=enabled.map(s=>s===previous?target:s)
@@ -1033,10 +1357,21 @@ function isAuto(x){
  return normalize(x.label)===normalize(nameOf(x))||/^(?:新选项|New option) [0-9]+$/.test(x.label)
 }
 const appearance=$('appearance')
+localized(()=>{
+const selected=appearance.value||'light'
+appearance.replaceChildren()
 appearance.setAttribute('aria-label',bi('外观','Appearance'))
 for(const [value,title] of [['system',bi('跟随系统','System')],['light',bi('浅色','Light')],['dark',bi('深色','Dark')]])appearance.add(new Option(title,value))
-appearance.onchange=()=>document.documentElement.dataset.appearance=appearance.value
+appearance.value=selected
 $('duplicateCard').textContent=bi('复制选项','Duplicate')
+})
+const systemDark=matchMedia('(prefers-color-scheme: dark)')
+function applyAppearance(){
+ document.documentElement.dataset.appearance=appearance.value==='system'?(systemDark.matches?'dark':'light'):appearance.value
+}
+appearance.onchange=applyAppearance
+systemDark.addEventListener('change',applyAppearance)
+applyAppearance()
 $('duplicateCard').onclick=()=>{
  if(i===0)return
  const copy=structuredClone(current())
@@ -1044,7 +1379,8 @@ $('duplicateCard').onclick=()=>{
  do{copy.label=Array.from(current().label).slice(0,85).join('')+bi(' · 副本 ',' · Copy ')+n++}while(rows.some(r=>r.label.toLowerCase()===copy.label.toLowerCase()))
  rows.splice(++i,0,copy);render();$('name').select()
 }
-const modes={main:bi('固定默认模型','Primary only'),alt:bi('固定备选模型','Backup only'),smart:bi('智能切换','Quota fallback')}
+let modes
+localized(()=>{modes={main:bi('固定默认模型','Primary only'),alt:bi('固定备选模型','Backup only'),smart:bi('智能切换','Quota fallback')}})
 function strategy(x,slot,who){
  const local=who===services[0],via=local?who:channel(who)||who,sub=profile.subscriptions[via],r=sub?.route||profile.direct[via]||{}
  const ag=via==='Antigravity',key=slot+'|'+via
@@ -1136,8 +1472,8 @@ function update(){
  status(dirty()?L('有未保存的修改'):L('已同步'))
 }
 $('all').onchange=()=>render()
-function render(){
- $('simulate').checked=false
+function render(keepSimulation=false){
+ if(!keepSimulation)$('simulate').checked=false
  connections()
  if(!$('all').checked&&!works(current()))i=0
  let x=current()
@@ -1187,7 +1523,7 @@ const fieldText={
  extProtocolText:['API 协议','Protocol'],modelTitle:['模型','Models'],fetchModels:['获取可用模型','Fetch models'],insertModel:['＋ 添加模型','＋ Add model'],
  defaultText:['默认模型','Default model'],dropModel:['移除','Remove'],extCancel:['取消','Cancel']
 }
-for(const [id,words] of Object.entries(fieldText))$(id).textContent=bi(...words)
+localized(()=>{for(const [id,translations] of Object.entries(fieldText))$(id).textContent=bi(...translations)})
 function feedback(msg,error=false){
  $('extMessage').textContent=msg
  $('extMessage').classList.toggle('err',error)
@@ -1297,7 +1633,7 @@ $('extApply').onclick=()=>runExt(async()=>{
  const data=formDataExt()
  feedback(bi('正在保存…','Saving…'))
  const result=removing?await externalPost('remove',{service,confirm:service}):restore?await externalPost('restore',{service:$('office').value}):await externalPost('save',data)
- pick=removing?'':restore?$('office').value:'external:'+data.id
+ pick=removing?'':restore?preferredService($('office').value):'external:'+data.id
  dlg.close()
  i=0;expandedCLI=false;pathService='';mask()
  await sync(false)
@@ -1315,7 +1651,7 @@ async function sync(save){
    status(L('此页仍连接旧版设置服务。请从桌面重新打开「协作卡片设置」，刷新此页无法更新后台。'),true)
    return
  }
- formService=""
+ resetTest();formService=""
  items=data.directory?.items||{}
  hiddenServices=data.directory?.hidden||[]
  catalog=data.catalog||{}
@@ -1332,20 +1668,59 @@ async function sync(save){
 }
 $('save').onclick=async()=>{await chain;sync(true)}
 window.onbeforeunload=e=>{if(dirty()){e.preventDefault();e.returnValue=true}}
+// The same preview follows the list on wide screens and the role controls on narrow screens.
+const cardColumns=matchMedia('(min-width:851px)')
+function placeForecast(){
+ const container=cardColumns.matches?$('cardChoices'):$('fields')
+ if($('forecast').parentElement!==container)container.append($('forecast'))
+}
+cardColumns.addEventListener('change',placeForecast)
+placeForecast()
+
 function usagePanel(){
  const el=(name,value='')=>{const n=document.createElement(name);n.textContent=value;return n}
  const colors=['#528bea','#2da77b','#a880ea','#ef9552','#db6470','#46b2c9','#b99d48']
  const button=$('usageTab'),year=$('uYear'),range=$('uRange')
- const title=bi('用量概览','Usage'), unavailable=bi('未返回','Not reported')
+ const auto=$('uAuto'),page=$('usagePage'),manual=$('uRefresh')
+ let title,unavailable,checkedAt
+ function heading(){
+  const show=!page.hidden
+  document.title=show?bi('用量概览','Usage overview'):L('协作卡片设置')
+  text('pageTitle',document.title)
+  button.setAttribute('aria-expanded',String(show))
+  button.textContent=show?bi('返回设置','Back to settings'):title
+ }
  const fmt=n=>n==null?unavailable:n.toLocaleString()
  const iso=d=>d.toISOString().slice(0,10)
  const text=(id,s)=>$(id).textContent=s
  let rows=[],todayLabel='',hoveredDay=''
+ // Display the provider independently of the selected model and billing channel.
+ // Preserve the original identifiers in the ledger and all routing controls.
+ function providerName(s){
+  if(s===bailian||s===aliPlan)return 'AliBailian'
+  if(s==='DeepSeek API')return 'DeepSeek'
+  if(s.startsWith('external:'))return items[s]?.name||catalog[s.slice(9)]?.name||s.slice(9)
+  return groupOf(s)?.name||s
+ }
+ function displayRows(raw){
+  const data=new Map()
+  for(const r of raw){
+   const service=providerName(r.service),key=JSON.stringify([r.day,service,r.model])
+   if(!data.has(key))data.set(key,{day:r.day,service,model:r.model,tokens:null})
+   const row=data.get(key)
+   for(const k of ['calls','reported','failures','pending','interrupted'])row[k]=(row[k]||0)+(r[k]||0)
+   if(r.tokens!=null)row.tokens=(row.tokens||0)+r.tokens
+  }
+  return [...data.values()]
+ }
  const showToday=()=>{hoveredDay='';text('uDay',todayLabel)}
  $('uHeat').onmouseleave=showToday
  window.addEventListener('blur',showToday)
- text('usageTab',title)
- button.setAttribute('aria-expanded','false')
+ function labels(){
+  title=bi('用量概览','Usage')
+  unavailable=bi('未返回','Not reported')
+  heading()
+ text('usageScope',bi('只展示外部服务调用量','External service usage only'))
  text('usageTitle',bi('全部服务 · 年度用量','All services · Annual usage'))
  text('uRefresh',bi('刷新','Refresh'))
  text('uTableTitle',bi('查看按日明细','View daily details'))
@@ -1355,11 +1730,21 @@ function usagePanel(){
  range.setAttribute('aria-label',bi('近期范围','Recent period'))
  range.options[0].textContent=bi('近 7 天','Last 7 days')
  range.options[1].textContent=bi('近 30 天','Last 30 days')
+  text('uAutoLabel',bi('每 10 秒刷新','Refresh every 10 seconds'))
+  if(checkedAt){hoveredDay='';draw();checked()}
+ }
  function draw(){
   const totals=new Map(),sum=(data,key)=>data.reduce((n,x)=>n+(x[key]||0),0)
   for(const r of rows)if(r.tokens!=null)totals.set(r.day,(totals.get(r.day)||0)+r.tokens)
   const yearly=rows.filter(r=>r.day.startsWith(year.value+'-'))
   const reported=sum(yearly,'reported'),attempts=sum(yearly,'calls')
+  const describe=(data,k)=>[...new Set(data.filter(r=>r[k]).map(r=>r.service))].join(english?', ':'、')
+  const progress=[]
+  if(sum(rows,'pending'))progress.push(bi('进行中','In progress')+' · '+describe(rows,'pending')+bi('，完成后计入统计。',' — counted when finished.'))
+  if(sum(yearly,'interrupted'))progress.push(bi('未收到完成回执','No completion received')+' · '+describe(yearly,'interrupted'))
+  const message=progress.join('  ')
+  if($('uProgress').textContent!==message)text('uProgress',message)
+  $('uProgress').hidden=!message
   $('uNumbers').replaceChildren()
   for(const [label,value] of [[bi('已报告 Token','Reported tokens'),reported?fmt(sum(yearly,'tokens')):'—'],[bi('已报告 / 总调用','Reported / calls'),fmt(reported)+' / '+fmt(attempts)],[bi('未返回用量','Unreported'),fmt(attempts-reported)],[bi('失败次数','Failed attempts'),fmt(sum(yearly,'failures'))]]){
    const n=el('div');n.append(el('small',label),el('strong',value));$('uNumbers').append(n)
@@ -1369,14 +1754,21 @@ function usagePanel(){
   table.append(head)
   for(const r of yearly.slice().reverse()){
    const tr=el('tr')
-   for(const v of [r.day,r.service+' / '+r.model,fmt(r.tokens),r.reported+' / '+r.calls])tr.append(el('td',v))
+   const state=r.pending?bi('进行中','In progress'):bi('未收到回执','No receipt')
+   const value=r.calls?fmt(r.tokens):state
+   const calls=[r.reported+' / '+r.calls]
+   if(r.pending)calls.push(bi('进行中 ','In progress ')+r.pending)
+   if(r.interrupted)calls.push(bi('未收到回执 ','No receipt ')+r.interrupted)
+   for(const v of [r.day,r.service+' / '+r.model,value,calls.join(' · ')])tr.append(el('td',v))
    table.append(tr)
   }
   $('uDates').replaceChildren(table)
   $('uMonths').replaceChildren(...Array.from({length:12},(_,i)=>el('span',i+1+(english?'':'月'))))
-  const heat=$('uHeat'),daily=new Set(rows.map(r=>r.day))
+  const heat=$('uHeat'),daily=new Set(rows.filter(r=>r.calls).map(r=>r.day))
+  const active=new Set(rows.filter(r=>r.pending).map(r=>r.day))
+  const interrupted=new Set(rows.filter(r=>r.interrupted).map(r=>r.day))
   const peak=yearly.reduce((n,r)=>Math.max(n,totals.get(r.day)||0),1)
-  const dayLabel=day=>day+' · '+(totals.has(day)?fmt(totals.get(day))+' Token':daily.has(day)?unavailable:bi('无调用','No calls'))
+  const dayLabel=day=>day+' · '+(totals.has(day)?fmt(totals.get(day))+' Token':daily.has(day)?unavailable:active.has(day)?bi('进行中','In progress'):interrupted.has(day)?bi('未收到回执','No receipt'):bi('无调用','No calls'))
   heat.replaceChildren()
   const date=new Date(Date.UTC(+year.value,0,1))
   for(let i=0;i<(date.getUTCDay()+6)%7;i++)heat.append(el('i'))
@@ -1426,8 +1818,10 @@ function usagePanel(){
   }
   $('uEndpoints').replaceChildren(el('span',days[0]),el('span',days.at(-1)))
  }
- const auto=$('uAuto'),page=$('usagePage'),manual=$('uRefresh')
- text('uAutoLabel',bi('每 10 秒刷新','Refresh every 10 seconds'))
+ function checked(){
+  text('uChecked',bi('上次检查 ','Last checked ')+checkedAt.toLocaleTimeString(english?'en-US':'zh-CN',{hour12:false}))
+  if(!rows.length&&!stopped)status(bi('暂无记录。协作卡片调用外部服务后，这里会显示用量。未记录的历史用量无法补回。','No calls recorded. Usage appears after an external call through a card. Unrecorded history cannot be recovered.'))
+ }
  const pollMs=10000
  let timer,busy=false,stopped=false,signature=null,latestYear
  function visible(){return !page.hidden&&!document.hidden}
@@ -1462,10 +1856,10 @@ function usagePanel(){
    }
    const next=await res.json(),now=new Date()
    if(!Array.isArray(next))throw Error()
-   const key=JSON.stringify([now.toDateString(),next])
+   const latest=displayRows(next),key=JSON.stringify([now.toDateString(),latest])
    // Keep focus, the expanded details and the heatmap hover intact on idle polls.
    if(signature!==key){
-    rows=next
+    rows=latest
     const current=String(now.getFullYear()),old=year.value
     const years=[...new Set([current,...rows.map(r=>r.day.slice(0,4))])].sort().reverse()
     if(years.join()!==Array.from(year.options,o=>o.value).join()){
@@ -1477,8 +1871,9 @@ function usagePanel(){
     signature=key
    }
    $('uData').hidden=false
-   text('uChecked',bi('上次检查 ','Last checked ')+now.toLocaleTimeString(english?'en-US':'zh-CN',{hour12:false}))
-   status(rows.length?'':bi('暂无记录。协作卡片调用外部服务后，这里会显示用量。未记录的历史用量无法补回。','No calls recorded. Usage appears after an external call through a card. Unrecorded history cannot be recovered.'))
+   checkedAt=now
+   status('')
+   checked()
   }catch(error){
    if(error instanceof TypeError)stopped=true
    const stale=signature===null?'':bi('当前显示上次读取的结果。','Showing the last available data. ')
@@ -1500,11 +1895,15 @@ function usagePanel(){
  button.onclick=()=>{
   const show=page.hidden
   $('settingsPage').hidden=show;page.hidden=!show
-  button.setAttribute('aria-expanded',String(show))
-  $('save').hidden=show;button.textContent=show?bi('返回设置','Back to settings'):title
+  heading()
+  $('usageScope').hidden=!show
+  $('settingsNote').hidden=show
+  document.querySelector('header').classList.toggle('viewingUsage',show)
+  $('save').hidden=show
   if(show){showToday();refresh()}
   else schedule()
  }
+ localized(labels)
 }
 usagePanel()
 openEditor()

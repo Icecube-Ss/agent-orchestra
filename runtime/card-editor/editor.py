@@ -114,9 +114,10 @@ class Handler(BaseHTTPRequestHandler):
         if self.path=='/':
             page=(ROOT/'index.html').read_text(encoding='utf8')
             lang=ROOT/'language.txt'
+            words=json.loads((ROOT/'en.json').read_text(encoding='utf8'))
+            page=page.replace('/*dictionary*/{}',json.dumps(words).replace('<',r'\u003c'))
             if lang.exists() and lang.read_text().strip()=='en':
-                words=json.loads((ROOT/'en.json').read_text(encoding='utf8'))
-                page=page.replace('lang="zh-CN"','lang="en"').replace('/*dictionary*/{}',json.dumps(words).replace('<',r'\u003c'))
+                page=page.replace('lang="zh-CN"','lang="en"',1)
             return self.reply(page.encode())
         if self.path=='/options':
             try:

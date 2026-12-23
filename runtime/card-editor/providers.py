@@ -105,17 +105,18 @@ def ask_api(task):
     if not model or not key:sys.exit('请先配置 OpenAI API 和模型 ID')
     conn=http.client.HTTPSConnection('api.openai.com',timeout=300)
     import usage
-    data=None
     try:
         body=json.dumps(dict(model=model,input=task,store=False)).encode()
-        conn.request('POST','/v1/responses',body,{'Authorization':'Bearer '+key,'Content-Type':'application/json'})
-        r=conn.getresponse()
-        if r.status!=200:sys.exit(f'OpenAI API HTTP {r.status}，请核对授权、模型与账单。未切换渠道。')
-        data=json.load(r)
-        if data.get('status')!='completed':sys.exit('API 响应未完成')
-        return '\n'.join(p['text'] for x in data['output'] if x.get('type')=='message' for p in x['content'] if p.get('type')=='output_text')
+        with usage.Attempt(API,model,300) as attempt:
+            conn.request('POST','/v1/responses',body,{'Authorization':'Bearer '+key,'Content-Type':'application/json'})
+            r=conn.getresponse()
+            if r.status!=200:sys.exit(f'OpenAI API HTTP {r.status}，请核对授权、模型与账单。未切换渠道。')
+            attempt.payload=data=json.load(r)
+            if data.get('status')!='completed':sys.exit('API 响应未完成')
+            answer='\n'.join(p['text'] for x in data['output'] if x.get('type')=='message' for p in x['content'] if p.get('type')=='output_text')
+            if not answer.strip():sys.exit('未收到有效正文')
+            return answer
     finally:
-        usage.record(API,model,data,sys.exc_info()[0] is None)
         conn.close()
 
 def ask_cli(task,policy=None):
@@ -127,13 +128,16 @@ def _ask_cli(task,model,level):
         path=Path(d)/'answer.txt'
         flags=['--model',model] if model else []
         if level:flags+=['-c','model_reasoning_effort='+json.dumps(level)]
-        p=subprocess.run([codex_path(),'exec','--json',*flags,'--ignore-user-config','--ephemeral','--skip-git-repo-check','--sandbox','read-only','-o',str(path),'-'],
-            input=('仅用当前 Codex 只读处理，不弹卡、不再分派、不执行外部动作。\n'+task).encode(),env=cli_env(),capture_output=True,creationflags=SILENT,timeout=900)
         import usage
-        usage.record(CLI, model, usage.codex_events(p.stdout), not p.returncode and path.is_file())
-        if p.returncode:raise subprocess.CalledProcessError(p.returncode,"codex",stderr=p.stderr)
-        if not path.is_file():sys.exit('Codex CLI 调用失败，请核对登录、版本和额度。未切换 API。')
-        return path.read_text(encoding='utf8').strip()
+        with usage.Attempt(CLI,model,900) as attempt:
+            p=subprocess.run([codex_path(),'exec','--json',*flags,'--ignore-user-config','--ephemeral','--skip-git-repo-check','--sandbox','read-only','-o',str(path),'-'],
+                input=('仅用当前 Codex 只读处理，不弹卡、不再分派、不执行外部动作。\n'+task).encode(),env=cli_env(),capture_output=True,creationflags=SILENT,timeout=900)
+            attempt.payload=usage.codex_events(p.stdout)
+            if p.returncode:raise subprocess.CalledProcessError(p.returncode,"codex",stderr=p.stderr)
+            if not path.is_file():sys.exit('Codex CLI 调用失败，请核对登录、版本和额度。未切换 API。')
+            answer=path.read_text(encoding='utf8').strip()
+            if not answer:sys.exit('未收到有效正文')
+            return answer
 
 if __name__=='__main__':
     cmd=sys.argv[1:]

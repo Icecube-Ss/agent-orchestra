@@ -99,22 +99,23 @@ def main():
             local.write_text(json.dumps(data,ensure_ascii=False),encoding="utf8")
             env["ZCODE_PERSONAL_PROVIDER_CONFIG_FILE"]=str(local)
         import usage
-        data=None
-        ok=False
-        try:
-            result=subprocess.run(command,env=env,capture_output=True,timeout=900,creationflags=creationflags)
-            if result.returncode:
-                print("ZCode CLI failed. Check client sign-in.",file=sys.stderr)
-                return result.returncode
-            data=json.loads(result.stdout.decode("utf-8-sig"))
-            if not isinstance(data,dict) or data.get('error') or str(data.get('status','')).upper() in ('ERROR','FAILED','FAILURE'):
+        service = zchannels.KEY if args.api_key_profile else "ZCode"
+        with usage.Attempt(service,model or original,900) as meter:
+            meter.ok=False
+            try:
+                result=subprocess.run(command,env=env,capture_output=True,timeout=900,creationflags=creationflags)
+                if result.returncode:
+                    print("ZCode CLI failed. Check client sign-in.",file=sys.stderr)
+                    return result.returncode
+                meter.payload=data=json.loads(result.stdout.decode("utf-8-sig"))
+                if not isinstance(data,dict) or data.get('error') or str(data.get('status','')).upper() in ('ERROR','FAILED','FAILURE'):
+                    return 1
+                if not isinstance(data.get("response"),str) or not data["response"].strip():
+                    return 1
+                meter.ok=True
+            except (subprocess.TimeoutExpired,ValueError):
+                print("ZCode timeout or invalid response",file=sys.stderr)
                 return 1
-            ok=True
-        except (subprocess.TimeoutExpired,ValueError):
-            print("ZCode timeout or invalid response",file=sys.stderr)
-            return 1
-        finally:
-            usage.record(zchannels.KEY if args.api_key_profile else "ZCode",model or original,data,ok)
     data["channel"]="api_key" if args.api_key_profile else "subscription"
     data["selected_model"]=model or original
     data.setdefault("status", "SUCCESS")

@@ -19,6 +19,59 @@ def fits(page):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
 
 
+def card_layout(page):
+    """The installed editor must retain the same controls when the preview moves."""
+    def examples(route):
+        res=route.fetch()
+        data=res.json()
+        agent=data["services"][0]
+        a,b,c="Antigravity","Ark DeepSeek","ZCode"
+        data["enabled"]=[a,b,c]
+        data["rows"]=data["defaults"][:1]
+        for index,(lead,execute,review) in enumerate([
+            (agent,agent,[a]),(a,a,[agent]),(a,a,[]),(agent,b,[a]),
+            (c,agent,[a]),(agent,agent,[c]),(a,b,[agent]),(agent,agent,[c,a])]):
+            data["rows"].append(dict(label="Review example "+str(index),lead=lead,execute=execute,
+                                       review=review,enabled=True))
+        for key in data["enabled"]:
+            data["state"][key]=dict(ok=True,note="Configured")
+        route.fulfill(response=res,json=data)
+    page.route("**/options",examples)
+    page.reload()
+    page.wait_for_selector("#list button:nth-child(9)")
+    page.click("#list button:nth-child(2)")
+    page.fill("#name","Temporary unsaved title")
+    page.check("#simulate")
+    for lang in ("en","zh-CN"):
+        page.click("#language")
+        page.wait_for_function("l=>document.documentElement.lang===l&&!document.getElementById('language').disabled",arg=lang)
+        assert page.is_checked("#simulate") and page.input_value("#name")=="Temporary unsaved title"
+        assert page.is_enabled("#save")
+    for theme in ("dark","light","system"):
+        page.select_option("#appearance",theme)
+        for width in (1440,1024,851,800,390):
+            page.set_viewport_size(dict(width=width,height=900))
+            expected="cardChoices" if width>850 else "fields"
+            page.wait_for_function("id => document.getElementById('forecast').parentElement.id === id",arg=expected)
+            assert page.is_checked("#simulate") and page.input_value("#name")=="Temporary unsaved title"
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            if width>850:
+                left=page.locator("#cardChoices").bounding_box()
+                right=page.locator("#cardEditor").bounding_box()
+                assert abs(left["height"]-right["height"])<=1
+                assert abs(left["width"]-right["width"])<=1
+                preview=page.locator("#forecast").bounding_box()
+                assert 0<=left["y"]+left["height"]-preview["y"]-preview["height"]<=32
+    page.click("#usageTab")
+    page.wait_for_selector("#usagePage")
+    page.click("#usageTab")
+    assert page.is_checked("#simulate") and page.input_value("#name")=="Temporary unsaved title"
+    page.click("#undo")
+    page.unroute("**/options",examples)
+    page.reload()
+    page.wait_for_selector("#app")
+
+
 def test(f, browser, children):
     sys.path[:0] = [str(f.root), str(f.editor)]
     import launch
@@ -93,6 +146,7 @@ def test(f, browser, children):
     fits(page)
     page.click("#language")
     synced()
+    card_layout(page)
     for client in sorted(client_hosts.PORTABLE):
         event = dict(prompt="打开协作设置", hook_event_name="UserPromptSubmit",
                      cwd=str(f.work), session_id="local-session")
