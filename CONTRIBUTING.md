@@ -23,8 +23,16 @@ python -B -X utf8 -m unittest discover -s tests -p "test_*.py"
 python -m pip install playwright
 python -m playwright install chromium
 python -B -X utf8 tests/usage_browser.py
+python -B -X utf8 tests/host_browser.py
 python -B -X utf8 tests/preview.py
 ```
+
+### 验证客户端接入
+
+修改消息钩子时，加入根会话、重复事件、来源不明、自动任务、取消、过期和范围变更的测试。使用临时主目录和本机模拟服务。不要上传厂商登录信息、用户配置或真实会话。
+
+- Antigravity 使用 Python 3.13 安装 `google-antigravity==0.1.24` 后运行 `python -B -X utf8 tests/antigravity_host.py`。本机如有 `agy` 会额外检查临时插件的清单和加载状态。
+- DSH 使用 Node.js 24 和 [工作流](.github/workflows/portable.yml)中的依赖版本。`AO_DSH_SDK` 指向临时 npm 安装前缀，运行 `python -B -X utf8 tests/dsh_host.py`。要另测安装包，请准备 pnpm，将 `AO_DSH_CLI` 指向 DSH 的 `lib/bin.js`，运行 `python -B -X utf8 tests/dsh_package.py`。测试仅操作临时 Web 配置。
 
 ## 更新图集
 

@@ -1,35 +1,56 @@
-# V0.4 兼容性与测试记录
+# V0.4.1 兼容性与测试记录
 
-[项目首页](../README.md) · [接入其他宿主](install.md#终端网页和其他宿主) · [最近的三系统测试](https://github.com/Icecube-Ss/agent-orchestra/actions/workflows/portable.yml)
+[项目首页](../README.md) · [选择客户端入口](hosts.md) · [当前工作流](../.github/workflows/portable.yml) · [最近的运行](https://github.com/Icecube-Ss/agent-orchestra/actions/workflows/portable.yml)
 
 ## 三系统运行结果
 
-[基线版本 d61e317](https://github.com/Icecube-Ss/agent-orchestra/commit/d61e3175ccb6c343817605b43578dc1402a1ce0b) 的 [6 个 GitHub Actions 任务](https://github.com/Icecube-Ss/agent-orchestra/actions/runs/51031068158)均通过。对应代码见[工作流](../.github/workflows/portable.yml)。
+[PR #4](https://github.com/Icecube-Ss/agent-orchestra/pull/4) 的宿主适配已合并。[PR #5](https://github.com/Icecube-Ss/agent-orchestra/pull/5) 中的[提交 f58d96d](https://github.com/Icecube-Ss/agent-orchestra/commit/f58d96db6fb2ba52c78feced7cd3a2441b38b55e) 的 [GitHub Actions 运行 #51228305513](https://github.com/Icecube-Ss/agent-orchestra/actions/runs/51228305513) 通过全部 6 项任务。以下结果限定到该提交，之后的构建可从上方链接核对。
 
-| 环境 | Python 3.10 | Python 3.13 | 附加验证 |
+| 测试系统 | Python 3.10 | Python 3.13 | 额外覆盖 |
 | --- | --- | --- | --- |
-| Windows | 通过 | 通过 | 安装 pywin32 |
-| macOS 15 Intel | 通过 | 通过 | 仅覆盖 Intel 运行环境 |
-| Ubuntu | 通过 | 通过 | Python 3.13 另跑无界面浏览器用量测试 |
+| Windows | 通过 | 通过 | pywin32、Windows 启动器、批处理和本机钩子命令 |
+| macOS 15 Intel | 通过 | 通过 | 用户级安装与 POSIX 命令。未覆盖 Apple Silicon |
+| Ubuntu | 通过 | 通过 | 3.13 另跑无界面 Chrome 和 DSH CLI 插件包验证 |
 
-每个环境都在隔离目录安装、保存、重装并检查分工、范围、迁移和打包。测试使用模拟会话与服务。系统凭据库解锁、第三方订阅登录、真实账号的模型权限和计费没有纳入这组测试。
+每组执行[安装冒烟测试](../tests/install_smoke.py)、48 项单元测试、独立打包和离线演示。Python 3.13 还通过 Google Antigravity SDK 0.1.24 与 DeepSeek Harness 0.3.0-rc.4 的集成验证。测试工作区、任务与复核服务均为本机临时样例，不依赖厂商账号。
 
-## Codex 与 Antigravity
+## 谁触发选择，谁确认外发
 
-比较的是**宿主如何接入协作卡片**。把 Antigravity 选为卡片中的复核服务属于另一条调用路径。
+| 客户端 | 已经验证 | 还需要在实际客户端确认 |
+| --- | --- | --- |
+| Codex | 模拟宿主事件、范围和时机。可在本机浏览器保存设置并刷新 | 实际版本的来源事件和单选控件 |
+| Antigravity | [插件处理器](../tests/test_antigravity.py)识别根会话、去重、跳过子任务、处理设置命令。[官方 SDK 测试](../tests/antigravity_host.py)验证宿主名称、菜单、单选、取消、分工与 MCP 确认 | 已登录 IDE 的界面、实际消息时序和真人批准 |
+| ZCode | 运行生成的进程命令。与同名外部 CLI 共用卡片时，名称和内部服务标识可区分 | 实际客户端提供的主会话字段、授权和提问工具 |
+| WorkBuddy | 用户级命令与插件打包。另在 Windows 用 CodeBuddy 校验插件清单 | WorkBuddy 具体版本读取的入口和原生提问 |
+| Qoder、TRAE | 各自两种用户目录，实际运行提交命令。验证重复安装、恢复原有字段和保留第三方钩子 | 客户端是否信任钩子，以及会话内实际显示时机 |
+| DSH | [真实事件分发和提问服务](../tests/dsh_host.mjs)配合模拟应答端。用 [DSH CLI](../tests/dsh_package.py)在临时 Web 配置安装、列出、检查唯一注册并卸载 | Desktop 由 Electron 管理，未在已登录的桌面配置上安装 |
+| 千问 Go | 技能包、回环 HTTP 请求、鉴权、附加上下文、设置指令 | 企业策略能否使用本机地址，桌面是否有执行权限 |
+| 豆包、豆包办公 | [技能包和插件包结构](../tests/test_client_hosts.py)、手动选卡与本机设置入口 | 客户端接受的插件格式与本地命令权限。没有通用自动弹卡的实测依据 |
 
-[独立测试分支的两项任务](https://github.com/Icecube-Ss/agent-orchestra/actions/runs/51033351994)在 Windows 和 Ubuntu 上均通过。[测试脚本](https://github.com/Icecube-Ss/agent-orchestra/blob/243a0fbeb963eecbfe3181a6b6728749b30cd81f/tests/antigravity_host.py)使用与基线相同的运行时代码、Python 3.13、Google Antigravity SDK 0.1.24、本机模拟模型和模拟复核服务。
+[浏览器回归](../tests/host_browser.py)在临时目录用真实本机编辑器检查宿主名称、会话范围、保存和刷新、中英文、网页选卡和发送确认。在 1440、1024、390 像素宽度下检查页面横向溢出。[用量页回归](../tests/usage_browser.py)覆盖从空白到首笔外部调用、自动刷新与暂停、读取失败后恢复、未报告 Token、热力图、近期趋势和模型占比。
 
-| 检查 | 观察到的行为 |
-| --- | --- |
-| 消息来源 | 模拟 Codex 人工事件满足弹卡条件。缺少 Codex 事件的 Antigravity 环境跳过自动弹卡。 |
-| 工具发现 | SDK 找到 `orchestra_menu` 和 `orchestra_step`，读取到两张卡片。 |
-| 宿主步骤 | 本地步骤识别出主导与执行由当前会话承担。 |
-| 外部复核 | SDK 收到 MCP 表单确认请求，无界面环境返回取消。复核服务收到 0 次请求。 |
-| 独立对照 | 另一测试客户端模拟同意，只有 1 次请求到达本机模拟服务，统计记录 17 个示例 Token。 |
+### Windows 与 DSH 的补充记录
 
-**这次通过的判断依据包括取消后没有发送。** 独立对照中的同意操作来自测试客户端。尚未验证已登录 Antigravity IDE 中展示确认表单、由真人批准并完成复核的全过程。
+- [首次 Windows 运行](https://github.com/Icecube-Ss/agent-orchestra/actions/runs/51223297357)出现 Antigravity 启动超时，调整启动方式后[三系统复测](https://github.com/Icecube-Ss/agent-orchestra/actions/runs/51224468038)通过。合并后[主分支复测](https://github.com/Icecube-Ss/agent-orchestra/actions/runs/51225803869)又遇到一次 WorkBuddy 命令超时，原提交的失败任务单独复跑通过。现在解释器路径满足直接启动条件时，Windows 提交钩子使用安装时的 Python，减少每条消息启动 PowerShell 的开销。解释器路径含空格时保留兼容处理。本机另用含中文、空格、单引号和 `&` 的临时目录，分别在 cmd 与 PowerShell 执行 WorkBuddy、TRAE、Qoder 中文版的提交命令。首次出现菜单指引，重复事件跳过。
+- DSH 0.3.0-rc.4 的 Web 配置已验证安装、列出、加载和移除。额外的 `--dump-config-schema` 诊断在未安装插件的干净配置和安装后均报告 6 处 `unrecognized Loader tree carrier`，未计入通过项。命令行测试不覆盖 Electron 桌面配置。
+
+## Antigravity 与 Codex 的差异
+
+[早期对照](https://github.com/Icecube-Ss/agent-orchestra/actions/runs/51033351994)仅通过 MCP 读取菜单，缺少客户端消息入口。当前版本提供独立插件。Windows 本地使用 `agy` 1.6.1 对临时插件执行了严格校验与列表检查。云端使用真实 SDK、合成的钩子事件和确定性的本机模拟模型，未使用已登录 IDE。
+
+1. 提交符合条件的根会话消息，当前会话显示为 **Antigravity**。同一事件重复送达只产生一次提问。
+2. 选择第 2 张卡片时，当前会话承担主导与执行。SDK 在无界面环境取消了 MCP 外发确认，复核端收到 **0** 次请求。取消选择时不会请求外部步骤。
+3. 在单独的对照测试中，另一个测试客户端明确同意一次，模拟服务收到 **1** 次请求，统计写入 **17 个示例 Token**。这个数字仅用于检查统计链路。
+4. 单独发送「打开协作设置」，测试将本机地址交给无界面浏览器，确认设置能够修改、保存和重新读取。该结果不代表客户端必定使用内置浏览器。
+
+没有验证各厂商账号登录、系统密钥环解锁、真实模型额度、真实账单或线上复核响应。终端和网页手动入口无需客户端自动提问能力。
+
+## 在实际客户端核对
+
+1. 依照[客户端接入说明](hosts.md)安装并重启客户端。在新对话单独发送「打开协作设置」。检查宿主名称和第一张卡片，二者应指向当前客户端。只装了技能的客户端要先导入技能并允许本地命令。
+2. 普通任务需要至少两张可用卡片、开启对应弹卡时机并允许当前工作区和会话。满足条件后发送一条不含隐私的测试消息，选择第一项，确认没有调用外部服务。若只能手动选卡，按接入说明从技能或终端发起。
+3. 在「用量概览」展开「查看按日明细」。仅用当前对话不会多出外部服务调用。若已经有外部任务完成，核对服务和模型、当日次数及已报告 Token。一次任务可能包含多次调用，连接测试也会计入。
 
 ## 本地复现
 
-[贡献指南](../CONTRIBUTING.md#本地验证)列出主分支的测试命令。要重现宿主对比，请在单独的工作目录检出[对比测试提交](https://github.com/Icecube-Ss/agent-orchestra/commit/243a0fbeb963eecbfe3181a6b6728749b30cd81f)，按[独立工作流](https://github.com/Icecube-Ss/agent-orchestra/blob/243a0fbeb963eecbfe3181a6b6728749b30cd81f/.github/workflows/antigravity-host.yml)准备依赖和运行脚本。无需上传账号、令牌或真实工作区。
+按[贡献指南](../CONTRIBUTING.md#本地验证)运行基础命令。SDK 与 DSH CLI 的固定版本、路径变量和测试顺序见[工作流](../.github/workflows/portable.yml)。所有测试只需要临时目录和合成数据。请勿上传客户端配置、凭据、会话记录或本机设置链接。
