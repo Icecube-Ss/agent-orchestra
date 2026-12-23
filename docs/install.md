@@ -24,6 +24,14 @@ PY="$HOME/.local/share/agent-orchestra-venv/bin/python"
 
 Windows 使用系统凭据管理器。macOS 与 Linux 通过 [keyring](https://keyring.readthedocs.io/en/latest/) 分别指定 Keychain、Secret Service 后端。Linux 需要可用的桌面密钥环和会话总线。未解锁或未安装依赖时，保存密钥会失败，仍可使用离线功能。安装不包括厂商的客户端和登录授权。Antigravity 需能找到 agy 命令，ZCode 需客户端带有兼容的 CLI 模块。登录、CLI 版本和套餐请用自己的账户验证。
 
+## Codex 协作卡超时后会怎样？
+
+发卡后，Codex 最多等 60 秒，以收到回复的时间为准。超时后会先在会话里提示，再继续工作。最终答复会保留超时原因和实际分工。例如，普通请求超时后会看到以下说明。
+
+> 协作卡超时（60 秒），本轮由 Codex 独立完成，未调用外部模型。
+
+客户端可能仍显示你随后选中的选项。迟到的选择不会启动外部调用，会话会明确说明该选择未生效。如果同时回答了其他问题，其他有效答案照常处理。执行中插话的协作卡超时，原分工继续有效。
+
 ## 终端、网页和其他宿主
 
 - `agent-orchestra settings` 打开本机设置页。首次使用时需要先配置服务并保存卡片。
