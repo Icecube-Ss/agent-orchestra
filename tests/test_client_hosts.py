@@ -130,6 +130,19 @@ class Hosts(unittest.TestCase):
             self.settings.reset_mock()
         self.browser.assert_not_called()
 
+    def test_windows_hook_keeps_unicode_arguments_without_a_shell_wrapper(self):
+        launch=r"C:\Example\项目 ' & 组\agent-orchestra\launch.py"
+        args=[r"C:\Python-3.13\python.exe","-I","-X","utf8",launch,"client","workbuddy","hook","chat"]
+        cmd=host_setup.windows_hook(args)
+        self.assertEqual(cmd,args[0]+' "-I" "-X" "utf8" "'+launch+'" "client" "workbuddy" "hook" "chat"')
+        with patch.dict(os.environ,{"SystemRoot":r"C:\Windows"}):
+            wrapped=host_setup.windows_hook([r"C:\Program Files\Python\python.exe",*args[1:]])
+            self.assertIn("powershell.exe -NoProfile",wrapped)
+            self.assertIn("项目 '' & 组",wrapped)
+        for extra in ('%', chr(34), '$', '!', '^', chr(96)):
+            with self.assertRaises(SystemExit):
+                host_setup.windows_hook([args[0],launch+extra])
+
     def test_generated_shell_hooks_preserve_other_handlers_and_can_be_removed(self):
         f=self.f
         guard=f.home/".codex/AGENTS.md"

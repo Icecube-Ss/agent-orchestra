@@ -5,6 +5,7 @@ import tarfile
 import json
 import os
 from pathlib import Path
+import re
 import shlex
 import sys
 import tempfile
@@ -35,23 +36,29 @@ def checked(root,rel):
     return path
 
 
+def windows_hook(args):
+    """Skip PowerShell startup for executables both cmd and PowerShell accept as bare paths."""
+    if any(any(c in arg for c in '"%$!^\x60') for arg in args):
+        raise SystemExit("This Windows path cannot safely be used in a shell hook.")
+    if re.fullmatch(r"[A-Za-z]:\\[A-Za-z0-9_.\\-]+",args[0]):
+        # The profile directory may contain spaces, CJK characters and apostrophes.
+        return args[0]+" "+" ".join('"'+arg+'"' for arg in args[1:])
+    quoted=" ".join("'"+s.replace("'","''")+"'" for s in args)
+    shell=str(Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe")
+    if any(c in shell for c in ' "&%$!^()|<>\x60'):
+        raise SystemExit("Cannot use Windows PowerShell safely from this path.")
+    return (shell+' -NoProfile -NonInteractive -Command "'
+            '[Console]::OutputEncoding=[Text.UTF8Encoding]::new(0); & '
+            +quoted+'; exit (Get-Variable LASTEXITCODE -ValueOnly)"')
+
+
 def group(launch,client,mode):
     args=[sys.executable,"-I","-X","utf8",str(launch),"client",client,"hook",mode]
     if any("\r" in arg or "\n" in arg for arg in args):raise ValueError("Unsupported path")
     if client=="zcode":
         handler=dict(type="process",command=args[0],args=args[1:],enabled=True,timeoutMs=90000)
     else:
-        if os.name=="nt":
-            if any(any(c in arg for c in '"%$!^\x60') for arg in args):
-                raise SystemExit("This Windows path cannot safely be used in a shell hook.")
-            quoted=" ".join("'"+s.replace("'","''")+"'" for s in args)
-            shell=str(Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe")
-            if any(c in shell for c in ' "&%$!^()|<>\x60'):
-                raise SystemExit("Cannot use Windows PowerShell safely from this path.")
-            cmd=(shell+' -NoProfile -NonInteractive -Command "'
-                 '[Console]::OutputEncoding=[Text.UTF8Encoding]::new(0); & '
-                 +quoted+'; exit (Get-Variable LASTEXITCODE -ValueOnly)"')
-        else:cmd=shlex.join(args)
+        cmd=windows_hook(args) if os.name=="nt" else shlex.join(args)
         handler=dict(type="command",command=cmd,timeout=90)
     return {"hooks":[handler]}
 

@@ -238,6 +238,7 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 </div>
 <section id="usagePage" hidden aria-labelledby="usageTitle">
   <div class="bar"><h2 id="usageTitle"></h2><div class="row"><select id="uYear"></select><button id="uRefresh"></button></div></div>
+  <div class="bar"><label><input type="checkbox" id="uAuto" checked><span id="uAutoLabel"></span></label><small id="uChecked"></small></div>
   <p id="uMessage" role="status"></p>
   <div id="uData" hidden>
     <div id="uNumbers"></div>
@@ -1418,28 +1419,84 @@ function usagePanel(){
   }
   $('uEndpoints').replaceChildren(el('span',days[0]),el('span',days.at(-1)))
  }
- async function refresh(){
-  text('uMessage',bi('加载中…','Loading…'));$('uRefresh').disabled=true
-  try{
-   const res=await fetch('/usage',{headers:{'X-Session':token}})
-   if(!res.ok)throw Error()
-   rows=await res.json()
-   const old=year.value,years=[...new Set([String(new Date().getFullYear()),...rows.map(r=>r.day.slice(0,4))])].sort().reverse()
-   year.replaceChildren(...years.map(y=>new Option(y,y)))
-   if(years.includes(old))year.value=old
-   $('uData').hidden=false
-   text('uMessage',rows.length?'':bi('暂无记录。首次通过协作卡片调用外部服务后，点击刷新。未记录的历史用量无法补回。','No calls recorded. Refresh after the first external call. Unrecorded history cannot be recovered.'))
-   draw()
-  }catch{$('uData').hidden=true;text('uMessage',bi('无法读取统计，请刷新或重新打开设置。','Usage unavailable. Refresh or reopen settings.'))}
-  finally{$('uRefresh').disabled=false}
+ const auto=$('uAuto'),page=$('usagePage'),manual=$('uRefresh')
+ text('uAutoLabel',bi('每 10 秒刷新','Refresh every 10 seconds'))
+ const pollMs=10000
+ let timer,busy=false,stopped=false,signature=null,latestYear
+ function visible(){return !page.hidden&&!document.hidden}
+ function schedule(){
+  clearTimeout(timer)
+  if(auto.checked&&visible()&&!busy&&!stopped)timer=setTimeout(()=>refresh(true),pollMs)
  }
- year.onchange=range.onchange=draw;$('uRefresh').onclick=refresh
+ function resume(){
+  if(auto.checked&&visible()&&!stopped)refresh(true)
+  else schedule()
+ }
+ function status(message){
+  if($('uMessage').textContent!==message)text('uMessage',message)
+ }
+ async function refresh(background=false){
+  if(busy||page.hidden||(background&&(!auto.checked||!visible()||stopped)))return
+  clearTimeout(timer)
+  busy=true
+  if(!background){
+   stopped=false
+   manual.disabled=true
+   status(bi('加载中…','Loading…'))
+  }
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000)
+  try{
+   const headers={'X-Session':token}
+   if(background)headers['X-Usage-Poll']='1'
+   const res=await fetch('/usage',{headers,cache:'no-store',signal:controller.signal})
+   if(!res.ok){
+    stopped=res.status!==503
+    throw Error()
+   }
+   const next=await res.json(),now=new Date()
+   if(!Array.isArray(next))throw Error()
+   const key=JSON.stringify([now.toDateString(),next])
+   // Keep focus, the expanded details and the heatmap hover intact on idle polls.
+   if(signature!==key){
+    rows=next
+    const current=String(now.getFullYear()),old=year.value
+    const years=[...new Set([current,...rows.map(r=>r.day.slice(0,4))])].sort().reverse()
+    if(years.join()!==Array.from(year.options,o=>o.value).join()){
+     year.replaceChildren(...years.map(y=>new Option(y,y)))
+     year.value=old!==latestYear&&years.includes(old)?old:current
+    }
+    latestYear=current
+    draw()
+    signature=key
+   }
+   $('uData').hidden=false
+   text('uChecked',bi('上次检查 ','Last checked ')+now.toLocaleTimeString(english?'en-US':'zh-CN',{hour12:false}))
+   status(rows.length?'':bi('暂无记录。协作卡片调用外部服务后，这里会显示用量。未记录的历史用量无法补回。','No calls recorded. Usage appears after an external call through a card. Unrecorded history cannot be recovered.'))
+  }catch(error){
+   if(error instanceof TypeError)stopped=true
+   const stale=signature===null?'':bi('当前显示上次读取的结果。','Showing the last available data. ')
+   status(stale+(stopped?bi('连接已中断，请刷新或重新打开协作设置。','Disconnected. Refresh or reopen settings.'):bi('暂时无法更新用量，请稍后刷新。','Could not update usage. Try again shortly.')))
+  }finally{
+   clearTimeout(timeout)
+   manual.disabled=false
+   busy=false
+   schedule()
+  }
+ }
+ year.onchange=range.onchange=draw
+ manual.onclick=()=>refresh()
+ auto.onchange=()=>{if(auto.checked)refresh();else schedule()}
+ document.addEventListener('visibilitychange',resume)
+ window.addEventListener('focus',resume)
+ window.addEventListener('pagehide',()=>clearTimeout(timer))
+ window.addEventListener('pageshow',resume)
  button.onclick=()=>{
-  const show=$('usagePage').hidden
-  $('settingsPage').hidden=show;$('usagePage').hidden=!show
+  const show=page.hidden
+  $('settingsPage').hidden=show;page.hidden=!show
   button.setAttribute('aria-expanded',String(show))
   $('save').hidden=show;button.textContent=show?bi('返回设置','Back to settings'):title
   if(show)refresh()
+  else schedule()
  }
 }
 usagePanel()

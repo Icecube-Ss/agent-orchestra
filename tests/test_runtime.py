@@ -135,6 +135,23 @@ class Runtime(unittest.TestCase):
         usage.summary(clear=True)
         self.assertEqual(usage.summary(),[])
 
+    def test_only_manual_usage_checks_extend_editor_session(self):
+        from types import SimpleNamespace
+        handler=object.__new__(editor.Handler)
+        handler.path="/usage"
+        handler.server=SimpleNamespace(last=0, key=uuid.uuid4().hex)
+        handler.headers={"X-Usage-Poll":"1"}
+        handler.reply=lambda data,code=200:(code,data)
+        self.assertEqual(handler.api(False)[0],403)
+        self.assertEqual(handler.server.last,0)
+        handler.headers["X-Session"]=handler.server.key
+        self.assertEqual(handler.api(False),(200,[]))
+        self.assertEqual(handler.server.last,0)
+        del handler.headers["X-Usage-Poll"]
+        self.assertEqual(handler.api(False),(200,[]))
+        self.assertGreater(handler.server.last,0)
+        self.assertFalse(self.db.exists())
+
     def test_counts_and_dedup(self):
         for value in (None,True,-9,"12",2.5):
             self.assertIsNone(usage.count(dict(usage=dict(total_tokens=value))))

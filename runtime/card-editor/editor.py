@@ -137,7 +137,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(self.server.key)
         if self.path not in ('/usage','/external','/scope-list','/options','/check','/models','/signin','/language') or self.headers.get('X-Session')!=self.server.key:
             return self.reply('请重新打开桌面快捷方式',403)
-        self.server.last=time.monotonic()
+        # A visible statistics page must not keep an idle server alive.
+        if self.path!='/usage' or self.headers.get('X-Usage-Poll')!='1':
+            self.server.last=time.monotonic()
         try:
             import card_scope
             if self.path=='/usage':
