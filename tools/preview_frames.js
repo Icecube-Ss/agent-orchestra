@@ -40,6 +40,11 @@ function frame(number) {
   document.head.append(...document.body.querySelectorAll("style"), css)
   const sheet = node("div", "")
   sheet.id = "sheet"
+  const storyCopy = (folio, tag, title, copy) => node("div", "copy",
+    '<div class="brand">'+mark+' AGENT ORCHESTRA</div>'+
+    '<div class="folio">'+folio+' &nbsp; / &nbsp; '+tag+'</div>'+
+    '<div class="head">'+title+'</div><div class="subtitle">'+copy+'</div>'+
+    '<div class="sample">V0.4 &nbsp; · &nbsp; 示例配置</div>')
   if (number === 0) {
     sheet.className = "hero"
     const points = [[685,148,"#acb3ff","项目主导"],[836,105,"#85e3ff","实际执行"],[969,190,"#77f1cc","独立复核"]]
@@ -60,58 +65,82 @@ function frame(number) {
     const elements = selectors.flatMap(s=>[...document.querySelectorAll(s)])
     if(elements.length < selectors.length) throw Error("missing editor fields")
     panel.append(...elements)
-    sheet.append(node("div","copy",'<div class="brand">'+mark+' AGENT ORCHESTRA</div><div class="folio">0'+number+' &nbsp; / &nbsp; '+tag+'</div><div class="head">'+title+'</div><div class="subtitle">'+copy+'</div><div class="sample">V0.4 &nbsp; · &nbsp; 示例配置</div>'),panel)
-  } else if(number === 13) {
-    // Capture the review row twice from the same card. The editor handles the simulation.
+    sheet.append(storyCopy("0"+number, tag, title, copy), panel)
+  } else if (number === 13) {
+    // Read both outcomes from the editor for the same selected reviewer.
+    const review = () => one("#forecastRows > div:last-of-type")
     const preview = () => {
       const view = node("div", "reviewPreview")
-      view.append(one("#forecast > .bar").cloneNode(true),
-                  one("#forecastRows > div:last-of-type").cloneNode(true))
-      view.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"))
+      const toggle = one("#simulateRow").cloneNode(true)
+      toggle.removeAttribute("id")
+      toggle.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"))
+      const detail = review().querySelector("small").textContent
+      const [, model, effort] = detail.split(" · ")
+      const output = node("strong", "outcome")
+      output.textContent = model
+      const note = node("small", "detail")
+      note.textContent = (toggle.querySelector("input").checked ? "备选模型" : "默认模型") + " · " + effort
+      view.append(toggle, output, note)
       return view
     }
     const before = preview()
     one("#simulate").click()
     const after = preview()
-    sheet.className = "models"
-    const setup = node("section", "routes")
-    setup.append(one("#picks button[aria-pressed=true]"), one("#setup"))
-    const review = node("section", "compare")
-    review.append(one("#fields > fieldset"), before, after)
-    sheet.append(node("h2", "first", "<span>1</span>选择主备模型"), setup,
-                 node("h2", "second", "<span>2</span>预览模型切换"), review)
+
+    sheet.className = "leaf models"
+    const panel = node("section", "fragment")
+    const heading = node("div", "bar")
+    const policy = node("div", "row")
+    policy.append(one("#reviewPolicies label"), one("#reviewPolicies select"))
+    heading.append(one("#picks button[aria-pressed=true]"), policy)
+    const caption = node("div", "bar comparison")
+    const role = node("small", "")
+    role.textContent = review().firstChild.textContent
+    caption.append(one("#forecastTitle"), role)
+    const compare = node("div", "compare")
+    const arrow = node("span", "direction",
+      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>')
+    compare.append(before, arrow, after)
+    panel.append(heading, one("#zbox > .cols"), one("#backupRow"), one("#zbox > .actions"), caption, compare)
+    sheet.append(storyCopy("05–06", "智能切换", "额度用尽，<br>换哪个模型？",
+      "只有明确提示额度不足时，才会用另一额度组的备选模型重试一次。下次任务仍先用默认模型。"), panel)
     css.textContent += `
-      .models{display:grid;grid-template-columns:1fr 1fr;gap:16px 26px;padding:30px 34px 34px;
-        color:var(--ink);background:radial-gradient(ellipse at 95% 8%,#d4f4ee,transparent 55%),
-        linear-gradient(120deg,#e9eeff,#dfe9ff 65%,#edf6ff);font:17px/26px system-ui,sans-serif}
-      .models>h2{display:flex;align-items:center;gap:12px;font-size:25px;line-height:39px;letter-spacing:-.5px;color:#122443}
-      .models>h2 span{display:grid;place-items:center;font-size:18px;width:32px;height:32px;
-        border-radius:50%;color:white;background:#2756cd}
-      .models .second{grid-column:2;grid-row:1}
-      .models .second span{background:#08776f}
-      .models>section{border:1px solid #fff9;box-shadow:0 8px 22px #243f7110;padding:22px 24px}
-      .models .routes,.models .compare{display:flex;flex-direction:column;justify-content:space-between}
-      .models .routes>button{border-color:var(--accent);background:var(--tint);color:var(--accent);
-        text-align:left;font-weight:600;margin-bottom:6px}
-      .models #setup,.models fieldset,.models .policyPair{margin:0}
-      .models #setup .cols{grid-template-columns:1.3fr 1fr;gap:16px;margin-bottom:12px}
-      .models #setup small,.models .reviewPreview small{font-size:15px;line-height:23px}
-      .models .policyPair{display:block}
-      .models .policyPair .who,.models .policyPair small{display:none}
-      .models .policyPair>div:last-child{display:grid;grid-template-columns:auto 1fr;gap:16px}
-      .models .compare{gap:16px}
-      .models .reviewPreview{border-radius:12px;padding:4px 16px 14px;background:#f2f5fa}
-      .models .reviewPreview label{font-size:15px}
-      .models .reviewPreview>div+div{border-top:1px solid var(--line);padding-top:10px}
-      .models .reviewPreview small{display:block;margin-top:4px;color:#274ea8;font-weight:600}
-      .models .reviewPreview:last-child{background:#e7f8f4}
-      .models .reviewPreview:last-child input{accent-color:#08776f;outline:4px solid #14947e23;outline-offset:2px}
-      .models .reviewPreview:last-child small{color:#07695e}
-      .models #zmodel{border-color:#7597e8;background:#f4f7ff}
-      .models #backup{border-color:#51b5a6;background:#f0fbf8}
+      .models .subtitle{text-wrap:pretty}
+      .models .bar>button,.models .row label{white-space:nowrap}
+      .models .bar>button{color:var(--accent);background:var(--tint);border-color:var(--accent);font-weight:600}
+      .models .row select{min-width:146px}
+      .models .cols{grid-template-columns:1.22fr 1fr;gap:16px;margin:4px 0 0}
+      .models .actions{display:flex;gap:12px;margin:16px 0}
+      .models .actions .apply{color:var(--bg);background:var(--accent);border-color:var(--accent);font-weight:600}
+      .models .comparison{border-top:1px solid var(--line);padding:14px 0 12px}
+      .models .comparison strong{font-size:18px}
+      .models .compare{display:grid;grid-template-columns:1fr 36px 1fr;align-items:stretch}
+      .models .direction{display:grid;place-items:center;color:var(--note)}
+      .models .reviewPreview{padding:14px 16px;border-radius:12px;background:var(--bg)}
+      .models .reviewPreview label{min-height:0;font-size:15px;color:var(--note)}
+      .models .outcome{display:block;margin:10px 0 4px;font-size:22px;line-height:1.25;color:var(--accent)}
+      .models .reviewPreview:last-child{background:#102e2d;color:#96f0db}
+      .models .reviewPreview:last-child .outcome{color:inherit}
+      .models .reviewPreview:last-child input{accent-color:#96f0db}
+      .models .reviewPreview:last-child label,.models .reviewPreview:last-child .detail{color:#c5e7e1}
       @media(max-width:700px){
-        .models{grid-template-columns:1fr;padding:22px;gap:14px}
-        .models .second{grid-column:auto;grid-row:auto;margin-top:10px}
+        .models{display:block;padding:28px}
+        .models .copy{padding:0}
+        .models .brand{position:static}
+        .models .sample{top:34px;right:28px;bottom:auto;left:auto}
+        .models .folio{margin:28px 0 8px}
+        .models .head{margin:0 0 12px;font-size:34px}
+        .models .head br{display:none}
+        .models .subtitle{font-size:19px;line-height:1.55;margin-bottom:24px}
+        .models .fragment{padding:20px}
+        .models .fragment>.bar:first-child,.models .row{display:grid;grid-template-columns:auto auto;gap:8px}
+        .models .row select{min-width:114px}
+        .models .bar>button{padding-inline:10px}
+        .models .cols{grid-template-columns:1.25fr 1fr}
+        .models .compare{grid-template-columns:1fr;grid-template-rows:1fr 32px 1fr}
+        .models .direction svg{transform:rotate(90deg)}
+        .models .reviewPreview{padding:16px 18px}
+        .models .reviewPreview label,.models .detail{font-size:17px}
       }`
   } else {
     sheet.className = "board"

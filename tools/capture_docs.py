@@ -95,7 +95,6 @@ def capture(browser, number, path):
     errors = []
     page = editor(browser, errors)
     if number == 13:
-        page.emulate_media(color_scheme="light")
         page.locator("#picks button").filter(has_text=AG).first.click()
         page.locator("#list button").filter(has_text="Antigravity 独立复核").first.click()
         assert page.locator("#reviewPolicies select").input_value() == "smart"
@@ -133,13 +132,16 @@ def capture(browser, number, path):
     elif number == 8:
         assert page.locator("#scopeList label").count() == len(FOLDERS)
     elif number == 13:
+        assert page.locator("#sheet .brand").inner_text().strip() == "AGENT ORCHESTRA"
+        assert page.locator("#sheet .sample").is_visible()
         previews = page.locator("#sheet .reviewPreview")
         assert previews.count() == 2
         for index, field in enumerate(("#zmodel", "#backup")):
             preview = previews.nth(index)
             assert preview.locator("input").is_checked() == bool(index)
-            assert page.locator(field).input_value() in preview.inner_text()
+            assert page.locator(field).input_value() == preview.locator(".outcome").inner_text()
         assert "仅重试一次" in previews.last.inner_text()
+        assert previews.first.bounding_box()["y"] == previews.last.bounding_box()["y"]
     assert not page.locator("input[type=password]").count() or page.evaluate(
         """[...document.querySelectorAll('input[type=password]')].every(el => !el.value)""")
     page.locator("#sheet").screenshot(path=path, animations="disabled")
@@ -147,6 +149,8 @@ def capture(browser, number, path):
     if number == 13:
         page.set_viewport_size({"width": 540, "height": 1200})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert previews.first.bounding_box()["y"] < previews.last.bounding_box()["y"]
+        assert page.locator("#sheet .fragment").evaluate("e => e.scrollWidth <= e.clientWidth")
         page.locator("#sheet").screenshot(path=path.with_name("model-fallback-mobile.png"),
                                           animations="disabled")
     page.close()
