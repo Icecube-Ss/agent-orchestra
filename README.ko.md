@@ -29,6 +29,17 @@
 
 설정에서 [공식 API 또는 사용자 지정 서비스](docs/install.md#管理外部服务)를 추가할 수 있습니다. 새로운 구독형 클라이언트를 연동하려면 로컬 어댑터가 필요합니다. [기여 안내](CONTRIBUTING.md)를 참고하세요. 모든 실제 계정과 요금제를 시험한 것은 아닙니다. [테스트 범위](docs/verification.md)
 
+### 외부 서비스 3곳 연동 결과
+
+로컬 기록에서 Antigravity 호출 2건과 ZCode 호출 1건이 성공한 것을 확인했습니다. Alibaba Cloud Bailian은 연결 테스트만 진행했습니다. **한도는 각 제공자 화면에서 직접 확인했습니다. Agent Orchestra는 요금제 잔여 한도를 조회하지 않습니다.** 계정과 시간 정보는 제외했습니다.
+
+<p>
+  <picture>
+    <source media="(max-width: 700px)" srcset="docs/service-check-ko-mobile.png">
+    <img src="docs/service-check-ko.png" width="100%" alt="Antigravity 2회, ZCode 1회 호출이 성공했습니다. Bailian은 연결 테스트만 통과했습니다. 한도는 직접 확인했습니다.">
+  </picture>
+</p>
+
 ## 빠른 시작
 
 **Python 3.10 이상**과 pip를 준비하고 [main 브랜치 ZIP](https://github.com/Icecube-Ss/agent-orchestra/archive/refs/heads/main.zip)을 내려받아 압축을 모두 풉니다. 설치 전에 [설치 스크립트](install.py)와 [추가될 대화 지침](runtime/instructions.md)을 확인하세요.

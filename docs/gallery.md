@@ -2,7 +2,7 @@
 
 [返回首页](../README.md) · [安装与使用](install.md) · [服务与渠道](#服务与渠道) · [模型与额度](#模型与额度) · [时机与范围](#时机与范围) · [用量统计](#用量统计) · [离线预演](#离线预演)
 
-图集使用示例配置和模拟用量。分步说明图为便于阅读重新排版，设置全览、选项预览、主备模型对照和用量概览取自 V0.4.1 本机编辑器。点击图片可放大。
+协作设置图使用示例配置，用量概览图使用模拟数据。「三家外部服务实测」单独列出经脱敏的个人记录和人工核对的套餐额度。分步说明图为便于阅读重新排版，设置全览、选项预览、主备模型对照和用量概览取自 V0.4.1 本机编辑器。点击图片可放大。
 
 ## 一次代码复核
 
@@ -64,6 +64,17 @@
 ![添加外部服务对话框。支持 OpenAI Chat Completions、Anthropic Messages 和 Gemini generateContent。](external.png)
 
 </details>
+
+### 三家外部服务实测
+
+本机记录中，Antigravity 成功调用 2 次，ZCode 成功调用 1 次。阿里云百炼仅验证了连接，未验证完整任务。**套餐额度由我在各服务商后台手动核对。Agent Orchestra 不读取套餐余额。** 图中已移除账号和时间信息。
+
+<p>
+  <picture>
+    <source media="(max-width: 700px)" srcset="service-check-zh-mobile.png">
+    <img src="service-check-zh.png" width="100%" alt="本机调用成功记录与手动核对的服务商额度。Antigravity 成功 2 次，ZCode 成功 1 次，百炼仅通过连接测试。">
+  </picture>
+</p>
 
 ## 模型与额度
 

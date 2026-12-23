@@ -27,6 +27,17 @@
 
 接入范围可以继续扩展。[官方 API 目录和自定义服务](docs/install.md#管理外部服务)在设置页自助添加。新的订阅型客户端需要一个本机适配器，欢迎按[贡献指南](CONTRIBUTING.md)提交。各厂商真实账号与套餐尚未逐一验证，进度见[测试记录](docs/verification.md)。
 
+### 三家外部服务实测
+
+本机记录中，Antigravity 成功调用 2 次，ZCode 成功调用 1 次。阿里云百炼仅验证了连接，未验证完整任务。**套餐额度由我在各服务商后台手动核对。Agent Orchestra 不读取套餐余额。** 图中已移除账号和时间信息。
+
+<p>
+  <picture>
+    <source media="(max-width: 700px)" srcset="docs/service-check-zh-mobile.png">
+    <img src="docs/service-check-zh.png" width="100%" alt="本机调用成功记录与手动核对的服务商额度。Antigravity 成功 2 次，ZCode 成功 1 次，百炼仅通过连接测试。">
+  </picture>
+</p>
+
 ## 快速开始
 
 准备 **Python 3.10+** 和 pip，下载 [main 分支 ZIP](https://github.com/Icecube-Ss/agent-orchestra/archive/refs/heads/main.zip) 并完整解压。安装前请查看[安装脚本](install.py)和[将写入的会话规则](runtime/instructions.md)。

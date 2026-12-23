@@ -29,6 +29,17 @@
 
 設定から[公式 API や独自のサービス](docs/install.md#管理外部服务)を追加できます。新しいサブスクリプション型クライアントの連携にはローカルアダプターが必要です。[貢献ガイド](CONTRIBUTING.md)をご覧ください。実アカウントや契約プランをすべて検証したわけではありません。[検証範囲](docs/verification.md)
 
+### 外部サービス 3 社の動作確認
+
+ローカルの記録では Antigravity は 2 回、ZCode は 1 回の呼び出しに成功しました。Alibaba Cloud Bailian は接続テストのみの確認です。**利用枠は各社の画面で手動で確認しました。Agent Orchestra は契約残高を取得しません。** アカウント情報と日時は省いています。
+
+<p>
+  <picture>
+    <source media="(max-width: 700px)" srcset="docs/service-check-ja-mobile.png">
+    <img src="docs/service-check-ja.png" width="100%" alt="Antigravity は 2 回、ZCode は 1 回成功。Bailian は接続テストのみ成功。各社の利用枠は手動で確認しました。">
+  </picture>
+</p>
+
 ## クイックスタート
 
 **Python 3.10 以上**と pip を用意し、[main ブランチの ZIP](https://github.com/Icecube-Ss/agent-orchestra/archive/refs/heads/main.zip) をすべて展開します。事前に[インストーラー](install.py)と[書き込まれるチャットの指示](runtime/instructions.md)を確認してください。

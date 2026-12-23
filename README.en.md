@@ -29,6 +29,17 @@ If you already work in Codex and have a subscription to Antigravity or ZCode, yo
 
 Add [official APIs or a custom service](docs/install.md#管理外部服务) in settings. A new subscription client needs a local adapter. See the [contribution guide](CONTRIBUTING.md) and [coverage notes](docs/verification.md). We have not tested every real account or plan.
 
+### Three external services tested
+
+The local log shows two successful Antigravity calls and one ZCode call. For Alibaba Cloud Bailian, only the connection test was verified. **I checked the quotas manually on each provider’s site or in its app. Agent Orchestra does not read plan balances.** Account and timing details have been omitted.
+
+<p>
+  <picture>
+    <source media="(max-width: 700px)" srcset="docs/service-check-en-mobile.png">
+    <img src="docs/service-check-en.png" width="100%" alt="Local records show 2 successful Antigravity calls, 1 ZCode call and a successful Bailian connection test. Quotas were checked manually.">
+  </picture>
+</p>
+
 ## Quick start
 
 Install **Python 3.10+** and pip. Download the [main branch ZIP](https://github.com/Icecube-Ss/agent-orchestra/archive/refs/heads/main.zip) and extract it completely. Review the [installer](install.py) and the [chat instructions it writes](runtime/instructions.md).

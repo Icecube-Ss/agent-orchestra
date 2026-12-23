@@ -29,6 +29,17 @@ Si vous programmez dans Codex et disposez aussi d’un abonnement à Antigravity
 
 Vous pouvez ajouter des [API officielles ou des services personnalisés](docs/install.md#管理外部服务) dans les réglages. Pour un nouveau client par abonnement, il faut un adaptateur local. Consultez le [guide de contribution](CONTRIBUTING.md). Tous les comptes et forfaits réels n’ont pas été vérifiés. [Périmètre des tests](docs/verification.md)
 
+### Essai de trois services externes
+
+Le journal local indique deux appels réussis à Antigravity et un à ZCode. Pour Alibaba Cloud Bailian, seul le test de connexion a été vérifié. **J’ai relevé les quotas manuellement sur les pages des fournisseurs. Agent Orchestra ne consulte pas le solde des forfaits.** Les identifiants et les indications de date et d’heure ont été retirés.
+
+<p>
+  <picture>
+    <source media="(max-width: 700px)" srcset="docs/service-check-fr-mobile.png">
+    <img src="docs/service-check-fr.png" width="100%" alt="Le journal indique 2 appels réussis à Antigravity, 1 à ZCode et un test de connexion réussi à Bailian. Les quotas ont été relevés à la main.">
+  </picture>
+</p>
+
 ## Démarrage rapide
 
 Installez **Python 3.10 ou une version ultérieure** et pip. Téléchargez [l’archive ZIP de main](https://github.com/Icecube-Ss/agent-orchestra/archive/refs/heads/main.zip) et extrayez-la en entier. Examinez [le programme d’installation](install.py) et [les consignes qui seront ajoutées](runtime/instructions.md).
