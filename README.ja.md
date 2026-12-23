@@ -66,7 +66,7 @@
 
 カードだけを変更した場合は **Save options** を押します。表示範囲の変更は下書きのまま残ります。項目の右側にあるチェックボックスで[複数項目をまとめて削除](docs/gallery.md#批量删除选项)できます。確認画面に項目名が表示され、先頭の項目は保護されます。一覧の上部には件数と[保存できる残り容量](docs/install.md#预览与保存)が表示されます。
 
-[サービス一覧](docs/service-sign-in.png)では、ログイン状態と実行経路の有効・無効を区別します。BigModel（中国本土）と Z.AI（海外）は ZCode にまとめています。**Restore defaults** を使うと、既存の設定とカードを維持しながら、削除した標準サービスを一覧に戻せます。
+[サービス一覧](docs/service-sign-in.png)にはログイン方法と有効・無効の状態が表示されます。OpenAI に「このセッション」と表示される場合、サブスクリプションを使用するのは現在の Codex セッションだけです。BigModel（中国本土）と Z.AI（海外）は ZCode にまとめています。**Restore defaults** を使うと、既存の設定とカードを維持しながら、削除した標準サービスを一覧に戻せます。
 
 サブスクリプションと API キーを切り替えるには、切り替え先を有効にして保存します。役割分担は維持されます。**サービス自体を無効にすると関連カードが削除されます。** 一時的に隠す場合は該当する選択肢だけを無効にしてください。
 
@@ -115,7 +115,7 @@ Bailian と Ark は役割ごとに既定モデルまたは予備モデルを固�
 
 ### 検証状況
 
-[main の自動テスト](https://github.com/Icecube-Ss/agent-orchestra/actions/workflows/portable.yml?query=branch%3Amain)は Windows、macOS 15 Intel、Ubuntu と Python 3.10、3.13 の 6 通りで実行します。各ジョブで導入、再導入、69 件の単体テスト、オフラインパッケージ作成を確認します。上記 10 クライアントの 12 個の MCP 入口は模擬レビューで検証します。Python 3.13 では Antigravity SDK と DSH の質問 API も、Ubuntu 3.13 ではさらにブラウザー操作と DSH プラグインパッケージも確認します。
+[main の自動テスト](https://github.com/Icecube-Ss/agent-orchestra/actions/workflows/portable.yml?query=branch%3Amain)は Windows、macOS 15 Intel、Ubuntu と Python 3.10、3.13 の 6 通りで実行します。各ジョブで導入、再導入、74 件の単体テスト、オフラインパッケージ作成を確認します。上記 10 クライアントの 12 個の MCP 入口は模擬レビューで検証します。Python 3.13 では Antigravity SDK と DSH の質問 API も、Ubuntu 3.13 ではさらにブラウザー操作と DSH プラグインパッケージも確認します。
 
 テストは合成メッセージとローカルの模擬サービスを使用します。**全クライアントへの実ログインや課金を伴う呼び出しは行っていません。** ヘッドレスの Antigravity SDK は外部送信の確認でキャンセルし、模擬レビュアーの受信は 0 件でした。別のテストクライアントで明示的に承認し、1 件の送信を確認しました。[検証記録と再現手順](docs/verification.md)
 

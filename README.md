@@ -64,7 +64,7 @@
 
 只改卡片时，点编辑区的「保存选项」，弹卡范围的改动会保留为草稿。勾选卡片右侧的复选框可[批量删除](docs/gallery.md#批量删除选项)。确认前可以逐一核对名称，第一项始终保留。列表上方会显示选项数量和[剩余保存容量](docs/install.md#预览与保存)。
 
-[服务列表](docs/service-sign-in.png)分别标明订阅登录和渠道启用状态。ZCode 的 BigModel（中国大陆）与 Z.AI（国际）共用一个入口。误删了内置服务，可点「恢复默认」补回缺少的入口，已有配置和卡片保持不变。
+[服务列表](docs/service-sign-in.png)按「登录方式 · 启用状态」显示。OpenAI 标注「本会话」时，仅当前 Codex 会话在使用订阅。ZCode 的 BigModel（中国大陆）与 Z.AI（国际）共用一个入口。误删了内置服务，可点「恢复默认」补回缺少的入口，已有配置和卡片保持不变。
 
 同一服务的订阅与 API Key 只能启用一个。要切换渠道，在目标页点「启用服务」并保存，卡片分工会保留。**直接停用服务会删除关联卡片**。只想暂时隐藏一个组合时，请用「停用选项」。
 
@@ -113,7 +113,7 @@ Antigravity 只有在明确收到额度不足的提示时才用备选模型**重
 
 ### 当前测试情况
 
-[主分支自动化测试](https://github.com/Icecube-Ss/agent-orchestra/actions/workflows/portable.yml?query=branch%3Amain)覆盖 Windows、macOS 15 Intel、Ubuntu 与 Python 3.10、3.13 的六种组合。每组都运行安装与重装测试、69 项单元测试和离线打包。用模拟复核请求检查了上表 10 种客户端的 12 个 MCP 入口。Python 3.13 增测 Antigravity SDK 和 DSH 提问接口。Ubuntu 的 3.13 任务还验证了浏览器交互和 DSH 插件包。
+[主分支自动化测试](https://github.com/Icecube-Ss/agent-orchestra/actions/workflows/portable.yml?query=branch%3Amain)覆盖 Windows、macOS 15 Intel、Ubuntu 与 Python 3.10、3.13 的六种组合。每组都运行安装与重装测试、74 项单元测试和离线打包。用模拟复核请求检查了上表 10 种客户端的 12 个 MCP 入口。Python 3.13 增测 Antigravity SDK 和 DSH 提问接口。Ubuntu 的 3.13 任务还验证了浏览器交互和 DSH 插件包。
 
 测试使用构造的消息和本机模拟服务。**没有逐个登录厂商桌面客户端，也没有发起真实计费调用。** Antigravity 的无界面 SDK 在外发确认时取消，模拟复核服务收到 0 次请求。另用明确批准的测试客户端验证单次发送。[测试证据与复现步骤](docs/verification.md)
 

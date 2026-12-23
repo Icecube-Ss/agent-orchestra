@@ -66,7 +66,7 @@ The default installer backs up and updates `~/.codex/AGENTS.md` for your user ac
 
 **Save options** saves the card list and leaves visibility edits in draft. Check the boxes beside cards to [delete several together](docs/gallery.md#批量删除选项). Review their names before confirming. The first option is protected. The list shows the count and [remaining save capacity](docs/install.md#预览与保存).
 
-The [service list](docs/service-sign-in.png) distinguishes subscription sign-in from an enabled task route. BigModel (mainland China) and Z.AI (international) share the ZCode entry. **Restore defaults** brings back missing built-in entries without changing existing settings or cards.
+The [service list](docs/service-sign-in.png) shows the sign-in method and whether the service is enabled. For OpenAI, “this session” means only the current Codex session is using the subscription. BigModel (mainland China) and Z.AI (international) share the ZCode entry. **Restore defaults** brings back missing built-in entries without changing existing settings or cards.
 
 To switch between a subscription and an API key, enable the destination and save. Roles are preserved. **Disabling the service directly removes its cards.** Use **Disable option** to hide a single combination temporarily.
 
@@ -115,7 +115,7 @@ The **host** is where you enter your task. Clients share settings and cards, but
 
 ### Test coverage
 
-[CI on main](https://github.com/Icecube-Ss/agent-orchestra/actions/workflows/portable.yml?query=branch%3Amain) covers Windows, macOS 15 Intel and Ubuntu with Python 3.10 and 3.13. All six jobs check installation, reinstallation, 69 unit tests and offline packaging. Simulated review requests cover 12 MCP entry points across the 10 clients above. Python 3.13 also exercises the Antigravity SDK and the DSH question API. The Ubuntu 3.13 job adds browser interactions and the DSH plugin package.
+[CI on main](https://github.com/Icecube-Ss/agent-orchestra/actions/workflows/portable.yml?query=branch%3Amain) covers Windows, macOS 15 Intel and Ubuntu with Python 3.10 and 3.13. All six jobs check installation, reinstallation, 74 unit tests and offline packaging. Simulated review requests cover 12 MCP entry points across the 10 clients above. Python 3.13 also exercises the Antigravity SDK and the DSH question API. The Ubuntu 3.13 job adds browser interactions and the DSH plugin package.
 
 The tests use synthetic messages and local services. **They do not sign in to every desktop client or make billable calls.** The headless Antigravity SDK cancelled the outgoing request at confirmation. The mock reviewer received zero requests. A separate test client approved one send. [Evidence and reproduction steps](docs/verification.md)
 

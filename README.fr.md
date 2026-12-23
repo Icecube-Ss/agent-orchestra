@@ -66,7 +66,7 @@ Par défaut, le programme sauvegarde puis met à jour le fichier utilisateur `~/
 
 **Save options** enregistre la liste des cartes et garde en brouillon les modifications de visibilité. Cochez les cases à droite des cartes pour [en supprimer plusieurs](docs/gallery.md#批量删除选项). Vérifiez les noms avant de confirmer. Le premier choix est protégé. Le nombre d’options et la [capacité restante](docs/install.md#预览与保存) figurent au-dessus de la liste.
 
-La [liste des services](docs/service-sign-in.png) distingue la connexion à un abonnement de l’activation du mode d’appel. BigModel (Chine continentale) et Z.AI (international) partagent la même entrée ZCode. **Restore defaults** rétablit les services intégrés manquants en conservant vos réglages et vos cartes.
+La [liste des services](docs/service-sign-in.png) indique le mode de connexion et l’état d’activation. Pour OpenAI, la mention « cette session » signifie que seule la session Codex en cours utilise l’abonnement. BigModel (Chine continentale) et Z.AI (international) partagent la même entrée ZCode. **Restore defaults** rétablit les services intégrés manquants en conservant vos réglages et vos cartes.
 
 Pour passer de l’abonnement à la clé API ou inversement, activez le mode souhaité et enregistrez. Les rôles restent en place. **Désactiver directement un service supprime les cartes associées.** Pour masquer une combinaison temporairement, désactivez simplement l’option.
 
@@ -115,7 +115,7 @@ Le **client hôte** est celui dans lequel vous saisissez la tâche. Les cartes e
 
 ### Couverture des tests
 
-[Les tests de main](https://github.com/Icecube-Ss/agent-orchestra/actions/workflows/portable.yml?query=branch%3Amain) couvrent Windows, macOS 15 Intel et Ubuntu avec Python 3.10 et 3.13, soit six combinaisons. Chacune vérifie l’installation, la réinstallation, 69 tests unitaires et la création du paquet hors ligne. Des demandes de relecture simulées couvrent 12 points d’entrée MCP pour les 10 clients ci-dessus. Python 3.13 teste aussi le SDK Antigravity et l’API de questions DSH. Sous Ubuntu avec Python 3.13 s’ajoutent les interactions dans le navigateur et le paquet du module DSH.
+[Les tests de main](https://github.com/Icecube-Ss/agent-orchestra/actions/workflows/portable.yml?query=branch%3Amain) couvrent Windows, macOS 15 Intel et Ubuntu avec Python 3.10 et 3.13, soit six combinaisons. Chacune vérifie l’installation, la réinstallation, 74 tests unitaires et la création du paquet hors ligne. Des demandes de relecture simulées couvrent 12 points d’entrée MCP pour les 10 clients ci-dessus. Python 3.13 teste aussi le SDK Antigravity et l’API de questions DSH. Sous Ubuntu avec Python 3.13 s’ajoutent les interactions dans le navigateur et le paquet du module DSH.
 
 Les tests utilisent des messages synthétiques et des services locaux simulés. **Ils ne comportent ni connexion réelle à chaque client de bureau ni appel facturé.** Le SDK Antigravity sans interface graphique a annulé l’envoi au moment de la confirmation. Le service de relecture simulé n’a rien reçu. Un client de test distinct a autorisé explicitement un envoi unique. [Résultats et étapes de reproduction](docs/verification.md)
 
