@@ -54,6 +54,21 @@ def trend_controls(page,today):
     page.set_viewport_size({"width":390,"height":860})
 
 
+def check_option_actions(page):
+    """Save stays between enable/disable and deletion, including on small screens."""
+    assert page.locator("#optionActions > button").evaluate_all("els=>els.map(el=>el.id)")==["enabled","saveOptions","del"]
+    assert page.locator("#cardEditor footer button").evaluate_all("els=>els.map(el=>el.id)")==["reset","undo"]
+    size=page.viewport_size
+    for width in (1650,1024,851,800,390,320):
+        page.set_viewport_size({"width":width,"height":900})
+        buttons=[page.locator("#"+name).bounding_box() for name in ("enabled","saveOptions","del")]
+        assert all(b["width"]>=44 and b["height"]>=44 and b["x"]>=0 and b["x"]+b["width"]<=width for b in buttons),(width,buttons)
+        for left,right in zip(buttons,buttons[1:]):
+            assert abs(left["y"]-right["y"])<1 and left["x"]+left["width"]<right["x"],(width,buttons)
+        assert page.locator("#undo").bounding_box()["y"]>buttons[1]["y"]+buttons[1]["height"]
+    page.set_viewport_size(size)
+
+
 def option_controls(page,folder):
     """Exercise draft display, read-only preview and both save scopes on a real temporary file."""
     path=folder/"options.json"
@@ -113,6 +128,7 @@ def option_controls(page,folder):
     page.keyboard.press("Escape")
     assert page.is_hidden("#optionPreview") and not posts
     assert page.inner_text("#enabled")=="停用选项"
+    check_option_actions(page)
     page.click("#enabled")
     assert page.inner_text("#enabled")=="启用选项"
     page.click("#preview")
@@ -160,6 +176,7 @@ def option_controls(page,folder):
     assert page.locator("#list input:checked").count()==3
     page.uncheck("#all")
     assert page.locator("#list input:checked").count()==2 and page.is_enabled("#del")
+    check_option_actions(page)
     page.locator("#list input").nth(2).uncheck()
     assert page.locator("#selectAll").evaluate("el=>el.indeterminate")
     page.locator("#list button").nth(1).click()
@@ -258,6 +275,15 @@ def service_defaults(page,folder):
     assert page.locator("#scopePanel").evaluate("e=>e.open") and page.is_visible("#trigger-first")
     assert page.is_disabled("#enabled") and page.inner_text("#enabled")=="始终启用"
     assert page.locator("#optionActions #enabled").count()==1
+    for kind in ("threads","folders"):
+        page.select_option("#scopeKind",kind)
+        style=page.locator("#inheritHelp").evaluate("""el=>{
+            const s=getComputedStyle(el)
+            return [s.fontFamily.split(',')[0],s.fontWeight,parseFloat(s.fontSize),
+                    parseFloat(s.lineHeight),s.color===getComputedStyle(document.body).color,el.scrollWidth<=el.clientWidth]
+        }""")
+        assert "Cascadia Mono" in style[0] and style[1]=="400" and style[2]>=16,style
+        assert style[3]>=style[2]*1.5 and all(style[4:]),style
     page.click("#scopeTitle")
     assert page.is_hidden("#trigger-first")
     page.click("#scopeTitle")
@@ -467,7 +493,9 @@ def model_controls(page,folder):
     check_bounds()
     row("qwen3.7-plus").click(button="right")
     page.click("#removeModel")
-    assert "qwen3.7-plus" in page.inner_text("#modelTitle")
+    remove_dialog=page.get_by_role("dialog",name="从列表删除「qwen3.7-plus」？",exact=True)
+    assert remove_dialog.is_visible() and remove_dialog.get_by_role("heading").is_visible()
+    assert page.locator("#modelTitle").count()==1 and "qwen3.7-plus" not in page.inner_text("#modelTitle")
     page.click("#cancelModel")
     assert not prefs.exists() and not calls
     assert page.input_value("#directBackupSelect")=="qwen3.7-plus"
@@ -520,6 +548,7 @@ def model_controls(page,folder):
     page.press("#directBackupSelect","Space")
     page.keyboard.press("End")
     page.keyboard.press("Enter")
+    assert page.get_by_role("dialog",name="恢复此渠道已删除的模型？",exact=True).is_visible()
     confirm()
     assert "qwen3.7-plus" in options() and page.input_value("#directBackupSelect")=="example-new"
     assert json.loads(prefs.read_text(encoding="utf8"))=={}
@@ -548,6 +577,69 @@ def model_controls(page,folder):
     assert calls==["removeModel","listPlanModels","listPlanModels","restoreModels","listPlanModels"]
     page.set_viewport_size({"width":1280,"height":720})
     page.unroute("**/models",intercept)
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_selector("#app")
+
+def antigravity_swap(page):
+    """Interchange model/effort pairs in a draft, without touching live providers."""
+    ag="Antigravity"
+    main,alt="Claude Opus 5.5","Gemini Carbon"
+    def choose(name):
+        page.locator("#picks button").filter(has_text=name).first.click()
+    def values():
+        return [page.input_value("#"+name) for name in ("zmodel","effort","backup","backupLevel")]
+    original=[main,"high",alt,"low"]
+    reversed_pair=[alt,"low",main,"high"]
+    profile=page.evaluate("""() => {
+        const sub=profile.subscriptions.Antigravity
+        Object.assign(sub,{live:true,models:{
+            'Claude Opus 5.5':['medium','high'],'Gemini Carbon':['low','medium'],'Claude Sonnet':['low']},
+            pools:{'Claude Opus 5.5':'Claude / GPT','Gemini Carbon':'Gemini','Claude Sonnet':'Claude / GPT'},
+            route:{model:'Claude Opus 5.5',level:'high',backup:'Gemini Carbon',backupLevel:'low'}})
+        return structuredClone(profile)
+    }""")
+    calls=[]
+    def save(route):
+        data=route.request.post_data_json
+        calls.append(data)
+        profile["subscriptions"][ag]["route"]={k:data[k] for k in ("model","level","backup","backupLevel")}
+        route.fulfill(json=profile)
+    page.route("**/models",save)
+    choose(ag)
+    assert values()==original and page.is_enabled("#agSwap")
+    assert "Claude Sonnet" not in page.locator("#backup option").all_text_contents()
+    page.focus("#agSwap")
+    page.keyboard.press("Enter")
+    assert values()==reversed_pair and "Gemini" in page.inner_text("#poolHelp")
+    assert "Claude Sonnet" in page.locator("#backup option").all_text_contents()
+    page.click("#agSwap")
+    assert values()==original and not calls
+    page.select_option("#backup","")
+    assert page.is_disabled("#agSwap")
+    page.select_option("#backup",alt)
+    page.select_option("#backupLevel","low")
+    page.click("#agSwap")
+    with page.expect_response("**/language"):page.click("#language")
+    assert page.inner_text("#agSwap")=="Swap primary and backup" and values()==reversed_pair
+    assert not calls
+    with page.expect_response("**/models"):page.click("#savez")
+    assert calls==[dict(action="subscription",service=ag,model=alt,level="low",backup=main,backupLevel="high")]
+    page.wait_for_function("profile.subscriptions.Antigravity.route.model==='Gemini Carbon'")
+    with page.expect_response("**/language"):page.click("#language")
+    choose("ZCode")
+    assert not page.is_visible("#agSwap")
+    choose(ag)
+    assert values()==reversed_pair
+    page.click("#clearz")
+    assert values()==[main,"medium",alt,"medium"]
+    page.evaluate("() => {profile.subscriptions.Antigravity.live=false;routeForm('Antigravity')}")
+    assert page.is_disabled("#agSwap") and page.is_disabled("#savez")
+    page.evaluate("""() => {
+        profile.subscriptions.Antigravity.live=true
+        routeForm('Antigravity',false,{model:'Claude Opus 5.5',backup:'Claude Sonnet'})
+    }""")
+    assert not page.input_value("#backup") and page.is_disabled("#agSwap")
+    page.unroute("**/models",save)
     page.reload(wait_until="domcontentloaded")
     page.wait_for_selector("#app")
 
@@ -581,9 +673,9 @@ def editor_controls(page):
             listServices()
         }
     }""")
-    assert states[0]==["订阅登录 · 已启用（本会话）",True,0],states
-    assert states[1][0]=="订阅登录 · 未启用（待配置）"
-    assert states[3][0]=="API Key · 已启用（暂不可用）"
+    assert states[0]==["订阅登录 · 已启用",True,0],states
+    assert states[1][0]=="订阅登录 · 未配置"
+    assert states[3][0]=="API Key · 已启用"
     assert [s[1:] for s in states[1:]]==[[False,0],[False,0],[False,1],[True,1]],states
     # Account badges follow the enabled channel, not the currently selected tab.
     badges=page.evaluate("""() => {
@@ -618,12 +710,14 @@ def editor_controls(page):
     }""")
     assert badges["login"]==[["订阅登录 · 已启用",True]]*4,badges
     assert badges["idle"]==["订阅登录 · 未启用",False]
-    assert badges["host"]==["订阅登录 · 已启用（本会话）",True]
+    assert badges["host"]==["订阅登录 · 已启用",True]
     assert badges["keyless"]==["本地免密 · 已启用",True]
     assert badges["inactive"]==[["Token Plan · 未启用",False]]+[["API Key · 未启用",False]]*2
     assert badges["api"]+badges["custom"]==[["API Key · 已启用",True]]*8
     assert badges["plan"]==[[p+" · 已启用",True] for p in ("Token Plan","Ark Plan","Token Plan")]
-    assert badges["pending"]==[["订阅登录 · 已启用（登录待确认）",False]]*2
+    assert badges["pending"]==[["订阅登录 · 已启用",False]]*2
+    assert all(b.split(" · ")[-1] in {"未配置","未启用","已启用"}
+               for b in page.locator("#picks button small").all_text_contents())
     assert page.text_content("#app + p.notice")=="仅第一项固定保留，60 秒未选择时使用。外部服务会收到必要内容。OpenAI API 和 Claude API 按用量计费。"
     def submit(route):
         data=route.request.post_data_json
@@ -677,7 +771,8 @@ def editor_controls(page):
     assert page.input_value("#directEffort")==page.input_value("#directBackupEffort")=="high"
     assert not page.is_checked("#trigger-first") and page.is_enabled("#save")
     assert page.inner_text("#directLabel")=="Default model" and not calls
-    assert all(" · " in b and ("Enabled" in b or "Disabled" in b)
+    check_option_actions(page)
+    assert all(" · " in b and b.split(" · ")[-1] in {"Enabled","Disabled","Not configured"}
                for b in page.locator("#picks button small").all_text_contents())
     assert page.inner_text("#save")=="Save all" and page.inner_text("#saveOptions")=="Save options"
     assert page.inner_text("#preview")=="Preview options" and "AliBailian DeepSeek" in page.text_content("#bailianPreview")
@@ -765,6 +860,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.wait_for_selector("#app")
         settings_fields(page,folder)
         model_controls(page,folder)
+        antigravity_swap(page)
         editor_controls(page)
         option_controls(page,folder)
         assert page.inner_text('#usageTab')=='用量概览'
@@ -925,7 +1021,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             page.set_viewport_size({"width":width,"height":860})
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         assert not errors,errors
-        print("PASS card previews, daily trend, labeled scales, missing data, keyboard and hover, draft key toggles, storage paths, model labels, scoped saves, editor signals, sign-in methods and enabled states, model removal/restore, Token Plan discovery (mocked), draft language changes, headless usage, local day, hover reset, rollover, empty state, live updates, provider names, pending requests, paired titles, pause, manual refresh, recovery, coverage, 7/30 days, widths, English")
+        print("PASS card previews, daily trend, labeled scales, missing data, keyboard and hover, draft key toggles, storage paths, model labels, scoped saves, editor signals, three service states, option action layout, Antigravity model swap, model removal/restore, Token Plan discovery (mocked), draft language changes, headless usage, local day, hover reset, rollover, empty state, live updates, provider names, pending requests, paired titles, pause, manual refresh, recovery, coverage, 7/30 days, widths, English")
         browser.close()
     finally:
         server.terminate()

@@ -66,7 +66,7 @@ Par défaut, le programme sauvegarde puis met à jour le fichier utilisateur `~/
 
 **Save options** enregistre la liste des cartes et garde en brouillon les modifications de visibilité. Cochez les cases à droite des cartes pour [en supprimer plusieurs](docs/gallery.md#批量删除选项). Vérifiez les noms avant de confirmer. Le premier choix est protégé. Le nombre d’options et la [capacité restante](docs/install.md#预览与保存) figurent au-dessus de la liste.
 
-La [liste des services](docs/service-sign-in.png) indique le mode de connexion et l’état d’activation. Pour OpenAI, la mention « cette session » signifie que seule la session Codex en cours utilise l’abonnement. BigModel (Chine continentale) et Z.AI (international) partagent la même entrée ZCode. **Restore defaults** rétablit les services intégrés manquants en conservant vos réglages et vos cartes.
+La [liste des services](docs/service-sign-in.png) affiche le mode de connexion et l’un des trois états « Non configuré », « Désactivé » ou « Activé ». Les détails d’OpenAI distinguent la session en cours des appels indépendants. BigModel (Chine continentale) et Z.AI (international) partagent la même entrée ZCode. **Restore defaults** rétablit les services intégrés manquants en conservant vos réglages et vos cartes.
 
 Pour passer de l’abonnement à la clé API ou inversement, activez le mode souhaité et enregistrez. Les rôles restent en place. **Désactiver directement un service supprime les cartes associées.** Pour masquer une combinaison temporairement, désactivez simplement l’option.
 

@@ -247,6 +247,7 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 <div id="zbox" hidden>
 <div class="cols"><div><label for="zmodel">默认模型</label><select id="zmodel"></select></div><div><label for="effort">默认思考强度</label><select id="effort"></select></div></div>
 <div id="backupRow" class="cols"><div><label for="backup">备选模型</label><select id="backup"></select></div><div><label for="backupLevel">备选思考强度</label><select id="backupLevel"></select></div></div>
+<button id="agSwap" type="button" aria-describedby="poolHelp routeHelp" hidden disabled>互换主备模型</button>
 <small id="routeHelp"></small>
 <small id="poolHelp"></small>
 <small id="retryHelp">仅在明确提示额度不足时切换一次。下次任务仍优先使用默认模型。设置只影响本工具的独立调用。</small>
@@ -277,8 +278,8 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 <fieldset><legend>独立复核 · 可多选</legend><div id="review" class="row"></div><div id="reviewPolicies"></div></fieldset>
 <div id="forecast"><div class="bar"><strong id="forecastTitle"></strong><label id="simulateRow"><input id="simulate" type="checkbox"><span id="simulateText"></span></label></div><div id="forecastRows" aria-live="polite"></div></div></fieldset>
 <div id="summary" aria-live="polite"></div><p id="cardRoute" hidden></p>
-<div class="bar" id="optionActions"><div class="row"><button id="up">↑ 上移</button><button id="down">↓ 下移</button></div><button id="enabled" type="button"></button><button id="del" type="button" aria-haspopup="dialog" aria-controls="deleteCards">删除选项</button></div>
-<footer><button id="reset">恢复默认一项</button><div class="row"><button id="undo">撤销未保存更改</button><button id="saveOptions" type="button" aria-describedby="cardMsg" disabled>保存选项</button></div></footer>
+<div class="bar" id="optionActions"><div class="row"><button id="up">↑ 上移</button><button id="down">↓ 下移</button></div><button id="enabled" type="button"></button><button id="saveOptions" type="button" aria-describedby="cardMsg" disabled>保存选项</button><button id="del" type="button" aria-haspopup="dialog" aria-controls="deleteCards">删除选项</button></div>
+<footer><button id="reset">恢复默认一项</button><button id="undo">撤销未保存更改</button></footer>
 <small id="cardMsg"></small>
 </section></main>
 <p class="notice">仅第一项固定保留，60 秒未选择时使用。外部服务会收到必要内容。OpenAI API 和 Claude API 按用量计费。</p>
@@ -287,8 +288,8 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 <div id="modelActions" class="modelPopup" role="menu" hidden>
  <button id="removeModel" type="button" role="menuitem"></button>
 </div>
-<dialog id="confirmModel" aria-labelledby="modelTitle" aria-describedby="modelHint">
- <h2 id="modelTitle"></h2>
+<dialog id="confirmModel" aria-labelledby="confirmModelTitle" aria-describedby="modelHint">
+ <h2 id="confirmModelTitle"></h2>
  <p id="modelHint"></p>
  <div class="row"><button type="button" id="cancelModel" autofocus></button><button type="button" id="confirmModelAction"></button></div>
 </dialog>
@@ -425,6 +426,10 @@ header #msg{margin-inline:4px;font-size:.875rem}
 h2,summary{font-size:1.075rem;font-weight:650;letter-spacing:-.015em}
 p,small,#msg{font-size:.875rem}
 p.notice{font-size:.875rem;line-height:1.6}
+#inheritHelp{
+ font-family:"Cascadia Mono","SFMono-Regular",Consolas,"Microsoft YaHei UI","PingFang SC","Noto Sans SC","Noto Sans CJK SC",monospace;
+ font-size:1rem;font-weight:400;line-height:1.65;color:var(--ink);overflow-wrap:anywhere
+}
 button,input,select{border-radius:10px;min-height:44px;background:var(--control);border-color:var(--line);font-size:.9375rem}
 button,select{cursor:pointer}
 button{font-weight:550}
@@ -493,8 +498,19 @@ section{border:1px solid var(--edge);border-radius:16px;padding:20px;box-shadow:
 #cardRoute{padding:4px 0}
 #cardEditor>.bar:last-of-type{margin-top:auto;padding-top:8px}
 #cardEditor footer{border-color:var(--edge);margin-top:4px;padding-top:12px;gap:8px}
-#cardChoices .bar .row,#cardEditor footer .row{gap:8px}
-#cardEditor footer .row{margin-inline-start:auto;justify-content:flex-end}
+#cardEditor{container-type:inline-size}
+#optionActions{display:grid;grid-template-columns:max-content repeat(3,minmax(0,1fr));align-items:stretch}
+#optionActions button{padding-inline:8px;overflow-wrap:anywhere;text-wrap:balance}
+#optionActions .row{flex-wrap:nowrap;align-items:stretch}
+#cardChoices .bar .row{gap:8px}
+#cardEditor #undo{margin-inline-start:auto}
+@container (max-width:29rem){
+ #optionActions{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #optionActions .row{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container (max-width:19rem){
+ #optionActions button{font-size:.9375rem;padding-inline:4px}
+}
 #cardMsg{line-height:1.5;overflow-wrap:anywhere}
 #cardMsg:empty{display:none}
 #cardMsg.saved{color:var(--success)}
@@ -532,7 +548,7 @@ section{border:1px solid var(--edge);border-radius:16px;padding:20px;box-shadow:
 #modelActions{z-index:21}
 #removeModel{width:100%;color:var(--red);font-weight:600}
 #confirmModel .row{justify-content:flex-end;gap:10px}
-#confirmModel #modelTitle,#modelHint{overflow-wrap:anywhere}
+#confirmModelTitle,#modelHint{overflow-wrap:anywhere}
 #confirmModelAction.danger{color:var(--red);border-color:currentColor}
 #setup select[aria-expanded=true]{border-color:var(--accent)}
 @media(forced-colors:active){#modelPicker button[aria-pressed=true]{border-color:Highlight}}
@@ -586,9 +602,8 @@ section{border:1px solid var(--edge);border-radius:16px;padding:20px;box-shadow:
  #usagePage #uMonths{font-size:11px}
  #uDates table{min-width:520px}
  #cardChoices .bar,#cardEditor .bar{gap:8px}
- #serviceToolbar .row,#cardEditor #optionActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
- #optionActions .row{display:contents}
- #serviceToolbar button,#optionActions button{height:100%;padding-inline:8px;overflow-wrap:anywhere}
+ #serviceToolbar .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+ #serviceToolbar button{height:100%;padding-inline:8px;overflow-wrap:anywhere}
  #usagePage .bar{gap:8px}
  #cardChoices h2 small{display:block;margin:0}
  #list button{gap:8px;padding:8px}
@@ -1018,6 +1033,30 @@ function setLevels(field,name,value){
  el.value=Array.from(el.options).some(o=>o.value===value)?value:levels.includes('medium')?'medium':el.options[0].value
  el.disabled=!name||!levels.some(Boolean)
 }
+function updateAgSwap(){
+ const swap=$('agSwap')
+ swap.hidden=routeService!=='Antigravity'
+ swap.disabled=true
+ if(swap.hidden)return
+ const info=profile.subscriptions.Antigravity
+ const main=$('zmodel').value,backup=$('backup').value
+ const pool=info.pools?.[main],other=info.pools?.[backup]
+ const valid=info.live&&main&&backup&&pool&&other&&pool!==other&&
+  info.models[main]?.includes($('effort').value)&&info.models[backup]?.includes($('backupLevel').value)
+ swap.disabled=!valid
+ swap.title=!info.live?bi('请先重新检测可用模型。','Refresh the available models first.'):
+  valid?bi('同时互换模型和思考强度，保存模型设置后生效。','Swap models and reasoning levels. Save settings to apply.'):
+  bi('请选择不同额度组的默认和备选模型。','Select a primary and fallback from different quota groups.')
+}
+$('agSwap').onclick=()=>{
+ updateAgSwap()
+ if($('agSwap').disabled)return
+ // Snapshot both effort levels before rebuilding the pool-dependent selectors.
+ const draft={model:$('backup').value,level:$('backupLevel').value,
+  backup:$('zmodel').value,backupLevel:$('effort').value}
+ routeForm('Antigravity',false,draft)
+ $('feedback').textContent=bi('已互换模型和思考强度，点击「保存 Antigravity 设置」生效。','Models and reasoning levels swapped. Save Antigravity settings to apply.')
+}
 function backups(model,level){
  const info=profile.subscriptions[routeService],main=$('zmodel').value||info.active
  const opt=$('backup')
@@ -1030,16 +1069,18 @@ function backups(model,level){
  if(z){
   opt.replaceChildren()
   $('backupLevel').replaceChildren()
+  updateAgSwap()
   $('poolHelp').textContent=bi('ZCode 订阅模型共享资源池。额度不足时停止调用，不自动重试或改用 API Key。','ZCode models share a subscription quota. Calls stop when it runs out, without retries or switching to an API key.')
   return
  }
  $('poolHelp').textContent=
-   bi('当前额度组 · '+pool+'。仅可选择其他额度组。明确额度不足时重试一次，下次仍先用默认模型。','Quota group · '+pool+'. Retry once in a different group only on confirmed quota exhaustion. New tasks start with the primary model.')
+   bi('当前额度组 · '+(pool||'—')+'。仅可选择其他额度组。明确额度不足时重试一次，下次仍先用默认模型。','Quota group · '+(pool||'—')+'. Retry once in a different group only on confirmed quota exhaustion. New tasks start with the primary model.')
  if(ag&&model&&!allowed(model))$('poolHelp').textContent+=bi(' 原备选不符合条件，已排除。',' Previous fallback excluded.')
  opt.disabled=!main
  opt.value=main&&allowed(model)&&Object.hasOwn(info.models,model)?model:''
 
  setLevels('backupLevel',opt.value,level)
+ updateAgSwap()
 }
 function routeForm(service,reset=false,draft){
  routeService=service
@@ -1053,7 +1094,7 @@ function routeForm(service,reset=false,draft){
  setLevels('effort',main.value||info.active,r.level)
  backups(r.backup,r.backupLevel)
  const stale=(r.model&&!names.includes(r.model))||(r.backup&&!names.includes(r.backup))
- $('routeHelp').textContent=stale?L('已保存的模型不在当前列表，重新选择并保存后才会替换。'):ag&&!info.live?L('未能刷新模型列表，暂用缓存。'):service==='Claude Code'?L('使用 CLI 模型别名，实际可用性取决于账号和版本。'):service==='Codex CLI'?L('从本机模型目录读取可选档位。请指定默认模型后再选择备选。'):L('模型与思考强度可分别设置。')
+ $('routeHelp').textContent=stale?L('已保存的模型不在当前列表，重新选择并保存后才会替换。'):ag&&!info.live?L('未能刷新模型列表，暂用缓存。'):ag?bi('互换时思考强度随模型一起移动，保存后生效。','Reasoning levels move with their models. Save settings to apply.'):service==='Claude Code'?L('使用 CLI 模型别名，实际可用性取决于账号和版本。'):service==='Codex CLI'?L('从本机模型目录读取可选档位。请指定默认模型后再选择备选。'):L('模型与思考强度可分别设置。')
  $('savez').disabled=ag&&!info.live
  $('savez').textContent=L('保存 ')+service+L(' 设置')
 }
@@ -1061,7 +1102,7 @@ $('zmodel').onchange=()=>{
  setLevels('effort',$('zmodel').value||profile.subscriptions[routeService].active,'')
  backups($('backup').value,$('backupLevel').value)
 }
-$('backup').onchange=()=>setLevels('backupLevel',$('backup').value,'')
+$('backup').onchange=()=>{setLevels('backupLevel',$('backup').value,'');updateAgSwap()}
 $('clearz').onclick=()=>{routeForm(routeService,true);$('feedback').textContent=L('保存后恢复默认设置')}
 $('savez').onclick=()=>change({action:'subscription',service:routeService,model:$('zmodel').value,level:$('effort').value,...(routeService==='ZCode'?{}:{backup:$('backup').value,backupLevel:$('backupLevel').value})},routeService+L(' 设置已保存'))
 function arkLevels(){
@@ -1150,7 +1191,7 @@ function editModelList(menu,id,ctx){
  const removing=!!id
  const dialog=$('confirmModel'),ok=$('confirmModelAction'),cancel=$('cancelModel')
  const current=removing&&(primary.value===id||backup.value===id)
- $('modelTitle').textContent=removing?bi('从列表删除「'+id+'」？','Remove “'+id+'” from this list?'):
+ $('confirmModelTitle').textContent=removing?bi('从列表删除「'+id+'」？','Remove “'+id+'” from this list?'):
   bi('恢复此渠道已删除的模型？','Restore removed models for this connection?')
  $('modelHint').textContent=bi('仅影响本机当前渠道的默认和备选列表。不会修改已保存的接入设置或密钥。','Only the primary and fallback lists for this connection change. Saved settings and keys are unaffected.')+
   (current?bi(' 当前选择会清空。请重新选择或停用备选，再保存接入设置。',' Your current selection will clear. Choose a replacement or disable fallback, then save the connection.'):'')
@@ -1493,6 +1534,7 @@ function change(data,msg){
     state=await (await fetch('/check',{headers:{'X-Session':token}})).json()
     render()
    }
+   if(data.action==='subscription')render(true)
    if(data.action==='ark'){
     secondary('ark',profile.arkBackup,profile.arkBackupEffort)
     clearKey('apikey');$('apikey').placeholder=L('已保存，留空沿用原密钥')
@@ -1731,14 +1773,13 @@ function serviceBadge(badge,s,ids){
  const method=subscription?bi('订阅登录','Subscription'):
   [mmPlan,aliPlan].includes(route)?'Token Plan':route===arkPlan?'Ark Plan':
   local?bi('本地免密','Local, no key'):'API Key'
- let status=currentSession?bi('已启用（本会话）','Enabled (this session)'):active?L('已启用'):L('未启用')
- if(pending)status+=bi('（登录待确认）',' (sign-in unconfirmed)')
- else if(active&&!usable(active))status+=bi('（暂不可用）',' (unavailable)')
- else if(!active&&!state[route]?.ok)status+=bi('（待配置）',' (setup required)')
+ const status=currentSession||active?L('已启用'):state[route]?.ok?L('未启用'):bi('未配置','Not configured')
  badge.textContent=method+' · '+status
  if(currentSession)badge.title=route===cli?
   bi('当前 Codex 会话已启用。独立 Codex CLI 和 API 调用未启用。','Active in this Codex session. Separate Codex CLI and API calls are disabled.'):
   bi('仅在当前会话启用，独立调用渠道未启用。','Only this session is active. Separate calls are disabled.')
+ else if(pending)badge.title=bi('登录待确认，请在客户端登录后重新检测。','Sign-in unconfirmed. Sign in through the client and check again.')
+ else if(active&&!usable(active))badge.title=bi('渠道已启用，当前暂不可用。请检查接入设置。','The channel is enabled but unavailable. Check the connection settings.')
  else if(signedIn)badge.title=route==='ZCode'?bi('已检测到本机 ZCode 订阅登录记录，未联网验证有效期。','Local ZCode subscription sign-in detected. Expiry has not been checked online.'):bi('已检测到订阅登录会话，未检查套餐余额。','Subscription sign-in detected. Quota has not been checked.')
  badge.classList.toggle('connected',!!(currentSession||active&&usable(active)&&!pending))
 }
@@ -1750,6 +1791,7 @@ function listServices(){
   const name=document.createElement('span'),badge=document.createElement('small')
   name.textContent=labelService(s)
   serviceBadge(badge,s,ids)
+  if(badge.title)b.setAttribute('aria-description',badge.title)
   b.append(name,badge)
   b.setAttribute('aria-pressed',ids.includes(pick))
   b.onclick=()=>{if(!ids.includes(pick))selectService(preferredService(s))}
