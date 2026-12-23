@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="fr" viewBox="0 0 1080 312" width="1080" height="312" role="img" aria-labelledby="title desc" font-family="Segoe UI, Helvetica Neue, Arial, Yu Gothic UI, Malgun Gothic, sans-serif">
+  <title id="title">Agent Orchestra · Aperçu multiplateforme</title>
+  <desc id="desc">Une carte pour répartir le pilotage, l’exécution et la relecture indépendante.</desc>
+  <defs>
+    <radialGradient id="glow" cx=".78" cy=".55" r=".7"><stop stop-color="#203d76"/><stop offset=".66" stop-color="#111c39"/><stop offset="1" stop-color="#0f1929"/></radialGradient>
+    <linearGradient id="flow"><stop stop-color="#ac92ff" stop-opacity="0"/><stop offset=".33" stop-color="#aaa9ff"/><stop offset=".62" stop-color="#66cffe"/><stop offset="1" stop-color="#51d8be"/></linearGradient>
+  </defs>
+  <path fill="url(#glow)" d="M0 0H1080V312H0Z"/>
+  <g fill="none" stroke="url(#flow)" stroke-width="1.45" opacity=".67">
+    <path d="M490 118 C567 77 625 29 704 149 C755 225 784 171 835 103 C885 35 914 111 963 187 C1017 275 1061 253 1110 242"/>
+    <path d="M490 123 C567 86 625 38 704 149 C755 219 784 165 835 103 C885 41 914 117 963 187 C1017 268 1061 244 1110 232"/>
+    <path d="M490 128 C567 95 625 47 704 149 C755 213 784 159 835 103 C885 47 914 123 963 187 C1017 261 1061 235 1110 222"/>
+    <path d="M490 133 C567 104 625 56 704 149 C755 207 784 153 835 103 C885 53 914 129 963 187 C1017 254 1061 226 1110 212"/>
+    <path d="M490 138 C567 113 625 65 704 149 C755 201 784 147 835 103 C885 59 914 135 963 187 C1017 247 1061 217 1110 202"/>
+    <path d="M490 143 C567 122 625 74 704 149 C755 195 784 141 835 103 C885 65 914 141 963 187 C1017 240 1061 208 1110 192"/>
+    <path d="M490 148 C567 131 625 83 704 149 C755 189 784 135 835 103 C885 71 914 147 963 187 C1017 233 1061 199 1110 182"/>
+    <path d="M490 153 C567 140 625 92 704 149 C755 183 784 129 835 103 C885 77 914 153 963 187 C1017 226 1061 190 1110 172"/>
+    <path d="M490 158 C567 149 625 101 704 149 C755 177 784 123 835 103 C885 83 914 159 963 187 C1017 219 1061 181 1110 162"/>
+    <path d="M490 163 C567 158 625 110 704 149 C755 171 784 117 835 103 C885 89 914 165 963 187 C1017 212 1061 172 1110 152"/>
+    <path d="M490 168 C567 167 625 119 704 149 C755 165 784 111 835 103 C885 95 914 171 963 187 C1017 205 1061 163 1110 142"/>
+    <path d="M490 173 C567 176 625 128 704 149 C755 159 784 105 835 103 C885 101 914 177 963 187 C1017 198 1061 154 1110 132"/>
+    <path d="M490 178 C567 185 625 137 704 149 C755 153 784 99 835 103 C885 107 914 183 963 187 C1017 191 1061 145 1110 122"/>
+    <path d="M490 183 C567 194 625 146 704 149 C755 147 784 93 835 103 C885 113 914 189 963 187 C1017 184 1061 136 1110 112"/>
+    <path d="M490 188 C567 203 625 155 704 149 C755 141 784 87 835 103 C885 119 914 195 963 187 C1017 177 1061 127 1110 102"/>
+    <path d="M490 193 C567 212 625 164 704 149 C755 135 784 81 835 103 C885 125 914 201 963 187 C1017 170 1061 118 1110 92"/>
+    <path d="M490 198 C567 221 625 173 704 149 C755 129 784 75 835 103 C885 131 914 207 963 187 C1017 163 1061 109 1110 82"/>
+    <path d="M490 203 C567 230 625 182 704 149 C755 123 784 69 835 103 C885 137 914 213 963 187 C1017 156 1061 100 1110 72"/>
+    <path d="M490 208 C567 239 625 191 704 149 C755 117 784 63 835 103 C885 143 914 219 963 187 C1017 149 1061 91 1110 62"/>
+    <path d="M490 213 C567 248 625 200 704 149 C755 111 784 57 835 103 C885 149 914 225 963 187 C1017 142 1061 82 1110 52"/>
+    <path d="M490 218 C567 257 625 209 704 149 C755 105 784 51 835 103 C885 155 914 231 963 187 C1017 135 1061 73 1110 42"/>
+    <path d="M490 223 C567 266 625 218 704 149 C755 99 784 45 835 103 C885 161 914 237 963 187 C1017 128 1061 64 1110 32"/>
+    <path d="M490 228 C567 275 625 227 704 149 C755 93 784 39 835 103 C885 167 914 243 963 187 C1017 121 1061 55 1110 22"/>
+    <path d="M490 233 C567 284 625 236 704 149 C755 87 784 33 835 103 C885 173 914 249 963 187 C1017 114 1061 46 1110 12"/>
+    <path d="M490 238 C567 293 625 245 704 149 C755 81 784 27 835 103 C885 179 914 255 963 187 C1017 107 1061 37 1110 2"/>
+  </g>
+  <circle cx="704" cy="149" r="25" fill="#b4b8ff" opacity=".13"/><circle cx="704" cy="149" r="16" stroke="#b4b8ff" stroke-width="2.5" fill="#101d38"/><circle cx="704" cy="149" r="7" fill="#b4b8ff"/>
+  <text x="704" y="210" font-size="19" font-weight="700" text-anchor="middle" fill="#fff">Pilotage</text>
+  <circle cx="835" cy="103" r="25" fill="#85dffd" opacity=".13"/><circle cx="835" cy="103" r="16" stroke="#85dffd" stroke-width="2.5" fill="#101d38"/><circle cx="835" cy="103" r="7" fill="#85dffd"/>
+  <text x="835" y="58" font-size="19" font-weight="700" text-anchor="middle" fill="#fff">Exécution</text>
+  <circle cx="963" cy="187" r="25" fill="#80eed5" opacity=".13"/><circle cx="963" cy="187" r="16" stroke="#80eed5" stroke-width="2.5" fill="#101d38"/><circle cx="963" cy="187" r="7" fill="#80eed5"/>
+  <text x="963" y="245" font-size="19" font-weight="700" text-anchor="middle" fill="#fff">Relecture</text>
+  <path d="M56 67v4m7-12v20m7-24v28m7-22v16m7-10v4" stroke="#80ebdd" stroke-linecap="round" stroke-width="3.6"/>
+  <text fill="#80ebdd" font-size="16.5" font-weight="700" x="101" y="75" letter-spacing="1.1">V0.4.1　/　Aperçu multiplateforme</text>
+  <text fill="#fff" x="50" y="167" font-size="59" font-weight="750" letter-spacing="-2.8">Agent Orchestra</text>
+  <text fill="#eaf3ff" x="54" y="230" font-size="22" font-weight="450">Une carte pour répartir les rôles.</text>
+</svg>

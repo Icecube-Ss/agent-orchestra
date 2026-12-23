@@ -33,6 +33,12 @@
 
 新增 [4 项存储位置测试](../tests/test_storage_locations.py) 后，单元测试共 66 项。测试分别核对 Ark 模型配置、客户端文件、环境变量和凭据库、自定义服务，检查返回的元数据不包含示例密钥值。浏览器还用临时输入验证三处密钥框的点击、键盘操作、超时隐藏、清空和中英文切换。切换可见性不会提交设置或发送测试请求。
 
+### 服务列表和批量选择
+
+[服务目录测试](../tests/test_external.py)新增 3 项，单元测试总数为 69。覆盖补回缺少的内置服务、保留旧版 BigModel 接入和根据本机证据判断订阅登录。检测过程中没有查询账户余额。
+
+[编辑器测试](../tests/usage_browser.py)在临时目录验证默认展开弹卡范围、单人模式的复核提示、预览中省略模型名、恢复入口时保留草稿，以及单选和批量删除。用例覆盖固定首项、隐藏不可用项、重排后保持选择、取消、撤销、保存与重新载入，并检查 UTF-8 容量边界及补齐组合时的完整性。
+
 ### Windows 与 DSH 的补充记录
 
 - [首次 Windows 运行](https://github.com/Icecube-Ss/agent-orchestra/actions/runs/51223297357)出现 Antigravity 启动超时，调整启动方式后[三系统复测](https://github.com/Icecube-Ss/agent-orchestra/actions/runs/51224468038)通过。合并后[主分支复测](https://github.com/Icecube-Ss/agent-orchestra/actions/runs/51225803869)又遇到一次 WorkBuddy 命令超时，原提交的失败任务单独复跑通过。现在解释器路径满足直接启动条件时，Windows 提交钩子使用安装时的 Python，减少每条消息启动 PowerShell 的开销。解释器路径含空格时保留兼容处理。本机另用含中文、空格、单引号和 `&` 的临时目录，分别在 cmd 与 PowerShell 执行 WorkBuddy、TRAE、Qoder 中文版的提交命令。首次出现菜单指引，重复事件跳过。

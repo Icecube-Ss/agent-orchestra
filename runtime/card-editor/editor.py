@@ -99,6 +99,9 @@ def write(path, rows, enabled=None, scope=None, directory=None):
 def revision():
     return hashlib.sha256(CONFIG.read_bytes()).hexdigest() if CONFIG.exists() else 'missing'
 
+MAX_OPTIONS_BYTES = 256 * 1024
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args): pass
     def reply(self,obj,code=200):
@@ -197,7 +200,7 @@ class Handler(BaseHTTPRequestHandler):
                 scope=dict(default=False,folders={},threads={})
             if save:
                 size=int(self.headers.get('Content-Length','0'))
-                if not 0<size<=262144:raise ValueError('数据大小异常')
+                if not 0<size<=MAX_OPTIONS_BYTES:raise ValueError('数据大小异常')
                 data=json.loads(self.rfile.read(size))
                 if data.get('rev')!=revision():return self.reply('配置已变更，请刷新后重试',409)
                 rows=validate(data['rows'])
@@ -214,7 +217,7 @@ class Handler(BaseHTTPRequestHandler):
                         (ROOT/'damaged.json').write_bytes(CONFIG.read_bytes())
                     scope=updated
                     write(CONFIG,rows,enabled,scope)
-            self.reply(dict(scope=scope,profile=model_settings.public(),enabled=enabled if save else prior,state=providers.detail(),rows=rows if save else old or defaults(),rev=revision(),defaults=defaults(),services=services(),directory=external.read(),catalog=external.CATALOG,channels=CHANNELS,recover=not save and old is None))
+            self.reply(dict(maxOptionsBytes=MAX_OPTIONS_BYTES,scope=scope,profile=model_settings.public(),enabled=enabled if save else prior,state=providers.detail(),rows=rows if save else old or defaults(),rev=revision(),defaults=defaults(),services=services(),directory=external.read(),catalog=external.CATALOG,channels=CHANNELS,recover=not save and old is None))
         except (ValueError,KeyError,TypeError,OSError) as exc:self.reply(str(exc),400)
 
 def serve():

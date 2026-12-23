@@ -65,6 +65,58 @@ class Services(unittest.TestCase):
         self.do('restore',service=sub)
         self.assertIn(api,editor.services())
         self.assertEqual(editor.config(),(editor.defaults(),[]))
+    def test_restore_only_missing_builtin_groups(self):
+        self.do('save',**self.form)
+        choices=editor.defaults()+[dict(label="keep",lead=editor.C,execute="external:acme",
+                                         review=[editor.Z],enabled=False)]
+        editor.write(self.db,choices,["external:acme",editor.Z])
+        sub=editor.providers.CLI
+        for who in (sub,editor.A):
+            self.do("remove",service=who,confirm=who)
+        before=json.loads(self.db.read_bytes())
+        rev=editor.revision()
+        with self.assertRaises(ValueError):
+            external.manage(editor,dict(action="restore",rev="stale",service=sub,allDefaults=True))
+        self.assertEqual(editor.revision(),rev)
+        with patch.object(editor,'write',wraps=editor.write) as write,patch.object(external,"vault") as vault:
+            result=self.do("restore",service=editor.A,allDefaults=True)
+            write.assert_called_once()
+            vault.assert_not_called()
+        self.assertEqual(result["hidden"],[])
+        self.assertEqual(result["rev"],editor.revision())
+        self.assertEqual(result["services"],editor.services())
+        before["directory"]["hidden"]=[]
+        self.assertEqual(json.loads(self.db.read_bytes()),before)
+        self.assertTrue({editor.A,sub,editor.providers.API,"external:acme"}<=set(editor.services()))
+
+    def test_bigmodel_is_editable_only_for_existing_profiles(self):
+        spec=external.CATALOG["bigmodel"]
+        form=dict(self.form,**spec,official=True,key="dummy-for-tests")
+        with self.assertRaisesRegex(ValueError,"ZCode"):
+            self.do("save",**form)
+        old={k:spec[k] for k in ("id","name","url","protocol")}
+        old.update(models=["sample"],model="sample",ref="a"*32)
+        who="external:bigmodel"
+        editor.write(self.db,editor.defaults(),[],directory=dict(items={who:old}))
+        self.do("save",**dict(form,editing=True,key=""))
+        self.assertEqual(external.read()["items"][who],old)
+
+    def test_subscription_status_uses_local_evidence_only(self):
+        providers=editor.providers
+        record=self.db.with_name("login-record")
+        status={k:dict(ok=k=='ZCode') for k in (providers.CLI,'ZCode','Antigravity')}
+        with patch.dict(providers.os.environ,{"ZCODE_CREDENTIALS_FILE":str(record)}), \
+             patch.object(providers,"detect",return_value=status), \
+             patch.object(providers.direct,"claude",return_value=True), \
+             patch.object(providers,"probe") as probe:
+            for evidence in (None,"","local-sign-in"):
+                if evidence is not None:record.write_text(evidence,encoding='utf8')
+                result=providers.detail()
+                self.assertEqual(result["ZCode"]["loginConfirmed"],bool(evidence))
+                self.assertTrue(result[providers.direct.CODE]["loginConfirmed"])
+                self.assertNotIn("local-sign-in",str(result))
+            probe.assert_not_called()
+
     def test_credential(self):
         data=dict(self.form,url='https://example.org/v1',key="test-value")
         with patch.object(external,'store',return_value="test-ref"),patch.object(external,'forget') as forget:
