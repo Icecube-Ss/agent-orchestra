@@ -188,8 +188,34 @@ class Hosts(unittest.TestCase):
                 install(f.home/".codex",client=client,mode="web")
                 self.assertIn("web",path.read_text("utf8"))
                 for i in range(2):host_setup.apply_edit(host_setup.edit(f.home/".codex",client,"remove"),replace)
-                hooks=json.loads(path.read_bytes())["hooks"]
-                self.assertEqual(hooks["events"] if client=="zcode" else hooks,events)
+                self.assertEqual(json.loads(path.read_bytes()),obj)
+
+    def test_uninstall_only_restores_fields_created_by_our_installer(self):
+        home=self.f.home
+        def apply(client,mode):
+            host_setup.apply_edit(host_setup.edit(home/".codex",client,mode),replace)
+        for client in host_setup.FILES:
+            path=home/host_setup.FILES[client]
+            path.parent.mkdir(exist_ok=True,parents=True)
+            for baseline in ({"theme":"dark"},{"hooks":{}},{"hooks":{"UserPromptSubmit":[]}}):
+                with self.subTest(client=client,baseline=baseline):
+                    path.write_text(json.dumps(baseline),encoding="utf8")
+                    apply(client,"chat")
+                    apply(client,"web")
+                    apply(client,"remove")
+                    self.assertEqual(json.loads(path.read_bytes()),baseline)
+            path.write_text("{}",encoding="utf8")
+            apply(client,"chat")
+            data=json.loads(path.read_bytes())
+            hooks=data["hooks"]["events"] if client=="zcode" else data["hooks"]
+            hooks["Stop"]=[{"hooks":[{"type":"command","command":"keep-other-command"}]}]
+            path.write_text(json.dumps(data),encoding="utf8")
+            apply(client,"web")
+            marker=home/".codex/agent-orchestra/hooks"/(client+".json")
+            self.assertNotIn("keep-other-command",marker.read_text(encoding="utf8"))
+            apply(client,"remove")
+            del hooks["UserPromptSubmit"]
+            self.assertEqual(json.loads(path.read_bytes()),data)
 
     def test_installed_launcher_single_and_multiple_arguments(self):
         f=self.f
