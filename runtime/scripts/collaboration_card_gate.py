@@ -108,7 +108,7 @@ def prepare(steer=False):
         state=providers.detect()
         if providers.direct.CODE in enabled:state[providers.direct.CODE]['ok']=providers.direct.claude()
         if providers.CLI in enabled:state[providers.CLI]['ok']=providers.subscribed()
-        menu=list(editor.model_settings.render(editor.menu(rows,enabled,state)))
+        menu=list(editor.model_settings.render(editor.menu(rows,enabled,state),state=state))
         if len(menu)<2:return "SKIP"
         return "SHOW\n"+json.dumps(menu,ensure_ascii=False,separators=(',',':'))
     except Exception:

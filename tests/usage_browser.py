@@ -1,7 +1,7 @@
 """Optional local headless regression test. Only temporary data and loopback requests."""
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
-import os
+import json
 import shutil
 import subprocess
 import sys
@@ -11,6 +11,105 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from install import install
+from antigravity_fixture import isolated_env, TITLE
+
+def option_controls(page,folder):
+    """Exercise draft display, read-only preview and both save scopes on a real temporary file."""
+    path=folder/"options.json"
+    initial=path.read_bytes()
+    host,ali,plan,ark="当前会话区模型","Alibaba Cloud Model Studio","AliBailian Token Plan","Ark DeepSeek"
+    def row(text,execute=host,review=(),enabled=True):
+        return dict(label=text,lead=host,execute=execute,review=list(review),enabled=enabled)
+    options=[row(host),row("由"+ali+"执行，"+ark+"复核",ali,[ark]),row("Disabled",enabled=False),
+             row("Unavailable","ZCode")]
+    path.write_text(json.dumps(dict(rows=options,enabled=[plan,ark]),ensure_ascii=False),encoding="utf8")
+    posts=[]
+    def fixture(route):
+        if route.request.method=="POST":
+            posts.append(route.request.post_data_json)
+        res=route.fetch()
+        if not res.ok:
+            route.fulfill(response=res)
+            return
+        data=res.json()
+        profile=data["profile"]
+        profile.update(model="deepseek-v4-1-flash-261214",vendor="Other",
+                       arkBackup="doubao-seed-2.1-lite",bailianVendor="Other")
+        profile["direct"][plan].update(model="qwen4-max",backup="deepseek-v4.1-flash",configured=True)
+        for service in (plan,ark):
+            data["state"][service].update(ok=True)
+        data["state"]["ZCode"]["ok"]=False
+        route.fulfill(response=res,json=data)
+    page.route("**/options",fixture)
+    page.reload()
+    page.wait_for_selector("#list button:nth-child(2)")
+    assert page.inner_text("#save")=="一键整体保存" and page.inner_text("#saveOptions")=="保存选项"
+    assert page.is_disabled("#saveOptions") and page.is_disabled("#save")
+    page.click("#list button:nth-child(2)")
+    assert page.input_value("#name")=="由AliBailian Qwen4执行，Ark DeepSeek复核"
+    page.select_option("#policy-execute-1","alt")
+    page.select_option("#policy-review-2","alt")
+    expected="由AliBailian DeepSeek执行，Ark Doubao复核"
+    assert page.input_value("#name")==expected
+    assert expected in page.inner_text("#list") and "deepseek-v4.1-flash" in page.inner_text("#executePolicy")
+    assert page.inner_text("#execute option:checked")=="AliBailian DeepSeek"
+    assert "Ark Doubao" in page.inner_text("#review") and "AliBailian DeepSeek" in page.inner_text("#review")
+    forecast=page.locator("#forecastRows > div").evaluate_all("rows=>rows.map(row=>row.firstChild.textContent)")
+    assert forecast[1:]==["实际执行 · AliBailian","独立复核 · Ark"]
+    assert "doubao-seed-2.1-lite" in page.inner_text("#forecastRows") and "deepseek-v4.1-flash" in page.inner_text("#forecastRows")
+    assert "AliBailian DeepSeek" in page.inner_text("#summary")
+    assert "AliBailian DeepSeek" in page.inner_text("#cardRoute")
+    page.click("#preview")
+    assert page.inner_text("#previewCount")=="共 2 项"
+    assert page.locator("#previewList label").count()==2
+    assert page.locator("#previewList input").first.is_checked()
+    assert page.locator("#previewList label").last.inner_text()==expected
+    page.locator("#previewList label").last.click()
+    assert "AliBailian DeepSeek" in page.inner_text("#previewRoles")
+    assert "Ark Doubao" in page.inner_text("#previewRoles")
+    assert page.inner_text("#previewQuestion")==TITLE
+    page.keyboard.press("Escape")
+    assert page.is_hidden("#optionPreview") and not posts
+    page.click("#enabled")
+    page.click("#preview")
+    assert page.locator("#previewList label").count()==1 and "不会弹卡" in page.inner_text("#previewNote")
+    page.click("#optionPreview button")
+    page.click("#enabled")
+    page.locator("#picks button").filter(has_text=ali).click()
+    assert "AliBailian Qwen4" in page.inner_text("#bailianPreview") and "AliBailian DeepSeek" in page.inner_text("#bailianPreview")
+    page.fill("#directKey","unsaved-placeholder")
+    saved_scope=page.evaluate("scope")
+    if not page.is_visible("#trigger-first"):
+        page.click("#scopeTitle")
+    page.uncheck("#trigger-first")
+    assert page.evaluate("scope")!=saved_scope
+    page.fill("#name","")
+    page.click("#saveOptions")
+    page.wait_for_selector("#cardMsg.err")
+    assert page.is_enabled("#saveOptions") and page.is_enabled("#save")
+    page.fill("#name",expected+" · Example")
+    page.click("#saveOptions")
+    page.wait_for_selector("#cardMsg.saved")
+    data=json.loads(path.read_bytes())
+    assert data["rows"][1]["label"]==options[1]["label"]+" · Example"
+    assert data["rows"][1]["policies"]=={"execute|"+plan:"alt","review|"+ark:"alt"}
+    assert data["scope"]==saved_scope and not page.is_checked("#trigger-first")
+    assert page.is_enabled("#save") and page.is_disabled("#saveOptions")
+    assert page.input_value("#directKey")=="unsaved-placeholder"
+    assert "弹卡范围" in page.inner_text("#cardMsg")
+    page.click("#save")
+    page.locator("#cardMsg").filter(has_text="已保存，下次弹卡生效").wait_for()
+    assert page.input_value("#directKey")=="unsaved-placeholder"
+    assert page.is_disabled("#save") and page.is_disabled("#saveOptions")
+    assert json.loads(path.read_bytes())["scope"]==page.evaluate("scope")!=saved_scope
+    assert len(posts)==3 and "unsaved-placeholder" not in json.dumps(posts)
+    page.reload()
+    page.wait_for_selector("#list button:nth-child(2)")
+    assert expected+" · Example" in page.inner_text("#list")
+    page.unroute("**/options",fixture)
+    path.write_bytes(initial)
+    page.reload()
+    page.wait_for_selector("#app")
 
 def editor_controls(page):
     """Mock all connection submissions. A language flip must never submit a draft."""
@@ -19,6 +118,32 @@ def editor_controls(page):
     calls=[]
     state=page.evaluate("() => structuredClone(state)")
     profile=page.evaluate("() => structuredClone(profile)")
+    # A confirmed host sign-in is a positive status, independent of external activation.
+    states=page.evaluate("""() => {
+        const saved={host:profile.host,state,enabled}
+        const sub='Codex CLI',key='OpenAI API'
+        function read(host,loggedIn,active,ready=false){
+            profile.host=host
+            state={...saved.state,[sub]:{ok:loggedIn},[key]:{ok:ready}}
+            enabled=active
+            listServices()
+            const badge=Array.from(document.querySelectorAll('#picks button'))
+                .find(b=>b.querySelector('span').textContent==='OpenAI').querySelector('small')
+            return [badge.textContent,badge.classList.contains('connected'),enabled.length]
+        }
+        try {
+            return [read('Codex',true,[]),read('Codex',false,[]),read('Qoder',true,[]),
+                    read('Codex',true,[key]),read('Codex',false,[key],true)]
+        } finally {
+            profile.host=saved.host
+            state=saved.state
+            enabled=saved.enabled
+            listServices()
+        }
+    }""")
+    assert states[0]==["已通过订阅登录会话",True,0],states
+    assert [s[1:] for s in states[1:]]==[[False,0],[False,0],[False,1],[True,1]],states
+    assert page.text_content("#app + p.notice")=="仅第一项固定保留，60 秒未选择时使用。外部服务会收到必要内容。OpenAI API 和 Claude API 按用量计费。"
     def submit(route):
         data=route.request.post_data_json
         calls.append((data["action"],data.get("service"),data["url"]))
@@ -71,6 +196,9 @@ def editor_controls(page):
     assert page.input_value("#directEffort")==page.input_value("#directBackupEffort")=="high"
     assert not page.is_checked("#trigger-first") and page.is_enabled("#save")
     assert page.inner_text("#directLabel")=="Default model" and not calls
+    assert page.inner_text("#save")=="Save all" and page.inner_text("#saveOptions")=="Save options"
+    assert page.inner_text("#preview")=="Preview options" and "AliBailian DeepSeek" in page.text_content("#bailianPreview")
+    assert page.text_content("#app + p.notice").startswith("Only the first option is fixed and used after 60 seconds")
     check_selects()
     confirm("#directTest")
     result("error","❌","HTTP 401")
@@ -130,7 +258,9 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     folder=root/"card-editor"
     sys.path.insert(0,str(folder))
     import usage
-    env=dict(os.environ,HOME=tmp,LOCALAPPDATA=tmp,USERPROFILE=tmp,CODEX_HOME=str(root.parent),PATH=str(Path(sys.executable).parent))
+    env=isolated_env(Path(tmp))
+    (folder/"vault.py").write_text("def CredRead(*args):raise FileNotFoundError\n"
+                                   "def CredWrite(*args):raise AssertionError\nCredDelete=CredWrite\n",encoding="utf8")
     server=subprocess.Popen([sys.executable,"-X","utf8",str(folder/"editor.py"),"--serve"],env=env,stdout=subprocess.PIPE)
     try:
         url=server.stdout.readline().decode().strip()
@@ -150,6 +280,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.goto(url,wait_until="domcontentloaded")
         page.wait_for_selector("#app")
         editor_controls(page)
+        option_controls(page,folder)
         assert page.inner_text('#usageTab')=='用量概览'
         assert page.inner_text('h1')==page.title()=='协作卡片设置'
         assert not page.is_visible('#usageScope') and page.is_visible('#settingsNote')
@@ -279,7 +410,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             assert page.is_visible('#usageScope')
         assert not errors,errors
-        print("PASS editor signals, Token Plan, draft language changes, headless usage, local day, hover reset, rollover, empty state, live updates, provider names, pending requests, paired titles, pause, manual refresh, recovery, coverage, 7/30 days, widths, English")
+        print("PASS card previews, model labels, scoped saves, editor signals, Token Plan, draft language changes, headless usage, local day, hover reset, rollover, empty state, live updates, provider names, pending requests, paired titles, pause, manual refresh, recovery, coverage, 7/30 days, widths, English")
         browser.close()
     finally:
         server.terminate()

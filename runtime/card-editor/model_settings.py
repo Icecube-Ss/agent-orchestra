@@ -148,11 +148,43 @@ def display(service,agent):
     if service==agent and agent in (ANTIGRAVITY,'ZCode'):return agent+' CLI'
     return service
 
-def render(rows,agent=None):
+def model_head(model, fallback):
+    """Keep the family name, never an endpoint ID or a variant such as Flash."""
+    # A generation attached to Qwen (qwen4-max) is part of the displayed family.
+    match=re.match(r"^([a-z]+)([0-9]+(?:\.[0-9]+)*)?(?:[-_ .:]|$)",(model or "").strip(),re.I)
+    if not match:return fallback
+    brand=(match[1] or "").lower()
+    if brand=="qwen":return "Qwen"+(match[2] or "")
+    return {"deepseek":"DeepSeek","doubao":"Doubao","glm":"GLM","kimi":"Kimi",
+            "minimax":"MiniMax","qvq":"QVQ","qwenlong":"QwenLong","claude":"Claude",
+            "gemini":"Gemini","gpt":"GPT","llama":"Llama","mistral":"Mistral",
+            "grok":"Grok","hunyuan":"Hunyuan","ernie":"ERNIE","seed":"Seed"}.get(brand,fallback)
+
+
+def card_labels(row,cfg,state):
+    """Compiled roles contain channel IDs. Use the model selected for each slot."""
+    direct=providers.direct
+    labels={}
+    for slot,via in [('lead',row['lead']),('execute',row['execute']),*(('review',s) for s in row['review'])]:
+        if via in (ARK,direct.ARK_PLAN):
+            service,prefix,fallback=ARK,'Ark ',cfg['vendor']
+        elif via in (direct.BAILIAN,direct.ALI_PLAN):
+            service,prefix,fallback=direct.BAILIAN,'AliBailian ',cfg.get('bailianVendor','Qwen')
+        else:
+            continue
+        alt=row.get('policies',{}).get(slot+'|'+via)=='alt'
+        if via==ARK:
+            model=cfg.get('arkBackup' if alt else 'model')
+        else:
+            model=state.get(via,{}).get('backup' if alt else 'model')
+        name=prefix+model_head(model,fallback)
+        if name not in labels.setdefault(service,[]):labels[service].append(name)
+    return {service:' / '.join(names) for service,names in labels.items()}
+
+
+def render(rows,agent=None,*,state=None):
     agent=agent or host()
     cfg=load()
-    ark='Ark '+cfg['vendor']
-    bailian=providers.direct.BAILIAN
     for x in rows:
         label=x['label']
         involved=[x['lead'],x['execute'],*x['review']]
@@ -161,6 +193,6 @@ def render(rows,agent=None):
             label=re.sub(re.escape(agent)+r'(?! CLI| API Key)',agent+' CLI',label)
         if HOST in involved:
             label=re.sub(r'Codex(?! CLI)|当前会话区模型',lambda _:agent,label)
-        if ARK in involved or providers.direct.ARK_PLAN in involved:label=label.replace(ARK,ark)
-        if bailian in involved or providers.direct.ALI_PLAN in involved:label=label.replace(bailian,'AliBailian '+cfg.get('bailianVendor','Qwen'))
+        for service,name in card_labels(x,cfg,state or {}).items():
+            label=label.replace(service,name)
         yield dict(x,label=label)

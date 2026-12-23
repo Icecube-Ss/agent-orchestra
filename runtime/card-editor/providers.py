@@ -81,6 +81,9 @@ def detect():
     mark(CLI,cli,'已安装，调用前核对登录方式' if cli else '未检测到 CLI')
     for s,cfg in direct.profiles().items():
         mark(s,cfg['configured'],'已保存模型及凭据，未验证余额' if cfg['configured'] else '待配置模型及凭据')
+        # Reuse already detected model IDs for menu labels. No extra credential lookup.
+        if s in (direct.BAILIAN,direct.ALI_PLAN,direct.ARK_PLAN):
+            out[s].update(model=cfg.get('model',''),backup=cfg.get('backup',''))
     mark(direct.CODE,False,'尚未检查登录')
     out.update(external.status())
     return out

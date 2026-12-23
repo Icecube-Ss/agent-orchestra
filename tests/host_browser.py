@@ -117,7 +117,8 @@ def test(f, browser, children):
     assert answer["terminationBehavior"] == "terminate" and "已在本机" in str(answer)
     navigate()
     synced()
-    assert page.text_content("#agentName") == page.text_content("#defaultName") == "Antigravity"
+    assert page.text_content("#agentName") == "Antigravity"
+    assert page.text_content("#app + p.notice").startswith("仅第一项固定保留，60 秒未选择时使用。")
     if not page.locator("#scopePanel").evaluate("(e) => e.open"):
         page.click("#scopeTitle")
     page.locator("#scopeList label").wait_for()

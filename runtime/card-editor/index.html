@@ -19,7 +19,7 @@ section{background:var(--panel);padding:16px;border:1px solid var(--line);border
 button,select,input{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px;min-width:0}
 button{cursor:pointer;font-weight:500}button:hover:enabled{background:var(--tint);border-color:var(--accent)}button:active:enabled{transform:translateY(1px)}button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-#save{background:var(--accent);color:var(--panel);padding-inline:24px}#del,#on.disable-service,.err{color:var(--red)!important}
+#save,#saveOptions{background:var(--accent);color:var(--panel);padding-inline:20px}#del,#on.disable-service,.err{color:var(--red)!important}
 #list{margin-top:12px;display:grid;gap:4px}#list button{display:flex;align-items:center;gap:12px;text-align:left;border-color:transparent;font-size:.94rem;overflow-wrap:anywhere;min-height:52px}
 #list [aria-pressed=true]{background:var(--tint);border-color:var(--accent);color:var(--accent)}
 b{font-size:.84rem;font-variant-numeric:tabular-nums;min-width:28px;text-align:center}
@@ -58,7 +58,7 @@ p.notice::before{content:"*";position:absolute;inset-inline-start:0}
 </div>
 <div class="pageHeading">
 <div><div class="row"><h1 id="pageTitle">协作卡片设置</h1><small id="usageScope" hidden></small></div><p id="settingsNote" class="notice">本机所有工作区 · 保存后下次弹卡生效</p></div></div>
-<div class="row"><select id="appearance"></select><button id="usageTab" aria-controls="usagePage"></button><button id="language" lang="en">English</button><span id="msg" role="status">加载中…</span><button id="save" disabled>保存更改</button></div></header>
+<div class="row"><select id="appearance"></select><button id="usageTab" aria-controls="usagePage"></button><button id="language" lang="en">English</button><span id="msg" role="status">加载中…</span><button id="save" type="button" disabled>一键整体保存</button></div></header>
 <div id="settingsPage">
 <style>
 #connections{margin-top:24px}summary{cursor:pointer;min-height:44px;line-height:1.6;padding:10px 0;font-weight:600}
@@ -246,7 +246,7 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 </section>
 
 <main hidden id="app" style="display:none">
-<section id="cardChoices"><div class="bar"><h2>卡片选项 <small id="count"></small></h2><button id="add">＋ 新增选项</button></div>
+<section id="cardChoices"><div class="bar"><h2>卡片选项 <small id="count"></small></h2><div class="row"><button id="preview" type="button" aria-haspopup="dialog" aria-controls="optionPreview">选项预览</button><button id="add">＋ 新增选项</button></div></div>
 <p class="notice">停用选项会保留分工，保存后不再弹出该项。停用外部服务会删除相关选项。</p><p class="notice" id="tip"></p><label><input type="checkbox" id="all">查看暂不可用的组合</label><div id="list"></div></section>
 <section id="cardEditor"><div class="bar"><h2>编辑选项</h2><button id="enabled" type="button"></button></div>
 <fieldset id="fields"><div class="bar"><label for="name">显示名称</label><button id="auto">按分工生成名称</button></div>
@@ -257,10 +257,18 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 <div id="forecast"><div class="bar"><strong id="forecastTitle"></strong><label id="simulateRow"><input id="simulate" type="checkbox"><span id="simulateText"></span></label></div><div id="forecastRows" aria-live="polite"></div></div></fieldset>
 <div id="summary" aria-live="polite"></div><p id="cardRoute" hidden></p>
 <div class="bar"><div class="row"><button id="up">↑ 上移</button><button id="down">↓ 下移</button></div><button id="duplicateCard" type="button"></button><button id="del">删除选项</button></div>
-<footer><button id="reset">恢复默认一项</button><button id="undo">撤销未保存更改</button></footer>
+<footer><button id="reset">恢复默认一项</button><div class="row"><button id="undo">撤销未保存更改</button><button id="saveOptions" type="button" aria-describedby="cardMsg" disabled>保存选项</button></div></footer>
+<small id="cardMsg"></small>
 </section></main>
-<p class="notice">仅第一项固定保留「<span id="defaultName">当前会话区模型</span>」，60 秒未选择时使用。外部服务会收到必要内容。OpenAI API 和 Claude API 按用量计费。</p>
+<p class="notice">仅第一项固定保留，60 秒未选择时使用。外部服务会收到必要内容。OpenAI API 和 Claude API 按用量计费。</p>
 </div>
+<dialog id="optionPreview" aria-labelledby="previewTitle" aria-describedby="previewNote">
+  <div class="bar"><h2 id="previewTitle">选项预览 <small id="previewCount"></small></h2><form method="dialog"><button type="submit" autofocus>关闭预览</button></form></div>
+  <p id="previewNote"></p>
+  <p id="previewQuestion"></p>
+  <div id="previewList" role="radiogroup" aria-labelledby="previewQuestion"></div>
+  <div id="previewRoles" aria-live="polite"></div>
+</dialog>
 <section id="usagePage" hidden aria-labelledby="usageTitle">
   <div class="bar"><h2 id="usageTitle"></h2><div class="row"><select id="uYear"></select><button id="uRefresh"></button></div></div>
   <div class="bar"><label><input type="checkbox" id="uAuto" checked><span id="uAutoLabel"></span></label><small id="uChecked"></small></div>
@@ -411,6 +419,23 @@ section{border:1px solid var(--edge);border-radius:16px;padding:20px;box-shadow:
 #cardRoute{padding:4px 0}
 #cardEditor>.bar:last-of-type{margin-top:auto;padding-top:8px}
 #cardEditor footer{border-color:var(--edge);margin-top:4px;padding-top:12px;gap:8px}
+#cardChoices .bar .row,#cardEditor footer .row{gap:8px}
+#cardEditor footer .row{margin-inline-start:auto;justify-content:flex-end}
+#cardMsg{line-height:1.5;overflow-wrap:anywhere}
+#cardMsg:empty{display:none}
+#cardMsg.saved{color:var(--success)}
+#optionPreview{width:min(600px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 32px);border:1px solid var(--edge);border-radius:18px;background:var(--panel);color:var(--ink);padding:clamp(12px,3vw,24px);box-shadow:var(--elevation)}
+#optionPreview[open]{display:flex;flex-direction:column;gap:12px}
+#optionPreview::backdrop{background:rgb(12 14 30 / .54)}
+#previewQuestion{font-size:.9375rem;color:var(--ink);font-weight:600;line-height:1.6}
+#previewList{overflow:auto;min-height:96px;max-height:46vh;overscroll-behavior:contain;padding:4px;margin:-4px;display:grid;gap:4px}
+#previewList label{cursor:pointer;border:1px solid transparent;border-radius:10px;padding:8px 12px;min-height:46px;overflow-wrap:anywhere}
+#previewList label:hover{background:var(--hover)}
+#previewList label:has(:checked){background:var(--tint);border-color:var(--sel);color:var(--accent);font-weight:600}
+#previewList input{flex:none;width:18px;height:18px;min-height:0;margin:0;accent-color:var(--accent)}
+#previewRoles{background:var(--inset);border-radius:12px;padding:12px 16px;display:grid;gap:6px;overflow-wrap:anywhere}
+#previewRoles div{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+#previewRoles span{font-weight:600}
 #usagePage{margin-top:24px}
 #usagePage .bar{gap:8px 16px}
 #uNumbers>div{background:var(--inset);border:1px solid var(--edge);padding:16px;min-width:0}
@@ -632,7 +657,7 @@ $('scopeLabel').textContent=bi('全局默认','Global default')
 for(const v of [true,false])scopeDefault.add(new Option(scopeMode(v),String(v)))
 $('scopeReload').textContent=bi('刷新列表','Refresh list')
 $('scopeUndo').textContent=bi('撤销范围修改','Undo scope edits')
-$('scopeNote').textContent=bi('先选择弹卡时机，再设置允许弹卡的范围。会话优先于工作区，工作区优先于全局默认。列表仅显示 Codex 侧栏「项目」下的工作区和会话，包括暂无聊天的项目。点击顶部「保存更改」生效。','Choose when and where to ask. Chat rules override workspace rules, then the global default applies. Only sidebar projects and their chats are listed, including empty projects. Save changes at the top to apply.')
+$('scopeNote').textContent=bi('先选择弹卡时机，再设置允许弹卡的范围。会话优先于工作区，工作区优先于全局默认。列表仅显示 Codex 侧栏「项目」下的工作区和会话，包括暂无聊天的项目。点击顶部「一键整体保存」生效。','Choose when and where to ask. Chat rules override workspace rules, then the global default applies. Only sidebar projects and their chats are listed, including empty projects. Select “Save all” at the top to apply.')
 $('triggerLegend').textContent=bi('弹卡时机 · 所有允许的范围','When to ask in allowed locations')
 $('triggerHint').textContent=bi('取消勾选以上所有选项即可暂停弹卡。回复卡片或回答澄清问题时不会弹卡。自动化任务、后台任务、子代理任务和来源不明的消息也不会触发弹卡。','Clear all to pause. Picker replies, clarifications, automations, background tasks, subagents and unknown sources always skip.')
 for(const [key,title,hint] of [
@@ -767,19 +792,37 @@ L('未指定时跟随 ZCode 客户端。'),L('以你在 ZCode 选择的服务商
 let profile,chain=Promise.resolve()
 const ark='Ark DeepSeek'
 const pretty=s=>items[s]?.name||(['ZCode','Antigravity'].includes(s)&&profile.host===s?s+' CLI':'')||(s===bailian?'AliBailian '+(profile.bailianVendor||'Qwen'):s===ark?'Ark '+profile.vendor:s===services[0]?profile.host:s)
+// Keep these display-only family rules in sync with model_settings.model_head.
+function modelHead(model,fallback){
+ const match=(model||'').trim().match(/^([a-z]+)([0-9]+(?:\.[0-9]+)*)?(?:[-_ .:]|$)/i)
+ if(!match)return fallback
+ const key=match[1].toLowerCase()
+ if(key==='qwen')return 'Qwen'+(match[2]||'')
+ const heads={deepseek:'DeepSeek',doubao:'Doubao',glm:'GLM',kimi:'Kimi',minimax:'MiniMax',
+  qvq:'QVQ',qwenlong:'QwenLong',claude:'Claude',gemini:'Gemini',gpt:'GPT',llama:'Llama',
+  mistral:'Mistral',grok:'Grok',hunyuan:'Hunyuan',ernie:'ERNIE',seed:'Seed'}
+ return Object.hasOwn(heads,key)?heads[key]:fallback
+}
+function cardName(x,s,slot){
+ if(s!==bailian&&s!==ark)return pretty(s)
+ const slots=slot?[slot]:['lead','execute','review'].filter(k=>k==='review'?x.review.includes(s):x[k]===s)
+ const prefix=s===ark?'Ark ':'AliBailian ',fallback=s===ark?profile.vendor:profile.bailianVendor||'Qwen'
+ const names=slots.map(k=>prefix+modelHead(strategy(x,k,s).selectedModel,fallback))
+ return [...new Set(names)].join(' / ')||pretty(s)
+}
 function visible(x){
  if(english&&x.label===services[0])return pretty(services[0])
  if(english&&(isAuto(x)||x.label===nameOf(x,true))&&!/^(?:新选项|New option) /.test(x.label)){
-  const a=pretty(x.lead),b=pretty(x.execute)
+  const a=cardName(x,x.lead),b=cardName(x,x.execute)
   if(a===b&&!x.review.length&&x.label===nameOf(x))return a+' only'
-  return (a===b?a+' leads and executes':a+' leads, '+b+' executes')+(x.review.length?' · Review by '+x.review.map(pretty).join(' and '):'')
+  return (a===b?a+' leads and executes':a+' leads, '+b+' executes')+(x.review.length?' · Review by '+x.review.map(s=>cardName(x,s,'review')).join(' and '):'')
  }
  let t=x.label, used=[x.lead,x.execute,...x.review]
  if(profile.host==='Antigravity'&&used.includes('Antigravity'))t=t.replace(/Antigravity(?! CLI)/g,'Antigravity CLI')
  if(profile.host==='ZCode'&&used.includes('ZCode'))t=t.replace(/ZCode(?! CLI| API Key)/g,'ZCode CLI')
  if(used.includes(services[0]))t=t.replace(/Codex(?! CLI)|当前会话区模型/g,profile.host)
- if(used.includes(bailian))t=t.replaceAll(bailian,pretty(bailian))
- if(used.includes(ark))t=t.replaceAll(ark,pretty(ark))
+ if(used.includes(bailian))t=t.replaceAll(bailian,cardName(x,bailian))
+ if(used.includes(ark))t=t.replaceAll(ark,cardName(x,ark))
  return t
 }
 let routeService=''
@@ -878,6 +921,17 @@ function modelMenus(prefix,primary,backup,main,refresh){
  sync()
  return sync
 }
+function cardLabelHint(prefix){
+ if(prefix!=='ark'&&!isBailian(pick))return
+ const isArk=prefix==='ark',channelName=isArk?'Ark ':'AliBailian '
+ const fallback=isArk?profile.vendor:profile.bailianVendor||'Qwen'
+ const first=modelHead($(isArk?'modelid':'directModel').value,fallback)
+ const backup=$(prefix+'Backup').value.trim()
+ const next=backup?modelHead(backup,fallback):''
+ $(isArk?'vendorHint':'bailianPreview').textContent=L('卡片显示 · ')+channelName+first+
+  (next?bi('（默认） / ',' (primary) / ')+channelName+next+bi('（备选）',' (backup)'):'')+
+  bi('。无法识别型号时使用上方名称，名称自动保存。','. The name above is saved automatically and used for unrecognized models.')
+}
 function secondary(prefix,model='',effort='',choices=Object.keys(profile.arkNames)){
  const field=$(prefix+'Backup'),level=$(prefix+'BackupEffort'),swap=$(prefix+'Swap')
  const primary=prefix==='ark'?$('modelid'):$('directModel')
@@ -885,6 +939,7 @@ function secondary(prefix,model='',effort='',choices=Object.keys(profile.arkName
  field.value=model
  function refresh(value){
   const id=field.value.trim()
+  cardLabelHint(prefix)
   const levels=prefix==='ark'&&Object.hasOwn(profile.arkPresets,id)?profile.arkPresets[id]:choices
   level.replaceChildren(new Option(L('自动（跟随服务商默认值）'),''),...levels.map(v=>new Option(L(profile.arkNames[v])+' · '+v,v)))
   level.value=id&&levels.includes(value)?value:''
@@ -931,7 +986,6 @@ function arkSettings(draft){
 function fillSettings(){
  if(english&&profile.host===services[0])profile.host=L(profile.host)
  $('vendor').value=profile.vendor
- $('vendorHint').textContent=L('卡片显示 · ')+pretty(ark)
  $('endpoint').value=profile.url;$('modelid').value=profile.model;arkSettings()
  $('arkAlternate').hidden=false
  secondary('ark',profile.arkBackup,profile.arkBackupEffort)
@@ -968,16 +1022,13 @@ function change(data,msg){
    if(!res.ok)throw Error(result)
    profile=result;if(english&&profile.host===services[0])profile.host=L(profile.host)
    if(data.action==='vendor'){
-    for(const o of document.querySelectorAll('#fields option'))if(o.value===ark)o.textContent=pretty(ark)+(usable(ark)?'':L('（暂停）'))
-    for(const el of $('review').children)if(el.lastChild.textContent.startsWith('Ark '))el.lastChild.textContent=pretty(ark)
     if($('vendor').value.trim()===data.vendor.trim())$('vendor').value=profile.vendor
-    $('vendorHint').textContent=L('卡片显示 · ')+pretty(ark)
-    if(pick===ark)$('provider').textContent=pretty(ark)
-    update()
+    cardLabelHint('ark')
+    render()
    }
    if(data.action==='bailianVendor'){
     $('bailianVendor').value=profile.bailianVendor
-    $('bailianPreview').textContent=L('卡片显示 · ')+pretty(bailian)+L('（名称自动保存）')
+    cardLabelHint('direct')
     render()
    }
    if(data.action==='directSave'||data.action==='zkey'){
@@ -1052,7 +1103,7 @@ function aliHints(){
  $('keyOnlyHelp').textContent=bi('保存后调用渠道 · ','Route after saving · ')+current+bi('。','. ')+(plan?
   bi('请使用套餐专属密钥，仅限交互使用。','Use a dedicated plan key for interactive requests only.'):
   bi('此地址按量计费。','This URL uses metered billing.'))+
-  (active===pick?'':bi('如需切换，保存接入设置后点击「启用服务」，再保存更改。',' To switch, save the connection, enable the service and save changes.'))
+  (active===pick?'':bi('如需切换，保存接入设置后点击「启用服务」，再点「一键整体保存」。',' To switch, save the connection, enable the service and click “Save all”.'))
  $('directKey').placeholder=profile.direct[pick].configured?L('已保存，留空沿用原密钥'):plan?bi('套餐专属 API Key','Token Plan API key'):bi('普通 API Key','Regular API key')
  $('testCost').textContent=plan?bi('密钥保存在系统凭据库。测试会消耗套餐额度。','Keys stay in the system credential store. Testing uses plan quota.'):L('密钥仅保存到本机凭据管理器。测试会发起一次可能计费的请求。')
 }
@@ -1084,7 +1135,6 @@ function directForm(s,keep=false){
  if(!cfg)return
  $('bailianName').hidden=!isBailian(s)
  if(!keep)$('bailianVendor').value=profile.bailianVendor||'Qwen'
- $('bailianPreview').textContent=L('卡片显示 · ')+pretty(bailian)+L('（名称自动保存）')
  $('mmBox').hidden=!mini(s)
  if(mini(s)){
   if(!keep)$('mmRegion').value=cfg.url===mmUrl('io')?'io':'cn'
@@ -1141,7 +1191,6 @@ function translateConnection(){
  showTest($('connectionResult').dataset.state,testError)
  if($('loginState').dataset.status)loginMessage($('loginState').dataset.status)
  if(routeService)routeForm(routeService,false,{model:$('zmodel').value,level:$('effort').value,backup:$('backup').value,backupLevel:$('backupLevel').value})
- $('vendorHint').textContent=L('卡片显示 · ')+pretty(ark)
  $('apikey').placeholder=profile.configured?L('已保存，留空沿用原密钥'):L('输入 API Key')
  arkSettings({effort:$('arkEffort').value,levels:arkLevels()})
  secondary('ark',$('arkBackup').value,$('arkBackupEffort').value)
@@ -1182,8 +1231,8 @@ function channelUI(){
  $('tabSub').onclick=()=>selectService(g.sub,'tabSub')
  $('tabKey').onclick=()=>selectService(g.key,'tabKey')
  const chosen=channel(pick)
- const plan=bi('保存后调用渠道 · ','Route after saving · ')+(keyOnlyService(chosen)?bi('按量 API','Metered API'):chosen||bi('未启用','Disabled'))+bi('。','. ')
- const task=bi('订阅和 API Key 只能启用一个。切换时直接在目标页点击「启用服务」，再保存变更。原渠道自动关闭，卡片名称和分工不变。请勿先点「停用服务」，该操作会删除关联选项。','Only one channel can be active. Enable the desired channel and save to replace the previous one while keeping card names and roles. Do not disable the old service first, as that deletes its cards. ')
+ const plan=(g.sub===cli&&subscribedCLI()?bi('当前会话已通过订阅登录。保存后的独立调用渠道 · ','This session is signed in with ChatGPT. Separate service after saving · '):bi('保存后调用渠道 · ','Route after saving · '))+(keyOnlyService(chosen)?bi('按量 API','Metered API'):chosen||bi('未启用','Disabled'))+bi('。','. ')
+ const task=bi('订阅和 API Key 只能启用一个。切换时直接在目标页点击「启用服务」，再点「一键整体保存」。原渠道自动关闭，卡片名称和分工不变。请勿先点「停用服务」，该操作会删除关联选项。','Only one channel can be active. Enable the desired channel and click “Save all” to replace the previous one while keeping card names and roles. Do not disable the old service first, as that deletes its cards. ')
  const settings=bi('切换标签页不会切换渠道。API Key 可能计费，调用失败不切换渠道。','Tabs only change the view. API keys may incur charges. Failed calls never switch channels.')+(mini(pick)?bi('Token Plan 内模型共享额度。',' Token Plan models share a quota.'):'')
  const test=pick===g.key&&profile.direct[pick]?bi('确认「测试连接」会单独发送一次请求，可能计费。',' Confirming a connection test sends a separate request that may incur charges.'):''
  $('routeWarning').textContent=plan+task+settings+test
@@ -1202,9 +1251,11 @@ function listServices(){
   const label=live.length?(live.some(usable)?L('已启用'):L('已启用 · 暂不可用')):ids.some(v=>state[v]?.ok)?L('未启用'):L('待配置')
   const name=document.createElement('span'),badge=document.createElement('small')
   name.textContent=labelService(s)
-  badge.textContent=s===cli&&subscribedCLI()?bi('已通过订阅登录会话','Signed in with ChatGPT')+(live.length?' · '+label:''):label
+  const signedIn=s===cli&&subscribedCLI()
+  badge.textContent=signedIn?bi('已通过订阅登录会话','Signed in with ChatGPT')+(live.length?' · '+label:''):label
   if(state[s]?.loginConfirmed===false)badge.textContent+=L(' · 登录待确认')
-  if(live.some(usable))badge.className='connected'
+  // The host can have a confirmed subscription without enabling a separate CLI or API.
+  if(live.length?live.some(usable):signedIn)badge.className='connected'
   b.append(name,badge)
   b.setAttribute('aria-pressed',ids.includes(pick))
   b.onclick=()=>{if(!ids.includes(pick))selectService(preferredService(s))}
@@ -1226,7 +1277,6 @@ function connections(){
  $('connections').hidden=false
  const agent=(profile.scoped||profile.host==='Codex')?profile.host:L('当前Agent')
  $('agentName').textContent=agent
- $('defaultName').textContent=profile.host
  $('pair').textContent=L('补齐与')+((profile.scoped||agent==='Codex')?' '+agent+' ':L('当前 Agent 会话区'))+L('的组合')
  $('overview').textContent=L('服务与接入　·　')+agent+' ＋ '+enabled.filter(usable).length+L(' 个外部服务')
  listServices()
@@ -1238,7 +1288,7 @@ function connections(){
  $('note').hidden=true; $('provider').textContent=planServices.includes(pick)?pretty(role(pick)):pretty(pick);$('arkbox').hidden=pick!==ark
  $('directBox').hidden=!profile.direct[pick]
  if(formService!==pick){resetTest();directForm(pick)}
- if(isBailian(pick))aliHints()
+ if(isBailian(pick)){aliHints();cardLabelHint('direct')}
  const compact=pick===cli&&subscribedCLI()&&!expandedCLI
  $('account').hidden=compact||!account
  $('storage').hidden=compact||!!custom&&!custom.ref
@@ -1329,7 +1379,7 @@ function setChannel(target,enable){
  render()
 }
 $('check').onclick=async()=>{
- $('save').disabled=true;$('panel').inert=true;$('app').inert=true;$('check').disabled=true;$('check').textContent=L('检测中…')
+ saveButtons(true);$('panel').inert=true;$('app').inert=true;$('check').disabled=true;$('check').textContent=L('检测中…')
  try{
  const res=await fetch('/check',{headers:{'X-Session':token}})
  if(!res.ok)throw Error()
@@ -1338,12 +1388,21 @@ $('check').onclick=async()=>{
  if(rr.ok){profile=await rr.json();if(english&&profile.host===services[0])profile.host=L(profile.host);routeService=''}
  render();status(dirty()?L('检查完成，有未保存修改'):L('已检测本机配置，未发起推理'))
  }catch{status(L('检测失败，请重新打开设置'),true)}
- finally{$('save').disabled=!dirty();$('app').inert=false;$('panel').inert=false;$('check').disabled=false;$('check').textContent=L('重新检测')}
+ finally{saveButtons();$('app').inert=false;$('panel').inert=false;$('check').disabled=false;$('check').textContent=L('重新检测')}
 }
 
 let rows=[],base,rev,defaults,services,i=1,busy=false
 const current=()=>rows[i], dirty=()=>base&&snapshot()!==base
-function status(t,err=false){$('msg').textContent=t;$('msg').className=err?'err':''}
+function status(t,err=false,saved=false){
+ $('msg').textContent=t;$('msg').className=err?'err':''
+ $('cardMsg').textContent=err||saved||busy?t:''
+ $('cardMsg').className=err?'err':saved?'saved':''
+}
+function saveButtons(locked=false){
+ const previous=base&&base!=='[]'?JSON.parse(base):null
+ $('save').disabled=locked||busy||!dirty()
+ $('saveOptions').disabled=locked||busy||!previous||JSON.stringify(rows)===JSON.stringify(previous.rows)
+}
 function nameOf(x,detail=false){
  const display=s=>items[s]?.name||s
  const lead=display(x.lead),execute=display(x.execute)
@@ -1364,6 +1423,8 @@ appearance.setAttribute('aria-label',bi('外观','Appearance'))
 for(const [value,title] of [['system',bi('跟随系统','System')],['light',bi('浅色','Light')],['dark',bi('深色','Dark')]])appearance.add(new Option(title,value))
 appearance.value=selected
 $('duplicateCard').textContent=bi('复制选项','Duplicate')
+$('save').title=bi('保存弹卡范围、服务启用状态和卡片选项。模型和密钥请在接入区域单独保存。','Save card visibility, enabled services and all options. Save models and keys separately in Connections.')
+$('saveOptions').title=bi('保存卡片列表中的所有选项，不改变弹卡范围。','Save all card options without changing card visibility.')
 })
 const systemDark=matchMedia('(prefers-color-scheme: dark)')
 function applyAppearance(){
@@ -1392,24 +1453,63 @@ function strategy(x,slot,who){
  const smart=!!alt&&!!sub&&via!=='ZCode'&&(!ag||2===new Set([sub.pools?.[model],sub.pools?.[backup]].filter(Boolean)).size)
  const mode=x.policies?.[key]||(smart?'smart':'main')
  const invalid=mode==='alt'&&!alt||mode==='smart'&&!smart
- return {slot,who,via,key,local,main,alt,smart,mode,invalid,ag}
+ return {slot,who,via,key,local,main,alt,smart,mode,invalid,ag,selectedModel:mode==='alt'?backup:model}
 }
 function rolesFor(x){return [strategy(x,'lead',x.lead),strategy(x,'execute',x.execute),...x.review.map(s=>strategy(x,'review',s))]}
 function roleTitle(slot){return {lead:bi('项目主导','Lead'),execute:bi('实际执行','Execution'),review:bi('独立复核','Review')}[slot]}
+// Use the current draft, not the saved menu. Previewing never calls a provider or saves edits.
+$('preview').onclick=()=>{
+ const options=rows.filter(x=>x.enabled&&works(x))
+ const list=$('previewList'),out=$('previewRoles')
+ $('previewCount').textContent=bi('共 '+options.length+' 项',options.length+(options.length===1?' option':' options'))
+ $('previewNote').textContent=options.length>1?
+  bi('按当前编辑内容预览。已停用或暂不可用的选项不会出现。选择仅查看分工，不会保存或发送任务。','Preview the current draft. Disabled or unavailable options are omitted. Selecting an option only shows roles. Nothing is saved or sent.'):
+  bi('只有默认项可用，实际任务不会弹卡。','Only the default option is available. The picker will not appear.')
+ $('previewQuestion').textContent=options.length>1?
+  bi('本轮使用哪种协作模式？选择外部服务会发送必要内容。OpenAI API和Claude API 可能按量计费，如需修改配置项请在输入框输入：打开协作设置','Which collaboration mode should this turn use? External services receive necessary content. OpenAI API and Claude API may charge by usage. Type “打开协作设置” to change settings.'):
+  bi('将使用当前会话','Use the current session')
+ function show(x){
+  out.replaceChildren(...['lead','execute','review'].map(slot=>{
+   const row=document.createElement('div'),key=document.createElement('small'),value=document.createElement('span')
+   key.textContent=roleTitle(slot)
+   value.textContent=slot==='review'?(x.review.map(s=>cardName(x,s,'review')).join(bi('、',', '))||bi('无','None')):cardName(x,x[slot],slot)
+   row.append(key,value)
+   return row
+  }))
+ }
+ list.replaceChildren(...options.map((x,j)=>{
+  const label=document.createElement('label'),radio=document.createElement('input')
+  radio.type='radio';radio.name='previewChoice';radio.checked=j===0
+  radio.onchange=()=>show(x)
+  label.append(radio,visible(x)||L('未命名'))
+  return label
+ }))
+ show(options[0])
+ $('optionPreview').showModal()
+ list.scrollTop=0
+}
 function drawPolicies(){
  const x=current(),roles=rolesFor(x)
+ for(const checkbox of $('review').querySelectorAll('input')){
+  if(checkbox.value===ark||checkbox.value===bailian)checkbox.nextSibling.textContent=cardName(x,checkbox.value,checkbox.disabled?null:'review')
+ }
  $('reviewPolicies').replaceChildren()
  for(const a of roles){
   const review=a.slot==='review',box=review?document.createElement('div'):$(a.slot+'Policy')
   if(review){
    const pair=document.createElement('div'),name=document.createElement('div')
-   pair.className='policyPair';name.className='who';name.textContent=pretty(a.who)
+   pair.className='policyPair';name.className='who';name.textContent=cardName(x,a.who,a.slot)
    pair.append(name,box);$('reviewPolicies').append(pair)
   }
   const label=document.createElement('label'),pick=document.createElement('select'),hint=document.createElement('small')
   pick.id='policy-'+a.slot+'-'+roles.indexOf(a);label.htmlFor=pick.id
   label.textContent=review?bi('复核模型策略','Review policy'):bi('模型策略','Model policy')
-  pick.setAttribute('aria-label',roleTitle(a.slot)+' · '+pretty(a.who)+' · '+label.textContent)
+  const serviceName=cardName(x,a.who,a.slot)
+  if(!review){
+   const selected=$(a.slot).selectedOptions[0]
+   if(selected&&selected.value===a.who)selected.textContent=serviceName+(usable(a.who)?'':L('（暂停）'))
+  }
+  pick.setAttribute('aria-label',roleTitle(a.slot)+' · '+serviceName+' · '+label.textContent)
   pick.add(new Option(a.local?bi('跟随当前会话','Current chat'):modes.main,'main'))
   if(a.alt)pick.add(new Option(modes.alt,'alt'))
   if(a.smart)pick.add(new Option(modes.smart,'smart'))
@@ -1428,7 +1528,9 @@ function drawPolicies(){
  const out=$('forecastRows');out.replaceChildren()
  for(const a of roles){
   const row=document.createElement('div'),detail=document.createElement('small')
-  row.textContent=roleTitle(a.slot)+' · '+pretty(a.who)
+  // The selected model is already shown on the right.
+  const service=a.who===bailian?'AliBailian':a.who===ark?'Ark':pretty(a.who)
+  row.textContent=roleTitle(a.slot)+' · '+service
   const blocked=simulated&&a.alt&&a.mode==='main'
   detail.textContent=a.invalid?bi('策略不可用，停止调用','Unavailable, stop'):blocked?bi('额度不足，停止调用','Quota exhausted, stop'):a.local?a.main:modes[a.mode]+' · '+(a.mode==='alt'?a.alt:a.mode==='smart'&&simulated?a.alt+bi('（仅重试一次）',' (one retry)'):a.main)
   row.append(detail);out.append(row)
@@ -1455,7 +1557,7 @@ function update(){
  const chosen=rolesFor(x).filter(a=>x.policies?.[a.key])
  if(chosen.length){
   const detail=document.createElement('small')
-  detail.textContent=chosen.map(a=>roleTitle(a.slot)+' · '+pretty(a.who)+' · '+(a.invalid?bi('不可用','Unavailable'):modes[a.mode])).join(' / ')
+  detail.textContent=chosen.map(a=>roleTitle(a.slot)+' · '+cardName(x,a.who,a.slot)+' · '+(a.invalid?bi('不可用','Unavailable'):modes[a.mode])).join(' / ')
   text.append(detail)
  }
  b.append(num,text);b.setAttribute('aria-pressed',j===i)
@@ -1465,10 +1567,10 @@ function update(){
  $('tip').textContent=n===1?L('仅使用')+profile.host+L('，不会弹卡。可在「服务与接入」中补齐组合。'):enabled.filter(usable).length===1?L('双人协作 · 可保留常用选项，停用其余分工。'):L('点击选项编辑名称和分工。')
  $('add').disabled=!enabled.some(usable)
  $('summary').textContent=i===0?L('固定默认项，由')+profile.host+L('独立执行。'):L('实际分工 · ')+visible({...current(),label:nameOf(current(),true)})+(channel(current().execute)==='OpenAI API'?L('。OpenAI API 仅返回文本，单独计费。'):current().execute==='Ark DeepSeek'?L('。Ark DeepSeek 输出文本或补丁，无法直接操作本机。'):'')
- const routes=[...new Set([current().lead,current().execute,...current().review])].filter(groupOf).map(s=>{const via=channel(s);return pretty(role(s))+' → '+(!via?bi('未启用','Disabled'):planServices.includes(via)?via:keyOnlyService(via)?bi('按量 API','Metered API'):via===groupOf(s).key?via+bi('（可能计费）',' (may incur charges)'):bi('订阅','Subscription'))})
+ const routes=[...new Set([current().lead,current().execute,...current().review])].filter(groupOf).map(s=>{const via=channel(s);return cardName(current(),role(s))+' → '+(!via?bi('未启用','Disabled'):planServices.includes(via)?via:keyOnlyService(via)?bi('按量 API','Metered API'):via===groupOf(s).key?via+bi('（可能计费）',' (may incur charges)'):bi('订阅','Subscription'))})
  $('cardRoute').hidden=!routes.length
  $('cardRoute').textContent=bi('实际调用渠道 · ','Task route · ')+routes.join(' / ')
- $('undo').disabled=!dirty()||base==='[]';$('save').disabled=!dirty()||busy
+ $('undo').disabled=!dirty()||base==='[]';saveButtons()
  status(dirty()?L('有未保存的修改'):L('已同步'))
 }
 $('all').onchange=()=>render()
@@ -1481,19 +1583,19 @@ function render(keepSimulation=false){
  $('name').value=visible(x)
  $('up').disabled=i<2;$('down').disabled=!i||i===rows.length-1
  for(let key of ['lead','execute']){
- let el=$(key);el.replaceChildren(...services.filter(s=>usable(s)||x[key]===s).map(s=>new Option(pretty(s)+(usable(s)?'':L('（暂停）')),s)));el.value=x[key]
+ let el=$(key);el.replaceChildren(...services.filter(s=>usable(s)||x[key]===s).map(s=>new Option(cardName(x,s,key)+(usable(s)?'':L('（暂停）')),s)));el.value=x[key]
  el.onchange=()=>{const auto=isAuto(x);x[key]=el.value;x.review=x.review.filter(s=>s!==x.lead&&s!==x.execute);if(auto)x.label=nameOf(x);render();el.focus()}}
  $('review').replaceChildren(...services.filter(s=>usable(s)||x.review.includes(s)).map(s=>{
  let l=document.createElement('label'),b=document.createElement('input')
- b.type='checkbox';b.checked=x.review.includes(s);b.disabled=s===x.lead||s===x.execute
+ b.type='checkbox';b.value=s;b.checked=x.review.includes(s);b.disabled=s===x.lead||s===x.execute
  b.onchange=()=>{const auto=isAuto(x);x.review=b.checked?[...x.review,s]:x.review.filter(v=>v!==s);if(auto)x.label=nameOf(x);$('name').value=visible(x);update()}
- l.append(b,pretty(s));return l}))
+ l.append(b,cardName(x,s,b.disabled?null:'review'));return l}))
  update()
 }
 $('name').oninput=e=>{const x=current(),used=[x.lead,x.execute,...x.review]
  let label=e.target.value
- if(used.includes(bailian))label=label.replaceAll(pretty(bailian),bailian)
- if(used.includes(ark))label=label.replaceAll(pretty(ark),ark)
+ if(used.includes(bailian))label=label.replaceAll(cardName(x,bailian),bailian)
+ if(used.includes(ark))label=label.replaceAll(cardName(x,ark),ark)
  if(profile.host==='Antigravity'){
   if(used.includes(services[0]))label=label.replace(/Antigravity(?! CLI)/g,services[0])
   if(used.includes('Antigravity'))label=label.replaceAll('Antigravity CLI','Antigravity')
@@ -1641,17 +1743,22 @@ $('extApply').onclick=()=>runExt(async()=>{
 })
 
 
-async function sync(save){
+async function sync(save,cardsOnly=false){
  if(busy)return
- busy=true;status(save?L('正在保存…'):L('正在检查本机接入…'));$('save').disabled=true;$('app').inert=true;$('connections').inert=$('scopeBox').inert=true
+ const pendingScope=cardsOnly?scope:null
+ const previous=cardsOnly?JSON.parse(base):null
+ if(cardsOnly&&JSON.stringify(enabled)!==JSON.stringify(previous.enabled)&&
+    !confirm(bi('服务启用状态也有变化。一起保存服务状态与卡片选项吗？弹卡范围保持不变。','Service activation has changed. Save those changes with the card options? Card visibility will stay unchanged.')))return
+ busy=true;status(save?L('正在保存…'):L('正在检查本机接入…'));saveButtons(true);$('app').inert=true;$('connections').inert=$('scopeBox').inert=true
  try{
- const res=await fetch('/options',{method:save?'POST':'GET',headers:{'X-Session':token},body:save?JSON.stringify({rows,rev,enabled,scope}):undefined})
+ const res=await fetch('/options',{method:save?'POST':'GET',headers:{'X-Session':token},body:save?JSON.stringify({rows,rev,enabled,scope:cardsOnly?previous.scope:scope}):undefined})
  const data=await res.json();if(!res.ok)throw Error(data)
  if(!data.channels || !data.profile?.subscriptions?.Antigravity?.pools || !data.profile?.direct?.[mmPlan] || !data.profile?.zkeys || !data.profile?.subscriptions || !data.profile?.direct || !data.profile?.arkPresets || !data.profile?.arkNames){
    status(L('此页仍连接旧版设置服务。请从桌面重新打开「协作卡片设置」，刷新此页无法更新后台。'),true)
    return
  }
- resetTest();formService=""
+ // Card saves should leave any unfinished connection form in its original DOM.
+ if(!save){resetTest();formService=""}
  items=data.directory?.items||{}
  hiddenServices=data.directory?.hidden||[]
  catalog=data.catalog||{}
@@ -1661,12 +1768,20 @@ async function sync(save){
  for(const x of rows){
   x.lead=role(x.lead);x.execute=role(x.execute);x.review=x.review.map(role)
  }
- fillSettings();base=data.recover?'[]':snapshot();drawScope();i=Math.min(i,rows.length-1)
- $('app').hidden=false;$('app').style.display='';render();if(data.recover){$('undo').disabled=true;status(L('配置缺失或损坏，已载入默认一项。请保存以恢复。'),true)}else if(save)status(L('已保存，下次弹卡生效'))
+ if(!save)fillSettings()
+ else if(english&&profile.host===services[0])profile.host=L(profile.host)
+ base=data.recover?'[]':snapshot()
+ if(cardsOnly)scope=pendingScope
+ drawScope();i=Math.min(i,rows.length-1)
+ $('app').hidden=false;$('app').style.display='';render();if(data.recover){$('undo').disabled=true;status(L('配置缺失或损坏，已载入默认一项。请保存以恢复。'),true)}else if(save){
+  const message=cardsOnly?(dirty()?bi('选项已保存，弹卡范围仍有未保存的修改。','Options saved. Card visibility still has unsaved changes.'):bi('选项已保存，下次弹卡生效','Options saved for the next card')):L('已保存，下次弹卡生效')
+  status(message,false,true)
+ }
  }catch(e){status(e instanceof TypeError?L('连接已关闭，请重新打开快捷方式'):localizedError(e.message),true)}
- finally{busy=false;$('app').inert=false;$('connections').inert=$('scopeBox').inert=false;$('save').disabled=!dirty()}
+ finally{busy=false;$('app').inert=false;$('connections').inert=$('scopeBox').inert=false;saveButtons()}
 }
-$('save').onclick=async()=>{await chain;sync(true)}
+$('save').onclick=async()=>{await chain;if(!$('save').disabled)sync(true)}
+$('saveOptions').onclick=async()=>{await chain;if(!$('saveOptions').disabled)sync(true,true)}
 window.onbeforeunload=e=>{if(dirty()){e.preventDefault();e.returnValue=true}}
 // The same preview follows the list on wide screens and the role controls on narrow screens.
 const cardColumns=matchMedia('(min-width:851px)')

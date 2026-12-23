@@ -240,5 +240,5 @@ if __name__=='__main__':
         state=providers.detect()
         if providers.direct.CODE in enabled:state[providers.direct.CODE]['ok']=providers.direct.claude()
         if providers.CLI in enabled:state[providers.CLI]['ok']=providers.subscribed()
-        print(json.dumps(list(model_settings.render(menu(rows,enabled,state))),ensure_ascii=False))
+        print(json.dumps(list(model_settings.render(menu(rows,enabled,state),state=state)),ensure_ascii=False))
     else:serve()
