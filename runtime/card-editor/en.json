@@ -1,6 +1,8 @@
 {
   "协作卡片设置": "Collaboration card settings",
-  "保存后对所有已勾选的工作区和会话生效": "Saved changes apply to all selected workspaces and chats",
+  "已勾选的工作区或会话区，保存后生效": "Changes apply to selected workspaces or chats after saving",
+  "BigModel（中国大陆）": "BigModel (Mainland China)",
+  "Z.AI（国际）": "Z.AI (International)",
   "加载中…": "Loading…",
   "一键整体保存": "Save all",
   "保存选项": "Save options",
@@ -226,6 +228,8 @@
   "已通过 ChatGPT 登录": "Signed in with ChatGPT",
   "未确认 ChatGPT 登录，检查 codex login status": "Check ChatGPT sign-in with codex login status",
   "已找到登录会话": "Signed in",
+  "已识别本机订阅登录记录，未联网验证有效期。": "Local subscription sign-in detected. Expiry has not been checked online.",
+  "未确认订阅登录，请在 ZCode 中登录后重新检测。": "Sign in to ZCode and check again to confirm your subscription login.",
   "未确认登录，已保留协作选项。请重新检测或运行 agy login --status 检查登录。": "Sign-in unconfirmed. Options retained. Check again or run agy login --status.",
   "已通过 Claude.ai 登录": "Signed in with Claude.ai",
   "未确认 Claude.ai 登录": "Claude.ai sign-in not confirmed",

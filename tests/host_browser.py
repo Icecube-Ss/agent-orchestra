@@ -38,8 +38,8 @@ def card_layout(page):
         route.fulfill(response=res,json=data)
     page.route("**/options",examples)
     page.reload()
-    page.wait_for_selector("#list button:nth-child(9)")
-    page.click("#list button:nth-child(2)")
+    page.wait_for_selector("#list > :nth-child(9) button")
+    page.click("#list > :nth-child(2) button")
     page.fill("#name","Temporary unsaved title")
     page.check("#simulate")
     for lang in ("en","zh-CN"):

@@ -42,10 +42,10 @@ def option_controls(page,folder):
         route.fulfill(response=res,json=data)
     page.route("**/options",fixture)
     page.reload()
-    page.wait_for_selector("#list button:nth-child(2)")
+    page.wait_for_selector("#list > :nth-child(2) button")
     assert page.inner_text("#save")=="一键整体保存" and page.inner_text("#saveOptions")=="保存选项"
     assert page.is_disabled("#saveOptions") and page.is_disabled("#save")
-    page.click("#list button:nth-child(2)")
+    page.click("#list > :nth-child(2) button")
     assert page.input_value("#name")=="由AliBailian Qwen4执行，Ark DeepSeek复核"
     page.select_option("#policy-execute-1","alt")
     page.select_option("#policy-review-2","alt")
@@ -65,12 +65,15 @@ def option_controls(page,folder):
     assert page.locator("#previewList input").first.is_checked()
     assert page.locator("#previewList label").last.inner_text()==expected
     page.locator("#previewList label").last.click()
-    assert "AliBailian DeepSeek" in page.inner_text("#previewRoles")
-    assert "Ark Doubao" in page.inner_text("#previewRoles")
+    assert page.locator("#previewRoles span").all_text_contents()==[page.evaluate("profile.host"),"AliBailian","Ark"]
+    page.locator("#previewList label").first.click()
+    assert page.locator("#previewRoles span").last.inner_text()=="未安排独立复核"
     assert page.inner_text("#previewQuestion")==TITLE
     page.keyboard.press("Escape")
     assert page.is_hidden("#optionPreview") and not posts
+    assert page.inner_text("#enabled")=="停用选项"
     page.click("#enabled")
+    assert page.inner_text("#enabled")=="启用选项"
     page.click("#preview")
     assert page.locator("#previewList label").count()==1 and "不会弹卡" in page.inner_text("#previewNote")
     page.click("#optionPreview button")
@@ -104,16 +107,186 @@ def option_controls(page,folder):
     assert json.loads(path.read_bytes())["scope"]==page.evaluate("scope")!=saved_scope
     assert len(posts)==3 and "unsaved-placeholder" not in json.dumps(posts)
     page.reload()
-    page.wait_for_selector("#list button:nth-child(2)")
+    page.wait_for_selector("#list > :nth-child(2) button")
     assert expected+" · Example" in page.inner_text("#list")
+    # Selections are independent of the editor, survive a move and only target visible rows.
+    first=page.locator("#list input").first
+    assert first.is_disabled() and "共 4 项" in page.inner_text("#capacity") and "256 KiB" in page.inner_text("#capacity")
+    page.locator("#list button").first.click()
+    assert page.is_disabled("#del")
+    page.check("#all")
+    page.check("#selectAll")
+    assert page.locator("#list input:checked").count()==3
+    page.uncheck("#all")
+    assert page.locator("#list input:checked").count()==2 and page.is_enabled("#del")
+    page.locator("#list input").nth(2).uncheck()
+    assert page.locator("#selectAll").evaluate("el=>el.indeterminate")
+    page.locator("#list button").nth(1).click()
+    page.click("#down")
+    assert page.locator("#list input").nth(2).is_checked()
+    page.check("#selectAll")
+    page.click("#del")
+    assert page.locator("#deleteNames li").all_text_contents()==["Disabled",expected+" · Example"]
+    assert page.locator("#cancelDelete").evaluate("el=>document.activeElement===el")
+    page.click("#cancelDelete")
+    assert page.locator("#list input:checked").count()==2
+    page.click("#del")
+    page.click("#confirmDelete")
+    assert page.locator("#list button").count()==2 and not page.locator("#list input:checked").count()
+    assert page.evaluate("rows.map(x=>x.label)")==[host,"Unavailable"]
+    page.click("#undo")
+    assert page.locator("#list button").count()==4 and page.is_disabled("#saveOptions")
+    # Exact boundary for a UTF-8 POST. A group is added in full or left untouched.
+    page.evaluate("""() => {maxOptionsBytes=optionBytes([...rows,nextOption()])-1;update()}""")
+    assert page.is_disabled("#add") and "容量不足" in page.inner_text("#capacity")
+    assert page.evaluate("""() => pairs(ark)""")==-1 and page.locator("#list button").count()==4
+    page.evaluate("() => {maxOptionsBytes++;update()}")
+    assert page.is_enabled("#add")
+    page.click("#add")
+    assert page.is_disabled("#add") and page.is_enabled("#saveOptions")
+    page.fill("#name","测试"*20)
+    assert page.is_disabled("#saveOptions") and page.is_disabled("#save")
+    page.evaluate("() => sync(true)")
+    assert len(posts)==3 and "超出" in page.inner_text("#cardMsg")
+    page.click("#undo")
+    page.reload()
+    page.wait_for_selector("#list button")
+    page.locator("#list button").nth(2).click()
+    page.click("#del")
+    assert page.locator("#deleteNames li").all_text_contents()==["Disabled"]
+    page.keyboard.press("Escape")
+    page.check("#selectAll")
+    page.click("#del")
+    page.click("#confirmDelete")
+    page.click("#saveOptions")
+    page.wait_for_selector("#cardMsg.saved")
+    saved=json.loads(path.read_bytes())
+    assert [r["label"] for r in saved["rows"]]==[host,"Unavailable"] and saved["enabled"]==data["enabled"]
+    page.reload()
+    page.wait_for_selector("#list button")
+    assert page.locator("#list button").count()==2 and page.is_disabled("#selectAll")
     page.unroute("**/options",fixture)
     path.write_bytes(initial)
     page.reload()
     page.wait_for_selector("#app")
 
+def subscription_layout(page):
+    """Compare the button centre with the actual free space, including wrapped text."""
+    def account(route):
+        res=route.fetch()
+        data=res.json()
+        data["profile"]["host"]="Codex"
+        data["state"]["Codex CLI"]={"ok":True,"loginConfirmed":True,"note":"Signed in"}
+        route.fulfill(response=res,json=data)
+    original=page.viewport_size
+    page.route("**/options",account)
+    page.reload()
+    page.wait_for_selector("#cliDetails")
+    for width in (1650,1440,1024,851,800,390,375):
+        page.set_viewport_size(dict(width=width,height=900))
+        offsets=page.evaluate("""() => {
+            const box=id=>document.getElementById(id).getBoundingClientRect()
+            const btn=box('cliDetails'),guide=box('guide'),note=box('local')
+            return [(btn.left+btn.right-guide.left-guide.right)/2,
+                    (btn.top+btn.bottom-note.bottom-guide.bottom)/2,
+                    box('del').top-box('enabled').top]
+        }""")
+        assert all(abs(n)<1 for n in offsets),(width,offsets)
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    page.set_viewport_size(original)
+    page.click("#cliDetails")
+    assert page.is_visible("#subscription")
+    page.keyboard.press("Escape")
+    page.click("#cliDetails")
+    page.click("#continueSub")
+    page.locator("#cliDetails").wait_for(state="hidden")
+    assert page.is_visible("#setup") and page.is_disabled("#save")
+    page.unroute("**/options",account)
+    page.reload()
+    page.wait_for_selector("#app")
+
+
+def service_defaults(page,folder):
+    """Exercise the real editor with temporary settings, including an extra local service."""
+    path=folder/"options.json"
+    before=path.read_bytes()
+    builtins=["MiniMax","OpenAI","Claude","Alibaba Cloud Model Studio","DeepSeek API","Antigravity","Ark","ZCode"]
+    def listed():
+        return page.locator("#picks button span").all_text_contents()
+    assert listed()==builtins,listed()
+    assert page.locator("#scopePanel").evaluate("e=>e.open") and page.is_visible("#trigger-first")
+    assert page.is_disabled("#enabled") and page.inner_text("#enabled")=="始终启用"
+    assert page.locator("#optionActions #enabled").count()==1
+    page.click("#scopeTitle")
+    assert page.is_hidden("#trigger-first")
+    page.click("#scopeTitle")
+    assert page.is_visible("#trigger-first")
+    page.click("#addService")
+    ids=page.locator("#office option").evaluate_all("options=>options.map(o=>o.value)")
+    assert "bigmodel" not in ids and {"kimi","xai"}<=set(ids)
+    page.click("#extCancel")
+    assert page.locator("#zlogin option").all_text_contents()==["BigModel（中国大陆）","Z.AI（国际）"]
+    page.locator("#picks button").filter(has_text="ZCode").click()
+    assert page.is_visible("#zlogin")
+    def remove(name):
+        page.locator("#picks button").filter(has_text=name).click()
+        page.click("#removeService")
+        page.click("#extApply")
+        page.locator("#serviceModal").wait_for(state="hidden")
+        page.locator("#picks button").filter(has_text=name).wait_for(state="detached")
+        assert name not in listed()
+    remove("ZCode")
+    page.click("#addService")
+    assert page.locator('#office option[value="ZCode"]').count()==1
+    assert not page.locator('#office option[value="bigmodel"]').count()
+    page.click("#extCancel")
+    remove("Claude")
+    # A user-added, keyless loopback profile must survive a restore.
+    saved=json.loads(path.read_bytes())
+    saved["directory"]["items"]["external:sample"]=dict(id="sample",name="Sample",protocol="chat",
+        url="http://127.0.0.1:9999/v1",model="demo",models=["demo"])
+    saved["enabled"]=["external:sample"]
+    host=saved["rows"][0]["lead"]
+    saved["rows"].append(dict(label="Keep",lead=host,execute=host,review=["external:sample"],enabled=True))
+    path.write_text(json.dumps(saved),encoding="utf8")
+    calls=[]
+    def track(req):
+        if req.url.endswith("/external"):calls.append(req.post_data_json)
+    page.on("request",track)
+    def directory(route):
+        route.fulfill(json=[dict(name="Sample workspace",path="D:/Example")])
+    page.route("**/scope-list",directory)
+    page.reload()
+    page.get_by_text("Sample workspace",exact=False).first.wait_for()
+    assert listed()==[x for x in builtins if x not in ("Claude","ZCode")]+["Sample"]
+    page.locator("#picks button").filter(has_text="Ark").click()
+    page.fill("#apikey","draft-only")
+    page.uncheck("#trigger-first")
+    page.click("#restoreServices")
+    page.locator("#restoreNotice").filter(has_text="已恢复默认服务").wait_for()
+    assert len(calls)==1 and calls[0]["allDefaults"] and calls[0]["action"]=="restore"
+    assert "draft-only" not in json.dumps(calls)
+    assert listed()==builtins+["Sample"] and page.input_value("#apikey")=="draft-only"
+    assert not page.is_checked("#trigger-first") and page.is_enabled("#save")
+    saved["directory"]["hidden"]=[]
+    assert json.loads(path.read_bytes())==saved
+    page.click("#restoreServices")
+    assert "均已显示" in page.inner_text("#restoreNotice") and len(calls)==1
+    page.click("#save")
+    page.locator("#cardMsg").filter(has_text="已保存，下次弹卡生效").wait_for()
+    assert json.loads(path.read_bytes())["scope"]["triggers"]["first"] is False
+    page.remove_listener("request",track)
+    page.unroute("**/scope-list",directory)
+    path.write_bytes(before)
+    page.reload()
+    page.wait_for_selector("#app")
+
+
 def settings_fields(page,folder):
     """Use throwaway drafts only. Toggling the eye never reads, saves or tests a key."""
-    assert page.inner_text("#settingsNote")=="保存后对所有已勾选的工作区和会话生效"
+    subscription_layout(page)
+    service_defaults(page,folder)
+    assert page.inner_text("#settingsNote")=="已勾选的工作区或会话区，保存后生效"
     assert not page.locator("#duplicateCard").count()
     assert page.is_visible("#saveOptions") and page.is_visible("#preview")
     for selector in ("#vendor","#bailianVendor"):
@@ -170,7 +343,7 @@ def settings_fields(page,folder):
     assert page.get_attribute("#apikey","type")=="password"
     assert page.get_attribute("#apikeyEye","aria-label")=="Show API key"
     assert page.get_attribute("#vendor","placeholder")=="Enter the model provider name"
-    assert page.inner_text("#settingsNote")=="Saved changes apply to all selected workspaces and chats"
+    assert page.inner_text("#settingsNote")=="Changes apply to selected workspaces or chats after saving"
     check_location()
     page.click("#language")
     page.locator("#language").filter(has_text="English").wait_for()
@@ -228,6 +401,39 @@ def editor_controls(page):
     }""")
     assert states[0]==["已通过订阅登录会话",True,0],states
     assert [s[1:] for s in states[1:]]==[[False,0],[False,0],[False,1],[True,1]],states
+    # Account badges follow the enabled channel, not the currently selected tab.
+    badges=page.evaluate("""() => {
+        const saved={state,enabled,items}
+        function read(service,active,confirmed=true){
+            const key=groupOf(service)?.key
+            state={...saved.state,[service]:{ok:true,loginConfirmed:confirmed},[key]:{ok:true}}
+            enabled=active?[active]:[]
+            listServices()
+            const badge=Array.from(document.querySelectorAll('#picks button'))
+                .find(b=>b.querySelector('span').textContent===labelService(service)).querySelector('small')
+            return [badge.textContent,badge.classList.contains('connected')]
+        }
+        try {
+            items={'external:kimi':{name:'Kimi',ref:'demo'},'external:xai':{name:'xAI Grok',ref:'demo'}}
+            return {
+                login:[cli,'Claude Code','Antigravity','ZCode'].map(s=>read(s,s)),
+                idle:read('ZCode',''),
+                api:[cli,'Claude Code','ZCode',mmPlan,ark,bailian].map(s=>read(s,
+                    [ark,bailian].includes(s)?s:groupOf(s).key)),
+                custom:['external:kimi','external:xai'].map(s=>read(s,s)),
+                plan:[read(mmPlan,mmPlan),read(ark,arkPlan),read(bailian,aliPlan)],
+                pending:['Antigravity','ZCode'].map(s=>read(s,s,false))
+            }
+        } finally {
+            state=saved.state;enabled=saved.enabled;items=saved.items
+            listServices()
+        }
+    }""")
+    assert badges["login"]==[["已通过订阅登录会话 · 已启用",True]]*4,badges
+    assert badges["idle"]==["已通过订阅登录会话",True]
+    assert badges["api"]+badges["custom"]==[["API Key · 已启用",True]]*8
+    assert badges["plan"]==[[p+" · 已启用",True] for p in ("Token Plan","Ark Plan","Token Plan")]
+    assert badges["pending"]==[["已启用 · 登录待确认",False]]*2
     assert page.text_content("#app + p.notice")=="仅第一项固定保留，60 秒未选择时使用。外部服务会收到必要内容。OpenAI API 和 Claude API 按用量计费。"
     def submit(route):
         data=route.request.post_data_json
@@ -273,7 +479,7 @@ def editor_controls(page):
     page.fill("#directKey","test-only-placeholder")
     confirm("#directTest",False)
     assert not page.is_visible("#connectionResult") and not calls
-    page.click("#scopeTitle")
+    assert page.is_visible("#trigger-first")
     page.uncheck("#trigger-first")
     flip("Collaboration card settings")
     assert page.input_value("#directKey")=="test-only-placeholder"

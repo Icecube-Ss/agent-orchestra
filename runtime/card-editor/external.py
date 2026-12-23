@@ -155,6 +155,8 @@ def setup(d,items):
     if not re.fullmatch(r'[\w .()（）+-]{1,24}',label):raise ValueError('显示名称请使用 1–24 个文字、数字、空格或短横线')
     c=dict(id=pid,name=label,protocol=d['protocol'],url=d['url'].strip().rstrip('/'))
     if old and old['name']!=label:raise ValueError('Display name cannot be changed')
+    # Keep the official template for editing existing installations only.
+    if pid=='bigmodel' and not old:raise ValueError('请通过 ZCode 接入 BigModel 或 Z.AI')
     if pid in CATALOG:
         if not d.get('official') or any(c[k]!=CATALOG[pid][k] for k in c):raise ValueError('官方服务请使用官方目录')
     elif d.get('official'):raise ValueError('Unknown provider')
@@ -195,7 +197,11 @@ def apply_change(editor,d):
         else:raise ValueError('Unknown service')
         enabled=[s for s in enabled if editor.role(s)!=who]
         rows=[x for x in rows if who not in map(editor.role,[x['lead'],x['execute'],*x['review']])]
-    elif action=='restore' and who in hidden:hidden.remove(who)
+    elif action=='restore' and who in hidden and who in builtins:
+        if d.get('allDefaults') is True:
+            # Only restore visibility. Keep account routes, extensions and cards untouched.
+            hidden[:]=[s for s in hidden if s not in builtins]
+        else:hidden.remove(who)
     elif action=='save':
         who,c,key=setup(d,items)
         taken=[*editor.SERVICES,'Codex','OpenAI','Claude','MiniMax','Ark','DeepSeek']
@@ -216,6 +222,8 @@ def apply_change(editor,d):
     except Exception:
         forget(new)
         raise
+    if action=='restore':
+        return dict(ok=True,rev=editor.revision(),hidden=hidden,services=editor.services())
     try:forget(obsolete)
     except Exception:return dict(warning=True)
     return dict(ok=True)

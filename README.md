@@ -1,3 +1,5 @@
+<p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.fr.md">Français</a></p>
+
 <h1 align="center"><img src="docs/intro.png" alt="Agent Orchestra V0.4 跨平台试用版。用一张卡片安排项目主导、实际执行和独立复核。" width="100%"></h1>
 
 **Agent Orchestra** 是一个本机运行的多模型协作工具。把常用分工存成卡片，发任务时再选。改错字可以只用 Codex，改代码可以让 Codex 主导并执行，再请 ZCode 独立复核。
@@ -49,7 +51,9 @@
 
 [![分工示例。Codex 沿用当前会话的模型，ZCode 按默认模型独立复核，预览阶段不会发起请求。](docs/posters/01-cover.png)](docs/gallery.md)
 
-只改卡片时，点编辑区的「保存选项」，弹卡范围的改动会保留为草稿。OpenAI 的绿色「已通过订阅登录会话」只确认登录状态，独立 CLI 和 API 仍需单独启用。
+只改卡片时，点编辑区的「保存选项」，弹卡范围的改动会保留为草稿。勾选卡片右侧的复选框可[批量删除](docs/gallery.md#批量删除选项)。确认前可以逐一核对名称，第一项始终保留。列表上方会显示选项数量和[剩余保存容量](docs/install.md#预览与保存)。
+
+[服务列表](docs/service-sign-in.png)分别标明订阅登录和渠道启用状态。ZCode 的 BigModel（中国大陆）与 Z.AI（国际）共用一个入口。误删了内置服务，可点「恢复默认」补回缺少的入口，已有配置和卡片保持不变。
 
 同一服务的订阅与 API Key 只能启用一个。要切换渠道，在目标页点「启用服务」并保存，卡片分工会保留。**直接停用服务会删除关联卡片**。只想暂时隐藏一个组合时，请用「停用选项」。
 
@@ -71,7 +75,7 @@
 
 Antigravity 只有在明确收到额度不足的提示时才用备选模型**重试一次**，下次任务仍优先使用默认模型。
 
-百炼和 Ark 可为不同角色固定选择默认或备选模型。切换后自动生成的卡片名称跟着模型变化，「调用预览」左边只列服务，右边显示完整型号与思考强度。[对照切换前后的名称](docs/gallery.md#按模型策略显示名称)
+百炼和 Ark 可为不同角色固定选择默认或备选模型。切换后自动生成的卡片名称跟着模型变化，「选项预览」下方只列服务商。「调用预览」左边也只列服务，右边显示完整型号与思考强度。[对照切换前后的名称](docs/gallery.md#按模型策略显示名称)
 
 ## 宿主兼容性
 
@@ -92,11 +96,13 @@ Antigravity 只有在明确收到额度不足的提示时才用备选模型**重
 
 **希望先选卡，再让模型收到任务？** Antigravity 安装时使用 `--antigravity web`。ZCode、WorkBuddy、Qoder、TRAE 的用户级钩子可加 `--picker web`。需要客户端同步等待钩子。对话内提问的先后顺序取决于客户端。只有一个可用选项时不会弹卡。
 
+**Codex 长任务**　默认情况下，同一条人工请求最多询问一次。工具调用和上下文压缩不会重复弹卡。新请求按[弹卡时机与范围](docs/install.md#第一次打开)重新判断。
+
 **通用入口**　终端可运行 `agent-orchestra choose` 或 `agent-orchestra web` 手动选卡。`agent-orchestra run` 每次确认一个步骤。其他客户端可用 [MCP 菜单和表单确认](docs/install.md#终端网页和其他宿主)。
 
 ### 当前测试情况
 
-[主分支自动化测试](https://github.com/Icecube-Ss/agent-orchestra/actions/workflows/portable.yml?query=branch%3Amain)覆盖 Windows、macOS 15 Intel、Ubuntu 与 Python 3.10、3.13 的六种组合。每组都运行安装与重装测试、66 项单元测试和离线打包。用模拟复核请求检查了上表 10 种客户端的 12 个 MCP 入口。Python 3.13 增测 Antigravity SDK 和 DSH 提问接口。Ubuntu 的 3.13 任务还验证了浏览器交互和 DSH 插件包。
+[主分支自动化测试](https://github.com/Icecube-Ss/agent-orchestra/actions/workflows/portable.yml?query=branch%3Amain)覆盖 Windows、macOS 15 Intel、Ubuntu 与 Python 3.10、3.13 的六种组合。每组都运行安装与重装测试、69 项单元测试和离线打包。用模拟复核请求检查了上表 10 种客户端的 12 个 MCP 入口。Python 3.13 增测 Antigravity SDK 和 DSH 提问接口。Ubuntu 的 3.13 任务还验证了浏览器交互和 DSH 插件包。
 
 测试使用构造的消息和本机模拟服务。**没有逐个登录厂商桌面客户端，也没有发起真实计费调用。** Antigravity 的无界面 SDK 在外发确认时取消，模拟复核服务收到 0 次请求。另用明确批准的测试客户端验证单次发送。[测试证据与复现步骤](docs/verification.md)
 

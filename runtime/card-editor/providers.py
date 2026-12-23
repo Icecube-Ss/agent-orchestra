@@ -90,9 +90,16 @@ def detect():
 
 def detail():
     status=detect()
+    if status['ZCode']['ok']:
+        # detect() checked the installed client and a distinct account-based profile.
+        # Only inspect sign-in file metadata, never its contents or the API key profile.
+        record=Path(os.getenv('ZCODE_CREDENTIALS_FILE') or HOME/'.zcode/cli/credentials-zcode-ai.json')
+        try:confirmed=record.is_file() and record.stat().st_size>0
+        except OSError:confirmed=False
+        status['ZCode'].update(loginConfirmed=confirmed,note='已识别本机订阅登录记录，未联网验证有效期。' if confirmed else '未确认订阅登录，请在 ZCode 中登录后重新检测。')
     if status[CLI]['ok']:
         ok=subscribed()
-        status[CLI]=dict(ok=ok,note='已通过 ChatGPT 登录' if ok else '未确认 ChatGPT 登录，检查 codex login status')
+        status[CLI]=dict(ok=ok,loginConfirmed=ok,note='已通过 ChatGPT 登录' if ok else '未确认 ChatGPT 登录，检查 codex login status')
     if status['Antigravity']['ok']:
         import clients
         agy=clients.agy()
@@ -100,7 +107,7 @@ def detail():
         # Match --menu eligibility. A transient login probe cannot disable a configured role.
         status['Antigravity'].update(loginConfirmed=ok,note='已找到登录会话' if ok else '未确认登录，已保留协作选项。请重新检测或运行 agy login --status 检查登录。')
     ok=direct.claude()
-    status[direct.CODE]=dict(ok=ok,note='已通过 Claude.ai 登录' if ok else '未确认 Claude.ai 登录')
+    status[direct.CODE]=dict(ok=ok,loginConfirmed=ok,note='已通过 Claude.ai 登录' if ok else '未确认 Claude.ai 登录')
     return status
 
 def ask_api(task):
