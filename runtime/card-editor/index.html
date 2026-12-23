@@ -1340,7 +1340,10 @@ function usagePanel(){
  const fmt=n=>n==null?unavailable:n.toLocaleString()
  const iso=d=>d.toISOString().slice(0,10)
  const text=(id,s)=>$(id).textContent=s
- let rows=[]
+ let rows=[],todayLabel='',hoveredDay=''
+ const showToday=()=>{hoveredDay='';text('uDay',todayLabel)}
+ $('uHeat').onmouseleave=showToday
+ window.addEventListener('blur',showToday)
  text('usageTab',title)
  button.setAttribute('aria-expanded','false')
  text('usageTitle',bi('全部服务 · 年度用量','All services · Annual usage'))
@@ -1371,22 +1374,26 @@ function usagePanel(){
   }
   $('uDates').replaceChildren(table)
   $('uMonths').replaceChildren(...Array.from({length:12},(_,i)=>el('span',i+1+(english?'':'月'))))
-  const heat=$('uHeat'),daily=new Set(yearly.map(r=>r.day))
-  const peak=Math.max(1,...Array.from(daily,d=>totals.get(d)||0))
+  const heat=$('uHeat'),daily=new Set(rows.map(r=>r.day))
+  const peak=yearly.reduce((n,r)=>Math.max(n,totals.get(r.day)||0),1)
+  const dayLabel=day=>day+' · '+(totals.has(day)?fmt(totals.get(day))+' Token':daily.has(day)?unavailable:bi('无调用','No calls'))
   heat.replaceChildren()
   const date=new Date(Date.UTC(+year.value,0,1))
   for(let i=0;i<(date.getUTCDay()+6)%7;i++)heat.append(el('i'))
   for(;date.getUTCFullYear()===+year.value;date.setUTCDate(date.getUTCDate()+1)){
    const day=iso(date),n=totals.get(day),cell=el('i')
-   cell.title=day+' · '+(!daily.has(day)?bi('无调用','No calls'):n==null?unavailable:fmt(n)+' Token')
+   cell.title=dayLabel(day)
    cell.style.background=n==null?(daily.has(day)?'#c68c40':'var(--line)'):'var(--accent)'
    cell.style.opacity=n==null?(daily.has(day)?1:.44):.25+.75*Math.sqrt(n/peak)
-   cell.onmouseenter=()=>text('uDay',cell.title)
+   cell.onmouseenter=()=>{hoveredDay=day;text('uDay',cell.title)}
    heat.append(cell)
   }
-  text('uDay','')
   text('uLegend',bi('蓝色越深用量越高 · 橙色表示均未返回 · 灰色表示无调用','Blue intensity indicates usage · Amber unreported · Gray no calls'))
+  // Match the local calendar day used by the recorder, even just after midnight.
   const now=new Date(),end=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())
+  todayLabel=dayLabel(iso(new Date(end)))
+  if(hoveredDay.startsWith(year.value+'-'))text('uDay',dayLabel(hoveredDay))
+  else showToday()
   const days=Array.from({length:+range.value},(_,i)=>iso(new Date(end-(+range.value-i-1)*86400000)))
   const recent=rows.filter(r=>days.includes(r.day)&&r.tokens!=null)
   const models=new Map()
@@ -1408,7 +1415,7 @@ function usagePanel(){
   $('uTrend').replaceChildren()
   for(const day of days){
    const value=totals.get(day),bar=el('i')
-   bar.title=day+' · '+(value!=null?fmt(value)+' Token':rows.some(r=>r.day===day)?unavailable:bi('无调用','No calls'))
+   bar.title=dayLabel(day)
    bar.setAttribute('role','img');bar.setAttribute('aria-label',bar.title)
    bar.style.height=(100*(value||0)/max)+'%'
    if(value)order.forEach(([model],i)=>{
@@ -1495,7 +1502,7 @@ function usagePanel(){
   $('settingsPage').hidden=show;page.hidden=!show
   button.setAttribute('aria-expanded',String(show))
   $('save').hidden=show;button.textContent=show?bi('返回设置','Back to settings'):title
-  if(show)refresh()
+  if(show){showToday();refresh()}
   else schedule()
  }
 }

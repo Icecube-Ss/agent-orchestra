@@ -1,4 +1,5 @@
 """Optional local headless regression test. Only temporary data and loopback requests."""
+from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 import os
 import shutil
@@ -23,11 +24,13 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert url.startswith('http://127.0.0.1:')
         exe=shutil.which("google-chrome") or pw.chromium.executable_path
         browser=pw.chromium.launch(executable_path=exe,headless=True)
-        page=browser.new_page()
+        page=browser.new_page(timezone_id="Asia/Shanghai")
         page.set_default_timeout(15000)
         errors=[]
         polls=[]
-        page.clock.install()
+        # Browser local date matches the recorder, but UTC is still yesterday.
+        today=date.today()
+        page.clock.install(time=datetime.combine(today,time(0,30),timezone(timedelta(hours=8))))
         page.on("request",lambda r: polls.append(r.headers['x-usage-poll'])
                 if r.url.endswith('/usage') and 'x-usage-poll' in r.headers else None)
         page.on("pageerror",lambda e:errors.append(e))
@@ -37,6 +40,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.click('#usageTab')
         page.locator('#uMessage').filter(has_text='暂无记录').wait_for()
         assert '暂无记录' in page.inner_text('#uMessage')
+        assert page.inner_text('#uDay')==f"{today} · 无调用"
         assert page.locator("#uHeat i").count()>=365
         assert page.locator("#uNumbers strong").all_text_contents()==["—","0 / 0","0","0"]
         assert page.get_attribute("#usageTab","aria-expanded")=="true"
@@ -50,6 +54,12 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert page.locator("#uNumbers strong").all_text_contents()==["31","1 / 1","0","0"]
         assert "Antigravity / example" in page.text_content("#uDates")
         assert polls==["1"]
+        assert page.inner_text("#uDay")==f"{today} · 31 Token"
+        other=today.replace(month=9,day=14 if today.day==13 else 13)
+        page.hover(f'#uHeat i[title^="{other}"]')
+        assert page.inner_text('#uDay')==f"{other} · 无调用"
+        page.hover('#uLegend')
+        assert page.inner_text('#uDay')==f"{today} · 31 Token"
         page.uncheck("#uAuto")
         usage.summary(clear=True)
         page.clock.fast_forward(22000)
@@ -58,6 +68,13 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.click("#uRefresh")
         page.locator('#uMessage').filter(has_text='暂无记录').wait_for()
         assert page.locator("#uNumbers strong").all_text_contents()[0]=="—"
+        usage.record("Sample","unreported",{},True)
+        page.click("#uRefresh")
+        page.locator("#uDay").filter(has_text=f"{today} · 未返回").wait_for()
+        usage.record("Sample","reported-zero",dict(usage=dict(total_tokens=0)),True)
+        page.click("#uRefresh")
+        page.locator("#uDay").filter(has_text=f"{today} · 0 Token").wait_for()
+        usage.summary(clear=True)
         for n in range(4):usage.record("ZCode",f"model-{n}",dict(usage=dict(total_tokens=12+n)),True)
         usage.record("ZCode","model-4",{},False)
         page.click("#uRefresh")
@@ -83,6 +100,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.clock.fast_forward(11000)
         page.locator("#uNumbers strong").filter(has_text="5 / 6").wait_for()
         assert page.locator("#uNumbers strong").all_text_contents()==["85","5 / 6","1","1"]
+        assert page.inner_text('#uDay')==f"{today} · 85 Token"
         assert page.inner_text("#uMessage")==""
         assert page.locator("#uDates").is_visible()
         assert page.input_value("#uRange")=="30"
@@ -100,8 +118,13 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.wait_for_selector("#uNumbers strong")
         assert page.inner_text("#usageTitle").startswith("All services")
         assert "Refresh every 10 seconds" in page.inner_text("#uAutoLabel")
+        assert page.inner_text("#uDay")==f"{today} · 85 Token"
+        page.clock.fast_forward(86400000)
+        tomorrow=today+timedelta(days=1)
+        page.locator("#uDay").filter(has_text=f"{tomorrow} · No calls").wait_for()
+        assert page.input_value("#uYear")==str(tomorrow.year)
         assert not errors,errors
-        print("PASS headless usage, empty state, live updates, pause, manual refresh, recovery, coverage, 7/30 days, widths, English")
+        print("PASS headless usage, local day, hover reset, rollover, empty state, live updates, pause, manual refresh, recovery, coverage, 7/30 days, widths, English")
         browser.close()
     finally:
         server.terminate()
