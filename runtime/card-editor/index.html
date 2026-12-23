@@ -57,7 +57,7 @@ p.notice::before{content:"*";position:absolute;inset-inline-start:0}
  </svg>
 </div>
 <div class="pageHeading">
-<div><div class="row"><h1 id="pageTitle">协作卡片设置</h1><small id="usageScope" hidden></small></div><p id="settingsNote" class="notice">本机所有工作区 · 保存后下次弹卡生效</p></div></div>
+<div><div class="row"><h1 id="pageTitle">协作卡片设置</h1><small id="usageScope" hidden></small></div><p id="settingsNote" class="notice">保存后对所有已勾选的工作区和会话生效</p></div></div>
 <div class="row"><select id="appearance"></select><button id="usageTab" aria-controls="usagePage"></button><button id="language" lang="en">English</button><span id="msg" role="status">加载中…</span><button id="save" type="button" disabled>一键整体保存</button></div></header>
 <div id="settingsPage">
 <style>
@@ -70,9 +70,19 @@ p.notice::before{content:"*";position:absolute;inset-inline-start:0}
 #picks{display:grid;min-width:0;grid-template-columns:minmax(0,1fr);align-content:start;gap:4px}#picks button{text-align:left;overflow-wrap:anywhere}
 #picks [aria-pressed=true]{color:var(--accent);background:var(--tint);border-color:var(--accent)}
 #account{border-top:1px solid var(--line);margin:16px 0;padding-top:16px}
-.pathrow{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center}
-#paths{white-space:pre-wrap;font:14px/1.6 monospace;overflow-wrap:anywhere}
-#eye{display:grid;place-items:center;padding:0}#eye[aria-pressed=false] .slash{display:none}
+#storage{min-width:0;margin:12px 0}
+#storage summary{font-size:.9375rem;letter-spacing:normal}
+#paths{display:block;padding:10px 12px;white-space:pre-wrap;font:14px/1.65 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;user-select:text;background:var(--tint);border-radius:10px}
+.keyField{position:relative;display:block;min-width:0}
+.keyField input{display:block;width:100%;min-width:0}
+.keyField input:not(:placeholder-shown),.keyField:has(button:not([hidden])) input{padding-inline-end:50px}
+.keyField input::-ms-reveal{display:none}
+.keyField .keyEye{position:absolute;inset-block:0;margin-block:auto;height:44px;inset-inline-end:0;display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;background:transparent;color:var(--note);border-color:transparent}
+.keyField .keyEye[hidden],.keyEye[aria-pressed=false] .slash{display:none}
+.keyField .keyEye[aria-pressed=true]{color:var(--accent)}
+.keyField .keyEye:active{transform:none}
+.keyField .keyEye:focus-visible{outline-offset:-3px}
+#serviceModal .keyField .keyEye[aria-pressed=true]{border-color:transparent;background:transparent}
 #region select{width:auto}#region[hidden]{display:none}
 html:lang(en) p.notice{font-family:inherit}
 html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
@@ -128,7 +138,7 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 <label><span id="extUrlText"></span><input id="extUrl" autocomplete="off" spellcheck="false" placeholder="https://gateway.example.com/v1"></label>
 </div>
 <small id="extHelp"></small>
-<label>API Key<input id="extKey" type="password" autocomplete="new-password" maxlength="1200"></label>
+<div><label for="extKey">API Key</label><span class="keyField"><input id="extKey" type="password" autocomplete="new-password" maxlength="1200" autocapitalize="off" autocorrect="off" spellcheck="false"></span></div>
 <div class="bar"><strong id="modelTitle"></strong><button id="fetchModels"></button></div>
 <div class="entry"><input id="modelInput" aria-label="Model ID" placeholder="Model ID" maxlength="160"><button id="insertModel"></button></div>
 <div><label for="extModel" id="defaultText"></label><div class="entry"><select id="extModel"></select><button id="dropModel"></button></div></div>
@@ -196,7 +206,7 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 <label for="zkModel">模型 ID</label><select id="zkModel"></select>
 <div class="actions"><button class="apply" id="zkSave">保存接入设置</button></div>
 </div><div id="directBox" hidden>
-<div id="bailianName"><label for="bailianVendor">模型商名称</label><input id="bailianVendor" maxlength="31" autocomplete="off"><small id="bailianPreview"></small></div>
+<div id="bailianName"><label for="bailianVendor">模型商名称</label><input id="bailianVendor" maxlength="31" placeholder="请输入模型厂商名称" autocomplete="off"><small id="bailianPreview"></small></div>
 <div id="mmBox" hidden><label for="mmRegion">服务站点</label><select id="mmRegion"><option value="cn">中国站</option><option value="io">国际站</option></select>
 <datalist id="mmModels"><option value="MiniMax-M4"></option><option value="MiniMax-M3.1-Flash"></option></datalist></div>
 <div id="directPrimary"><div><label id="directLabel" for="directPrimarySelect">默认模型</label><select id="directPrimarySelect"></select><input hidden id="directModel" autocomplete="off" spellcheck="false" aria-label="模型 ID" placeholder="模型 ID"></div><div id="directThinking"><label for="directEffort">默认思考强度</label><select id="directEffort"></select></div></div>
@@ -207,12 +217,12 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 <small>各模型支持的档位不同。请按官方模型文档选择，不确定时保留自动。</small>
 <div class="bar endpointBar"><label id="directUrlLabel" for="directUrl">接口地址</label><button type="button" id="aliAddress" hidden></button></div><input id="directUrl" type="url" aria-describedby="directHint" spellcheck="false">
 <small id="directHint"></small>
-<label for="directKey">API Key</label><div class="keyrow"><input id="directKey" type="password" autocomplete="new-password"><button id="directTest">测试连接</button></div>
+<label for="directKey">API Key</label><div class="keyrow"><span class="keyField"><input id="directKey" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false"></span><button id="directTest">测试连接</button></div>
 <small id="testCost">密钥仅保存到本机凭据管理器。测试会发起一次可能计费的请求。</small>
 <div class="actions"><button class="apply" id="directSave">保存接入设置</button><button id="directCancel">取消修改</button></div>
 </div>
 <div id="arkbox" hidden>
-<label for="vendor">模型商名称</label><input id="vendor" maxlength="31" placeholder="例如 DeepSeek" autocomplete="off">
+<label for="vendor">模型商名称</label><input id="vendor" maxlength="31" placeholder="请输入模型厂商名称" autocomplete="off">
 <small id="vendorHint"></small>
 <div class="cols"><div><label for="arkPrimarySelect">默认模型</label><select id="arkPrimarySelect"></select><input hidden id="modelid" autocomplete="off" spellcheck="false" aria-label="模型 ID 或接入点 ID" placeholder="模型 ID 或接入点 ID"></div><div><label for="arkEffort">默认思考强度</label><select id="arkEffort" aria-describedby="arkHelp"></select></div></div>
 <div id="arkAlternate" hidden>
@@ -223,7 +233,7 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 <small>同时互换模型和思考强度，保存接入设置后生效。额度用尽时不会自动重试。</small></div>
 <label for="endpoint">接口地址</label><input type="url" id="endpoint" spellcheck="false">
 <small>仅支持 Ark 北京区域 Chat 接口。模型商名称自动保存，其他参数需单独保存。</small>
-<label for="apikey">API Key</label><div class="keyrow"><input type="password" id="apikey" autocomplete="new-password"><button id="testkey">测试连接</button></div>
+<label for="apikey">API Key</label><div class="keyrow"><span class="keyField"><input type="password" id="apikey" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false"></span><button id="testkey">测试连接</button></div>
 <div class="actions"><button class="apply" id="saveark">保存接入设置</button><button id="clearark">取消修改</button></div>
 </div>
 <div id="zbox" hidden>
@@ -236,9 +246,10 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 </div><small role="status" id="feedback"></small><div id="connectionResult" role="status" aria-atomic="true" hidden><span aria-hidden="true"></span> <span></span></div></div><div id="account" hidden>
 <div class="row"><button id="signin" class="apply">一键配置</button><span id="loginPlatform" hidden></span><label id="region" hidden>登录平台 <select id="zlogin"><option value="bigmodel">BigModel</option><option value="zai">Z.AI</option></select></label></div>
 <p id="loginState" role="status"></p>
-</div><div id="storage" hidden><strong>存储位置</strong>
-<div class="pathrow"><output id="paths" dir="ltr"></output><button id="eye" type="button" aria-pressed="false" aria-label="显示存储位置"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg></button></div>
-<small id="storageHint"></small></div><div id="instructions"><div id="steps"></div><pre id="note" hidden></pre>
+</div>
+<template id="keyEyeTemplate"><button type="button" class="keyEye" aria-pressed="false" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg></button></template>
+<details id="storage" open hidden><summary>存储位置</summary><output id="paths" dir="ltr" aria-live="off"></output></details>
+<div id="instructions"><div id="steps"></div><pre id="note" hidden></pre>
 <div class="row"><button id="assist">复制接入请求</button><button id="solo">只搭配此服务</button><button id="pair">补齐与当前 Agent 会话区的组合</button></div><p class="notice">「只搭配此服务」会停用其他外部服务并删除相关选项，再补齐与此服务的组合。</p></div>
 </div></div>
 <p class="notice">检测不发送任务、不验证余额。安装和授权由你主动完成。不要将密钥或验证码发到聊天里。</p>
@@ -256,7 +267,7 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 <fieldset><legend>独立复核 · 可多选</legend><div id="review" class="row"></div><div id="reviewPolicies"></div></fieldset>
 <div id="forecast"><div class="bar"><strong id="forecastTitle"></strong><label id="simulateRow"><input id="simulate" type="checkbox"><span id="simulateText"></span></label></div><div id="forecastRows" aria-live="polite"></div></div></fieldset>
 <div id="summary" aria-live="polite"></div><p id="cardRoute" hidden></p>
-<div class="bar"><div class="row"><button id="up">↑ 上移</button><button id="down">↓ 下移</button></div><button id="duplicateCard" type="button"></button><button id="del">删除选项</button></div>
+<div class="bar"><div class="row"><button id="up">↑ 上移</button><button id="down">↓ 下移</button></div><button id="del">删除选项</button></div>
 <footer><button id="reset">恢复默认一项</button><div class="row"><button id="undo">撤销未保存更改</button><button id="saveOptions" type="button" aria-describedby="cardMsg" disabled>保存选项</button></div></footer>
 <small id="cardMsg"></small>
 </section></main>
@@ -558,7 +569,7 @@ $('language').onclick=async()=>{
   for(const fn of localeHooks)fn()
   if(profile){
    if(profile.host===services[0]||profile.host===words[services[0]])profile.host=L(services[0])
-   mask()
+   pathService=''
    translateConnection()
    drawScope()
    render(true)
@@ -568,28 +579,87 @@ $('language').onclick=async()=>{
   status(bi('语言偏好未保存，请重新打开协作设置后重试。','Language preference not saved. Reopen settings to retry.'),true)
  }finally{button.disabled=false}
 }
-let pathService='',pathVersion=0,account='',poll,maskTimer,sequence=0
-function mask(){
- pathVersion++;clearTimeout(maskTimer)
- $('paths').textContent='•••••••• / ••••••••'
- $('eye').setAttribute('aria-pressed','false')
- $('eye').title=$('eye').ariaLabel=bi('显示存储位置','Show storage locations')
+// A reveal applies only to the current draft. No stored key is fetched or placed in the DOM.
+const keyFields=new Map()
+function maskKeys(){
+ for(const {hide} of keyFields.values())hide()
 }
-$('eye').onclick=async()=>{
- if($('eye').getAttribute('aria-pressed')==='true'){mask();return}
- const id=++pathVersion
+function clearKey(id){
+ $(id).value=''
+ keyFields.get(id).hide()
+}
+for(const id of ['apikey','directKey','extKey']){
+ const input=$(id),field=input.parentElement
+ const eye=$('keyEyeTemplate').content.firstElementChild.cloneNode(true)
+ eye.id=id+'Eye'
+ eye.setAttribute('aria-controls',id)
+ field.append(eye)
+ let timer
+ function reveal(show){
+  clearTimeout(timer)
+  show=show&&input.value.length>0
+  input.type=show?'text':'password'
+  eye.hidden=!input.value
+  eye.setAttribute('aria-pressed',String(show))
+  eye.title=show?bi('隐藏 API Key','Hide API key'):bi('显示 API Key','Show API key')
+  eye.setAttribute('aria-label',eye.title)
+  if(show)timer=setTimeout(hide,20000)
+ }
+ function hide(){reveal(false)}
+ keyFields.set(id,{hide})
+ localized(hide)
+ eye.onclick=()=>reveal(input.type==='password')
+ input.addEventListener('input',()=>{if(input.value)eye.hidden=false;else hide()})
+ field.addEventListener('focusout',e=>{if(!field.contains(e.relatedTarget))hide()})
+ field.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&input.type==='text'){e.preventDefault();hide()}
+ })
+}
+window.addEventListener('blur',maskKeys)
+window.addEventListener('pagehide',maskKeys)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)maskKeys()})
+
+let pathService='',pathVersion=0,account='',poll,sequence=0
+function storageText(info){
+ const lines=[]
+ if(info.config)lines.push((info.planned?bi('保存后写入','Path after saving'):bi('配置文件','Configuration file'))+' · '+info.config)
+ if(info.path&&info.recorded!==false)lines.push(bi('授权记录','Authorization record')+' · '+info.path)
+ if(info.path)lines.push(bi('客户端凭据','Client credentials')+' · '+(info.native||bi('由官方客户端管理，未确认文件路径','Managed by the official client. File path unavailable.')))
+ if(info.kind==='profile')lines.push(bi('ZCode 客户端配置','ZCode client profile')+' · '+info.target)
+ if(info.kind==='env')lines.push(bi('环境变量','Environment variable')+' · '+info.target)
+ if(info.kind==='vault'){
+  const stores={win32:bi('Windows 凭据管理器 › 普通凭据','Windows Credential Manager › Generic Credentials'),
+   darwin:bi('钥匙串访问 › AgentOrchestra','Keychain Access › AgentOrchestra'),
+   linux:bi('系统密钥环 › AgentOrchestra','System keyring › AgentOrchestra')}
+  const vault=stores[info.store||(/^Win/.test(navigator.platform)?'win32':'')]||bi('系统凭据库','System credential store')
+  lines.push('API Key · '+vault+' › '+info.target)
+ }
+ return lines.join('\n')
+}
+async function showStorage(){
+ const service=pathService,id=++pathVersion,out=$('paths')
+ out.textContent=''
+ if(!service||!$('storage').open||!$('expand').open||$('storage').hidden)return
+ out.textContent=bi('正在读取存储位置…','Reading storage locations…')
  try{
- const info=await localPost('/signin',{action:'path',service:pathService})
- if(id!==pathVersion||document.hidden||!$('expand').open)return
- const labels={profile:bi('ZCode 客户端配置','ZCode client profile'),env:bi('环境变量','Environment variable'),vault:bi('系统凭据库 · 目标名称','System credential store · Target name')}
- $('paths').textContent=info.kind?labels[info.kind]+' · '+info.target:bi('授权记录 · ','Authorization record · ')+info.path+'\n'+bi('客户端凭据 · ','Client credentials · ')+(info.native||bi('由官方客户端管理，未确认文件路径','Managed by the official client. File path unavailable.'))
- $('eye').setAttribute('aria-pressed','true')
- $('eye').title=$('eye').ariaLabel=bi('隐藏存储位置','Hide storage locations')
- maskTimer=setTimeout(mask,20000)
- }catch{if(id!==pathVersion)return;mask();$('paths').textContent=bi('无法读取路径，请重新打开设置。','Reopen settings to read paths.')}
+  const info=await localPost('/signin',{action:'path',service})
+  if(id!==pathVersion)return
+  // An already running pre-upgrade editor only returns the vault name for Ark.
+  // Its account-record path comes from the same editor root as models.json.
+  if(service===ark&&info.kind==='vault'&&!info.config&&!info.store){
+   try{
+    const {path}=await localPost('/signin',{action:'path',service:cli})
+    if(id!==pathVersion)return
+    if(/[\\/]accounts[\\/]codex\.json$/.test(path))info.config=path.replace(/accounts[\\/]codex\.json$/,'models.json')
+   }catch{} // Keep the verified vault location even if the old service lacks file metadata.
+  }
+  out.textContent=storageText(info)
+ }catch{
+  if(id===pathVersion)out.textContent=bi('读取失败，请收起再展开存储位置重试。','Close and reopen Storage locations to retry.')
+ }
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)mask()})
-$('expand').addEventListener('toggle',()=>{if(!$('expand').open)mask()})
+$('storage').addEventListener('toggle',showStorage)
+$('expand').addEventListener('toggle',()=>{maskKeys();showStorage()})
 function showAccount(){
  const next=Object.hasOwn(profile.subscriptions,pick)?pick:''
  $('account').hidden=!next
@@ -598,7 +668,7 @@ function showAccount(){
  $('loginPlatform').hidden=!platform
  $('loginPlatform').textContent=platform?bi('登录平台 · ','Sign-in provider · ')+platform:''
  if(next===account)return
- account=next;sequence++;mask();clearTimeout(poll)
+ account=next;sequence++;clearTimeout(poll)
  delete $('loginState').dataset.status
  $('loginState').textContent=''
  if(account)auth('status')
@@ -630,13 +700,14 @@ async function auth(action){
  $('signin').disabled=$('zlogin').disabled=result==='waiting'
  if(result==='waiting')poll=setTimeout(()=>auth('poll'),1500)
  if(result==='done'&&action!=='status'){
+   showStorage()
    const read=async path=>(await fetch(path,{headers:{'X-Session':token}})).json()
    const fresh=await read('/check'),updated=await read('/models')
    state=fresh;profile=updated;if(english&&profile.host===services[0])profile.host=L(profile.host);routeService='';render()
  }
  }catch{if(sequence===id){$('signin').disabled=false;loginMessage('failed')}}
 }
-$('signin').onclick=()=>{mask();auth('start')}
+$('signin').onclick=()=>auth('start')
 let enabled=[],state={},pick='Codex CLI'
 let scope, directory=[], scopeLoaded=false, scopeError=false
 const snapshot=()=>JSON.stringify({rows,enabled,scope})
@@ -989,7 +1060,7 @@ function fillSettings(){
  $('endpoint').value=profile.url;$('modelid').value=profile.model;arkSettings()
  $('arkAlternate').hidden=false
  secondary('ark',profile.arkBackup,profile.arkBackupEffort)
- $('apikey').value='';$('apikey').placeholder=profile.configured?L('已保存，留空沿用原密钥'):L('输入 API Key')
+ clearKey('apikey');$('apikey').placeholder=profile.configured?L('已保存，留空沿用原密钥'):L('输入 API Key')
 
 }
 // A test result belongs to a single service and the exact draft that was checked.
@@ -1021,6 +1092,7 @@ function change(data,msg){
    const result=await res.json()
    if(!res.ok)throw Error(result)
    profile=result;if(english&&profile.host===services[0])profile.host=L(profile.host)
+   if(!test)showStorage()
    if(data.action==='vendor'){
     if($('vendor').value.trim()===data.vendor.trim())$('vendor').value=profile.vendor
     cardLabelHint('ark')
@@ -1038,7 +1110,7 @@ function change(data,msg){
    }
    if(data.action==='ark'){
     secondary('ark',profile.arkBackup,profile.arkBackupEffort)
-    $('apikey').value='';$('apikey').placeholder=L('已保存，留空沿用原密钥')
+    clearKey('apikey');$('apikey').placeholder=L('已保存，留空沿用原密钥')
     state=await (await fetch('/check',{headers:{'X-Session':token}})).json()
     render()
    }
@@ -1089,7 +1161,7 @@ $('subscription').onclose=()=>{
 $('bailianVendor').onchange=()=>change({action:'bailianVendor',vendor:$('bailianVendor').value},L('模型商名称已自动保存'))
 $('mmRegion').onchange=()=>{
  $('directUrl').value=mmUrl($('mmRegion').value)
- $('directKey').value=''
+ clearKey('directKey')
  $('directKey').placeholder=L('输入 API Key')
 }
 function aliHints(){
@@ -1121,7 +1193,7 @@ $('aliAddress').onclick=()=>{
  if(!isBailian(pick))return
  const next=pick===aliPlan?bailian:aliPlan
  resetTest()
- $('directKey').value=''
+ clearKey('directKey')
  if(profile.direct[next].configured)selectService(next,'aliAddress')
  else{
   $('directUrl').value=next===aliPlan?planBase:meteredBase
@@ -1131,7 +1203,7 @@ $('aliAddress').onclick=()=>{
 function directForm(s,keep=false){
  formService=s
  const cfg=profile.direct[s]
- if(!keep)$('directKey').value=''
+ if(!keep)clearKey('directKey')
  if(!cfg)return
  $('bailianName').hidden=!isBailian(s)
  if(!keep)$('bailianVendor').value=profile.bailianVendor||'Qwen'
@@ -1280,7 +1352,7 @@ function connections(){
  $('pair').textContent=L('补齐与')+((profile.scoped||agent==='Codex')?' '+agent+' ':L('当前 Agent 会话区'))+L('的组合')
  $('overview').textContent=L('服务与接入　·　')+agent+' ＋ '+enabled.filter(usable).length+L(' 个外部服务')
  listServices()
- if(!pick)return
+ if(!pick){pathService='';maskKeys();showStorage();return}
  channelUI()
  $('apiOnlyNote').hidden=!keyOnlyService(pick)
  $('keyOnlyLabel').textContent=bi('仅 API Key','API key only')
@@ -1291,10 +1363,9 @@ function connections(){
  if(isBailian(pick)){aliHints();cardLabelHint('direct')}
  const compact=pick===cli&&subscribedCLI()&&!expandedCLI
  $('account').hidden=compact||!account
- $('storage').hidden=compact||!!custom&&!custom.ref
+ $('storage').hidden=compact
  const source=compact?'':pick
- if(source!==pathService){pathService=source;mask()}
- $('storageHint').textContent=account?L('仅展示位置，20 秒后自动隐藏。登录凭据由客户端保管。'):bi('仅显示密钥存储位置或配置来源，20 秒后自动隐藏。未配置时显示预定位置。','Only the storage location or profile source is shown. It hides after 20 seconds. Unconfigured services show the intended location.')
+ if(source!==pathService){maskKeys();pathService=source;showStorage()}
  const sub=!compact&&Object.hasOwn(profile.subscriptions,pick)
  $('zbox').hidden=!sub
  $('setup').hidden=!sub&&pick!==ark&&pick!==zkey&&!profile.direct[pick]
@@ -1379,6 +1450,7 @@ function setChannel(target,enable){
  render()
 }
 $('check').onclick=async()=>{
+ showStorage()
  saveButtons(true);$('panel').inert=true;$('app').inert=true;$('check').disabled=true;$('check').textContent=L('检测中…')
  try{
  const res=await fetch('/check',{headers:{'X-Session':token}})
@@ -1422,7 +1494,6 @@ appearance.replaceChildren()
 appearance.setAttribute('aria-label',bi('外观','Appearance'))
 for(const [value,title] of [['system',bi('跟随系统','System')],['light',bi('浅色','Light')],['dark',bi('深色','Dark')]])appearance.add(new Option(title,value))
 appearance.value=selected
-$('duplicateCard').textContent=bi('复制选项','Duplicate')
 $('save').title=bi('保存弹卡范围、服务启用状态和卡片选项。模型和密钥请在接入区域单独保存。','Save card visibility, enabled services and all options. Save models and keys separately in Connections.')
 $('saveOptions').title=bi('保存卡片列表中的所有选项，不改变弹卡范围。','Save all card options without changing card visibility.')
 })
@@ -1433,13 +1504,6 @@ function applyAppearance(){
 appearance.onchange=applyAppearance
 systemDark.addEventListener('change',applyAppearance)
 applyAppearance()
-$('duplicateCard').onclick=()=>{
- if(i===0)return
- const copy=structuredClone(current())
- let n=1
- do{copy.label=Array.from(current().label).slice(0,85).join('')+bi(' · 副本 ',' · Copy ')+n++}while(rows.some(r=>r.label.toLowerCase()===copy.label.toLowerCase()))
- rows.splice(++i,0,copy);render();$('name').select()
-}
 let modes
 localized(()=>{modes={main:bi('固定默认模型','Primary only'),alt:bi('固定备选模型','Backup only'),smart:bi('智能切换','Quota fallback')}})
 function strategy(x,slot,who){
@@ -1579,7 +1643,7 @@ function render(keepSimulation=false){
  connections()
  if(!$('all').checked&&!works(current()))i=0
  let x=current()
- $('duplicateCard').disabled=$('fields').disabled=$('enabled').disabled=$('del').disabled=i===0
+ $('fields').disabled=$('enabled').disabled=$('del').disabled=i===0
  $('name').value=visible(x)
  $('up').disabled=i<2;$('down').disabled=!i||i===rows.length-1
  for(let key of ['lead','execute']){
@@ -1662,7 +1726,7 @@ function configureExt(){
  $('extName').value=cfg.name||'';$('extName').readOnly=official||editing
  $('extProtocol').value=cfg.protocol||'chat';$('extProtocol').disabled=official||editing
  $('extUrl').value=cfg.url||'';$('extUrl').readOnly=official||editing
- $('extKey').value='';$('extKey').placeholder=saved?.ref?bi('留空沿用原密钥','Leave blank to reuse key'):bi('请输入 API Key，本机服务可留空','Required except for loopback services')
+ clearKey('extKey');$('extKey').placeholder=saved?.ref?bi('留空沿用原密钥','Leave blank to reuse key'):bi('请输入 API Key，本机服务可留空','Required except for loopback services')
  $('modelInput').value='';$('extModel').replaceChildren();addModels(cfg.models||[])
  if(saved)$('extModel').value=saved.model
  $('extHelp').textContent=bi('ID 以小写字母开头，可含数字和短横线。基础地址含版本号，省略具体接口路径。获取模型会把密钥发送到所填地址。','Use a lowercase ID with digits and hyphens. Include the version in the base URL, omit the operation path. Fetch sends the key to this address.')
@@ -1706,8 +1770,8 @@ $('office').onchange=configureExt
 $('modelInput').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('insertModel').click()}}
 $('extCancel').onclick=()=>dlg.close()
 dlg.oncancel=e=>{if(working)e.preventDefault()}
-dlg.onclose=()=>{lookupId++;$('extKey').value=''}
-for(const el of [$('extUrl'),$('extProtocol')])el.oninput=()=>{$('extKey').value=''}
+dlg.onclose=()=>{lookupId++;clearKey('extKey')}
+for(const el of [$('extUrl'),$('extProtocol')])el.oninput=()=>{clearKey('extKey')}
 $('dropModel').onclick=()=>{const m=$('extModel');if(m.selectedIndex>=0)m.remove(m.selectedIndex)}
 $('insertModel').onclick=()=>{
  const m=$('modelInput').value.trim()
@@ -1737,7 +1801,7 @@ $('extApply').onclick=()=>runExt(async()=>{
  const result=removing?await externalPost('remove',{service,confirm:service}):restore?await externalPost('restore',{service:$('office').value}):await externalPost('save',data)
  pick=removing?'':restore?preferredService($('office').value):'external:'+data.id
  dlg.close()
- i=0;expandedCLI=false;pathService='';mask()
+ i=0;expandedCLI=false;pathService='';maskKeys();showStorage()
  await sync(false)
  if(result.warning)status(bi('配置已更新，但旧密钥需在凭据管理器手动清理。','Profile updated. Remove the old key in Credential Manager.'),true)
 })
@@ -2009,6 +2073,7 @@ function usagePanel(){
  window.addEventListener('pageshow',resume)
  button.onclick=()=>{
   const show=page.hidden
+  if(show)maskKeys()
   $('settingsPage').hidden=show;page.hidden=!show
   heading()
   $('usageScope').hidden=!show

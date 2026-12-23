@@ -111,6 +111,91 @@ def option_controls(page,folder):
     page.reload()
     page.wait_for_selector("#app")
 
+def settings_fields(page,folder):
+    """Use throwaway drafts only. Toggling the eye never reads, saves or tests a key."""
+    assert page.inner_text("#settingsNote")=="保存后对所有已勾选的工作区和会话生效"
+    assert not page.locator("#duplicateCard").count()
+    assert page.is_visible("#saveOptions") and page.is_visible("#preview")
+    for selector in ("#vendor","#bailianVendor"):
+        assert page.get_attribute(selector,"placeholder")=="请输入模型厂商名称"
+    page.locator("#picks button").filter(has_text="Ark").click()
+    def check_location():
+        paths=page.locator("#paths").filter(has_text="Ark-DeepSeek/API")
+        paths.wait_for()
+        info=paths.inner_text()
+        assert str(folder.resolve()/"models.json") in info and "••••" not in info
+        assert "API Key" in info and "draft-for-display" not in info
+    check_location()
+    page.click("#storage summary")
+    assert page.is_hidden("#paths")
+    page.click("#storage summary")
+    check_location()
+    sent=[]
+    def watch(req):
+        if req.method=="POST" and (req.url.endswith(("/external","/models","/options")) or
+                                  "draft-for-display" in (req.post_data or "")):
+            sent.append(req.url.split("/")[-1])
+    page.on("request",watch)
+    def exercise(field):
+        entry=page.locator("#"+field)
+        eye=page.locator("#"+field+"Eye")
+        assert entry.get_attribute("type")=="password" and not entry.input_value() and eye.is_hidden()
+        entry.fill("draft-for-display")
+        assert eye.is_visible() and eye.get_attribute("aria-controls")==field
+        rect,button=entry.bounding_box(),eye.bounding_box()
+        assert button['width']>=44 and button['height']>=44
+        assert abs(rect["x"]+rect["width"]-button["x"]-button["width"])<=1
+        assert abs(rect["y"]+rect["height"]/2-button["y"]-button["height"]/2)<=1
+        eye.click()
+        assert entry.get_attribute("type")=="text" and eye.get_attribute("aria-pressed")=="true"
+        assert entry.input_value()=="draft-for-display" and eye.get_attribute("aria-label")=="隐藏 API Key"
+        eye.press("Enter")
+        assert entry.get_attribute("type")=="password" and entry.input_value()=="draft-for-display"
+        eye.press("Space")
+        assert entry.get_attribute("type")=="text"
+        eye.press("Escape")
+        assert entry.get_attribute("type")=="password"
+        eye.click()
+        page.clock.fast_forward(21000)
+        assert entry.get_attribute("type")=="password" and entry.input_value()=="draft-for-display"
+        eye.click()
+        entry.fill("")
+        assert eye.is_hidden() and entry.get_attribute("type")=="password"
+    exercise("apikey")
+    page.fill("#apikey","draft-for-display")
+    page.click("#apikeyEye")
+    page.click("#language")
+    page.locator("#language").filter(has_text="简体中文").wait_for()
+    assert page.input_value("#apikey")=="draft-for-display"
+    assert page.get_attribute("#apikey","type")=="password"
+    assert page.get_attribute("#apikeyEye","aria-label")=="Show API key"
+    assert page.get_attribute("#vendor","placeholder")=="Enter the model provider name"
+    assert page.inner_text("#settingsNote")=="Saved changes apply to all selected workspaces and chats"
+    check_location()
+    page.click("#language")
+    page.locator("#language").filter(has_text="English").wait_for()
+    page.click("#apikeyEye")
+    page.click("#clearark")
+    assert page.is_hidden("#apikeyEye") and not page.input_value("#apikey")
+    page.locator("#picks button").filter(has_text="DeepSeek API").click()
+    page.locator("#paths").filter(has_text="CardEditor/DeepSeek API").wait_for()
+    assert "Ark-DeepSeek" not in page.inner_text("#paths")
+    exercise("directKey")
+    page.click("#addService")
+    page.click("#customTab")
+    exercise("extKey")
+    page.fill("#extKey","draft-for-display")
+    page.click("#extKeyEye")
+    page.click("#extCancel")
+    from playwright.sync_api import expect
+    expect(page.locator("#extKey")).to_have_value("")
+    assert page.get_attribute("#extKey","type")=="password"
+    assert not sent,sent
+    page.remove_listener("request",watch)
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_selector("#app")
+
+
 def editor_controls(page):
     """Mock all connection submissions. A language flip must never submit a draft."""
     base="https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
@@ -279,6 +364,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.on("pageerror",lambda e:errors.append(e))
         page.goto(url,wait_until="domcontentloaded")
         page.wait_for_selector("#app")
+        settings_fields(page,folder)
         editor_controls(page)
         option_controls(page,folder)
         assert page.inner_text('#usageTab')=='用量概览'
@@ -410,7 +496,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             assert page.is_visible('#usageScope')
         assert not errors,errors
-        print("PASS card previews, model labels, scoped saves, editor signals, Token Plan, draft language changes, headless usage, local day, hover reset, rollover, empty state, live updates, provider names, pending requests, paired titles, pause, manual refresh, recovery, coverage, 7/30 days, widths, English")
+        print("PASS card previews, draft key toggles, storage paths, model labels, scoped saves, editor signals, Token Plan, draft language changes, headless usage, local day, hover reset, rollover, empty state, live updates, provider names, pending requests, paired titles, pause, manual refresh, recovery, coverage, 7/30 days, widths, English")
         browser.close()
     finally:
         server.terminate()
