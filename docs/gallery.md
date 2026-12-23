@@ -38,6 +38,15 @@
 ![ZCode 订阅与 API Key 共用一个服务入口，示例中启用了订阅。](posters/04-channels.png)
 
 <details>
+<summary><strong>核对 API Key 和存储位置</strong> · 查看 Ark 设置示例</summary>
+
+输入后点眼睛可短暂显示本次输入。下方分别显示模型配置文件和系统凭据库条目。截图使用示例路径和虚构的输入内容。
+
+![Ark 的 API Key 输入框右侧有可见性按钮。下方列出模型配置路径和 Windows 凭据管理器中的条目名称。](key-and-location.png)
+
+</details>
+
+<details>
 <summary><strong>添加外部服务</strong> · 查看官方目录和自定义 API 入口</summary>
 
 选择官方目录里的服务，或在「自定义模型 API」里填写服务 ID、显示名称、协议和基础地址。可手动添加模型，也可从信任的服务获取模型列表。创建后需另行启用。[接入与删除说明](install.md#管理外部服务)

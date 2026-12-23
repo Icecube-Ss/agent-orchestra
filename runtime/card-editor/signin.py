@@ -1,5 +1,5 @@
 """User-triggered native browser sign-in. Never relay login output or OAuth tokens."""
-import os, json, subprocess, shutil, threading, time, tempfile
+import os, sys, json, subprocess, shutil, threading, time, tempfile
 from pathlib import Path
 import providers as p
 ROOT=Path(__file__).resolve().parent
@@ -14,7 +14,7 @@ def zfile():
     return Path(os.getenv('ZCODE_CREDENTIALS_FILE') or Path.home()/'.zcode/cli/credentials-zcode-ai.json')
 
 def location(s):
-    if s=='ZCode':return str(zfile())
+    if s=='ZCode' and zfile().is_file():return str(zfile().absolute())
     if s=='Codex CLI':
         f=Path(os.getenv('CODEX_HOME') or Path.home()/'.codex')/'auth.json'
         if f.is_file():return str(f)
@@ -75,23 +75,47 @@ def key_location(service):
     if service==p.zchannels.KEY:
         return dict(kind='profile',target=str(Path(os.getenv('ZCODE_PERSONAL_PROVIDER_CONFIG_FILE') or Path.home()/'.zcode/v2/provider_config.json')))
     if service==p.API:
-        if not p.credential(p.TARGET) and os.getenv('OPENAI_API_KEY'):
+        if os.getenv('OPENAI_API_KEY') and not p.credential(p.TARGET):
             return dict(kind='env',target='OPENAI_API_KEY')
         target=p.TARGET
     elif service.startswith('external:'):
         import external
-        target=external.PREFIX+external.read()['items'][service].get('ref','')
+        ref=external.read()['items'][service].get('ref')
+        if not ref:return dict(kind='config')
+        target=external.PREFIX+ref
     elif service=='Ark DeepSeek':target='AgentOrchestra/Ark-DeepSeek/API'
     elif service in p.direct.FLAGS.values():target=p.direct.PREFIX+service
     else:raise ValueError()
-    return dict(kind='vault',target=target)
+    return dict(kind='vault',target=target,store=sys.platform)
+
+def storage_location(service):
+    """Describe the active storage backend and files without serializing their contents."""
+    info={}
+    models=ROOT/'models.json'
+    if service in NAMES:
+        auth=record(service)
+        info.update(path=str(auth),recorded=auth.is_file(),native=location(service))
+    else:
+        info=key_location(service)
+    if service.startswith('external:'):
+        import external
+        config=external.FILE
+    elif service=='Ark DeepSeek':
+        legacy=p.SKILLS/'ark-deepseek/model.txt'
+        config=legacy if not models.is_file() and legacy.is_file() else models
+    elif service in NAMES or service==p.zchannels.KEY:
+        config=models
+    else:
+        config=None
+    if config is not None:
+        info.update(config=str(config.absolute()),planned=not config.is_file())
+    return info
 
 def handle(data):
     s=data['service']
-    if data['action']=='path' and s not in NAMES:return key_location(s)
+    if data['action']=='path':return storage_location(s)
     if s not in NAMES:raise ValueError()
     action=data['action']
-    if action=='path':return dict(path=str(record(s)),native=location(s))
     with lock:
         if action=='start':
             if any(v=='waiting' for v in jobs.values()):return dict(status='busy')

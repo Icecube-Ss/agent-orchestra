@@ -13,7 +13,7 @@
 >
 > Codex 可以在内置浏览器打开。其他客户端按[接入指南](docs/hosts.md)打开本机页面。也可在新终端运行 `agent-orchestra settings`。
 
-**V0.4.1 试用版** · [三系统测试 6/6 通过](https://github.com/Icecube-Ss/agent-orchestra/actions/runs/51238845977) · [哪些客户端能自动弹卡？](#宿主兼容性)
+**V0.4.1 试用版** · [主分支三系统测试](https://github.com/Icecube-Ss/agent-orchestra/actions/workflows/portable.yml?query=branch%3Amain) · [哪些客户端能自动弹卡？](#宿主兼容性)
 
 ## 设计初衷
 
@@ -53,7 +53,7 @@
 
 同一服务的订阅与 API Key 只能启用一个。要切换渠道，在目标页点「启用服务」并保存，卡片分工会保留。**直接停用服务会删除关联卡片**。只想暂时隐藏一个组合时，请用「停用选项」。
 
-[选项预览](docs/option-preview.png) · [保存范围](docs/install.md#预览与保存) · [设置弹卡时机与范围](docs/gallery.md#时机与范围) · [查看完整设置页](docs/orchestra-settings.png)
+[选项预览](docs/option-preview.png) · [保存范围](docs/install.md#预览与保存) · [核对密钥和存储位置](docs/install.md#密钥与存储位置) · [设置弹卡时机与范围](docs/gallery.md#时机与范围) · [查看完整设置页](docs/orchestra-settings.png)
 
 ## 配置主备模型
 
@@ -96,7 +96,7 @@ Antigravity 只有在明确收到额度不足的提示时才用备选模型**重
 
 ### 当前测试情况
 
-[本次云端记录](https://github.com/Icecube-Ss/agent-orchestra/actions/runs/51238845977)覆盖 Windows、macOS 15 Intel、Ubuntu 与 Python 3.10、3.13 的六种组合。每组都运行安装与重装测试、62 项单元测试和离线打包。用模拟复核请求检查了上表 10 种客户端的 12 个 MCP 入口。Python 3.13 增测 Antigravity SDK 和 DSH 提问接口。Ubuntu 的 3.13 任务还验证了浏览器交互和 DSH 插件包。
+[主分支自动化测试](https://github.com/Icecube-Ss/agent-orchestra/actions/workflows/portable.yml?query=branch%3Amain)覆盖 Windows、macOS 15 Intel、Ubuntu 与 Python 3.10、3.13 的六种组合。每组都运行安装与重装测试、66 项单元测试和离线打包。用模拟复核请求检查了上表 10 种客户端的 12 个 MCP 入口。Python 3.13 增测 Antigravity SDK 和 DSH 提问接口。Ubuntu 的 3.13 任务还验证了浏览器交互和 DSH 插件包。
 
 测试使用构造的消息和本机模拟服务。**没有逐个登录厂商桌面客户端，也没有发起真实计费调用。** Antigravity 的无界面 SDK 在外发确认时取消，模拟复核服务收到 0 次请求。另用明确批准的测试客户端验证单次发送。[测试证据与复现步骤](docs/verification.md)
 

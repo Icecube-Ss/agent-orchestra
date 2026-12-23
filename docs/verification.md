@@ -4,7 +4,7 @@
 
 ## 三系统运行结果
 
-[PR #4](https://github.com/Icecube-Ss/agent-orchestra/pull/4) 引入了宿主适配。[PR #5](https://github.com/Icecube-Ss/agent-orchestra/pull/5) 的[提交 68ba3ca](https://github.com/Icecube-Ss/agent-orchestra/commit/68ba3cad3bf20022958ae576ec6de5fb65b09364)通过了 [GitHub Actions 运行 #51238845977](https://github.com/Icecube-Ss/agent-orchestra/actions/runs/51238845977) 的全部 6 项任务。下表对应此次运行，后续结果见上方「最近的运行」。
+[PR #4](https://github.com/Icecube-Ss/agent-orchestra/pull/4) 引入了宿主适配。[PR #5](https://github.com/Icecube-Ss/agent-orchestra/pull/5) 的[提交 68ba3ca](https://github.com/Icecube-Ss/agent-orchestra/commit/68ba3cad3bf20022958ae576ec6de5fb65b09364)通过了 [GitHub Actions 运行 #51238845977](https://github.com/Icecube-Ss/agent-orchestra/actions/runs/51238845977) 的全部 6 项任务。下表记录该次运行。包含以下新增检查的结果，可查看[主分支最新运行](https://github.com/Icecube-Ss/agent-orchestra/actions/workflows/portable.yml?query=branch%3Amain)。
 
 | 测试系统 | Python 3.10 | Python 3.13 | 额外覆盖 |
 | --- | --- | --- | --- |
@@ -12,7 +12,7 @@
 | macOS 15 Intel | 通过 | 通过 | 用户级安装与 POSIX 命令。未覆盖 Apple Silicon |
 | Ubuntu | 通过 | 通过 | 3.13 另跑无界面 Chrome 和 DSH CLI 插件包验证 |
 
-每组执行[安装冒烟测试](../tests/install_smoke.py)、62 项单元测试、独立打包和离线演示。Python 3.13 还通过 Google Antigravity SDK 0.1.24 与 DeepSeek Harness 0.3.0-rc.4 的集成验证。测试工作区、任务与复核服务均为本机临时样例，不依赖厂商账号。
+该次运行中，每组执行[安装冒烟测试](../tests/install_smoke.py)、62 项单元测试、独立打包和离线演示。Python 3.13 还通过 Google Antigravity SDK 0.1.24 与 DeepSeek Harness 0.3.0-rc.4 的集成验证。测试工作区、任务与复核服务均为本机临时样例，不依赖厂商账号。
 
 ## 谁触发选择，谁确认外发
 
@@ -28,6 +28,10 @@
 | 豆包、豆包办公 | [技能包和插件包结构](../tests/test_client_hosts.py)、手动选卡与本机设置入口 | 客户端接受的插件格式与本地命令权限。没有通用自动弹卡的实测依据 |
 
 [浏览器回归](../tests/host_browser.py)在临时目录启动本机编辑器，检查宿主名称、会话范围、保存与刷新、中英文、网页选卡和发送确认。在 1440、1024、851、800、390 像素宽度检查列表、编辑区和调用预览的位置。[编辑器回归](../tests/usage_browser.py)还检查选项预览、分开保存、切换语言时保留草稿、登录标识、连接结果与百炼套餐地址。
+
+### 密钥输入与位置显示
+
+新增 [4 项存储位置测试](../tests/test_storage_locations.py) 后，单元测试共 66 项。测试分别核对 Ark 模型配置、客户端文件、环境变量和凭据库、自定义服务，检查返回的元数据不包含示例密钥值。浏览器还用临时输入验证三处密钥框的点击、键盘操作、超时隐藏、清空和中英文切换。切换可见性不会提交设置或发送测试请求。
 
 ### Windows 与 DSH 的补充记录
 
