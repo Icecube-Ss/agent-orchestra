@@ -37,13 +37,17 @@ def antigravity_files(home, mode):
     parts=[*args,"agy-hook",mode]
     command=shlex.join(parts)
     if os.name=="nt":
-        # Avoid a second round of cmd.exe quoting and code-page conversion. The
-        # plugin runs from its own directory. Paths travel as UTF-8 via python.txt.
+        # Resolve the user's home in cmd itself, preserving non-ASCII folder names.
+        # Avoid Windows PowerShell startup on every prompt when the binary path
+        # can be represented as a literal ASCII batch string.
         command=r".\hook.cmd"
-        extra[folder/"hook.cmd"]=(r"""@echo off
-setlocal DisableDelayedExpansion
-"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "$root=Join-Path $env:USERPROFILE '.codex/agent-orchestra'; & (Get-Content -LiteralPath (Join-Path $root python.txt) -Raw -Encoding UTF8) -I -X utf8 (Join-Path $root launch.py) agy-hook MODE; exit $LASTEXITCODE"
-""".replace("MODE",mode).replace("\n","\r\n").encode("ascii"))
+        if sys.executable.isascii() and not any(c in sys.executable for c in '"%'):
+            runner=(f'"{sys.executable}" -I -X utf8 '
+                    r'"%USERPROFILE%\.codex\agent-orchestra\launch.py" agy-hook '+mode)
+        else:
+            runner=(r""""%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "$root=Join-Path $env:USERPROFILE '.codex/agent-orchestra'; & (Get-Content -LiteralPath (Join-Path $root python.txt) -Raw -Encoding UTF8) -I -X utf8 (Join-Path $root launch.py) agy-hook MODE; exit $LASTEXITCODE" """.strip().replace("MODE",mode))
+        extra[folder/"hook.cmd"]=("@echo off\r\nsetlocal DisableDelayedExpansion\r\n"
+                                  +runner+"\r\n").encode("ascii")
     action={"type":"command","command":command}
     hook={"agent-orchestra":{event:[dict(action,timeout=timeout)] for event,timeout in
                               (("SessionStart",10),("PreInvocation",90),("Stop",10))}}
@@ -209,7 +213,7 @@ if __name__=="__main__":
         if args.host in host_setup.FILES:
             print("已合并本机消息钩子。请重启客户端，在宿主中检查钩子并按需确认信任。")
         elif args.host=="dsh":
-            print("请在 DSH 的桌面配置中加载此本地插件文件夹",folder/"agent-orchestra-dsh")
+            print("请在支持本地安装的 DSH 插件管理页选择添加插件，使用这个文件",folder/"agent-orchestra-dsh.tgz")
         else:
             print("请在支持本地任务的客户端导入技能包",folder/"agent-orchestra-skill.zip")
         print("设置入口  agent-orchestra client",args.host,"settings")

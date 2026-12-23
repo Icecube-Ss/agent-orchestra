@@ -52,11 +52,13 @@
 
 ### DSH
 
-参考 [DSH Desktop 说明](https://github.com/deepseek-ai/deepseek-harness/blob/master/apps/desktop/README.zh.md)。先启动一次 Desktop 初始化配置，再完全退出。用与桌面版匹配的 DSH CLI 执行以下命令，确认插件出现在列表后重启。
+安装器生成 `~/.codex/agent-orchestra/hosts/dsh/agent-orchestra-dsh.tgz`。在提供「添加插件」且支持本地包的 DSH 设置页，选择这个文件的绝对路径。桌面版请使用客户端支持的插件管理入口。若版本不支持本地包，可以先用 `agent-orchestra client dsh settings` 和 `agent-orchestra client dsh card`。
+
+[DSH 的命令行](https://github.com/deepseek-ai/deepseek-harness/blob/master/apps/cli/reference/README.md)按配置隔离插件。本次使用的 0.3.0-rc.4 拒绝从普通 CLI 操作 Electron 专用的 desktop 配置。下列命令只适用于 **Web 配置**，需先安装配套的 DSH CLI 和 pnpm。使用本地压缩包可以避免部分 Windows 环境创建目录链接失败。
 
 ```sh
-dsh plugin --profile desktop add "$HOME/.codex/agent-orchestra/hosts/dsh/agent-orchestra-dsh"
-dsh plugin --profile desktop list
+dsh plugin --profile web add "$HOME/.codex/agent-orchestra/hosts/dsh/agent-orchestra-dsh.tgz"
+dsh plugin --profile web list
 ```
 
 目标接口为 DSH 0.3.0-rc.4。插件在根会话本轮第一步通过 [userQuestions](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/interaction/user-questions/README.zh.md) 发出单选。上游已拒绝、非用户消息、子任务和自动继续均跳过。没有可交互的应答端时仅用本会话。
@@ -70,7 +72,7 @@ dsh plugin --profile desktop list
 ## 停用与卸载
 
 - ZCode、WorkBuddy、Qoder、TRAE 执行 `python -X utf8 install.py --remove-hook zcode`，将末尾标识换成安装时使用的值。只移除本工具登记的钩子。备份留在原目录，可能含原有隐私设置，请妥善保管。
-- Antigravity 在插件管理中停用。确认目录内有本工具生成的 `.managed` 文件后，可在退出客户端后移除独立插件目录。DSH 在退出 Desktop 后运行 `dsh plugin --profile desktop remove agent-orchestra-dsh`。
+- Antigravity 在插件管理中停用。确认目录内有本工具生成的 `.managed` 文件后，可在退出客户端后移除独立插件目录。DSH 在安装时选用的客户端中卸载。命令行装到 Web 配置时运行 `dsh plugin --profile web remove agent-orchestra-dsh`。
 - 在客户端中删除手动导入的技能、插件或 MCP 登记。千问本机服务先停止再移除相应登记。最后按[卸载说明](install.md#停用与卸载)处理共用程序。仅停用一个客户端时，请保留共用卡片、凭据和其他客户端入口。
 
 客户端事件的适配参考了 [agent-mode-card 的钩子说明](https://github.com/Icecube-Ss/agent-mode-card)。界面、卡片、分工、用量和授权流程沿用 Agent Orchestra。

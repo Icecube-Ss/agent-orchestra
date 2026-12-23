@@ -66,7 +66,11 @@ class Fixture:
         name=event.get("hookEventName") if event.get("hookEventName") in hooks else "PreInvocation"
         command=hooks[name][0]["command"]
         assert "打开协作" not in str(event)
-        if os.name=="nt":assert "agy-hook chat" in (self.plugin/"hook.cmd").read_text()
+        if os.name=="nt":
+            runner=(self.plugin/"hook.cmd").read_text()
+            assert "agy-hook chat" in runner
+            if sys.executable.isascii() and "%" not in sys.executable:
+                assert "powershell" not in runner.lower() and sys.executable in runner
         else:assert command.endswith("chat")
         cmd=[os.environ["COMSPEC"],"/d","/c",command] if os.name=="nt" else ["/bin/sh","-c",command]
         run=subprocess.run(cmd,env={**self.env,**(extra or {})},cwd=self.plugin,

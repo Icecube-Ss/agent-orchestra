@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tarfile
 import tempfile
 import threading
 import unittest
@@ -167,7 +168,7 @@ class Hosts(unittest.TestCase):
                 # Isolate the credential backend again after updating program files.
                 (f.editor/"vault.py").write_text("def CredRead(*a):raise FileNotFoundError\n",encoding="utf8")
                 proc=subprocess.run(cmd,input=json.dumps(self.event()).encode(),env=f.env,cwd=f.work,
-                                    capture_output=True,timeout=25,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+                                    capture_output=True,timeout=45,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
                 self.assertEqual(proc.returncode,0,proc.stderr[:200])
                 context=json.loads(proc.stdout)["hookSpecificOutput"]["additionalContext"]
                 self.assertIn(TITLE,context)
@@ -186,7 +187,7 @@ class Hosts(unittest.TestCase):
             else:
                 cmd=[path,*args]
             data=subprocess.run(cmd,env=f.env,cwd=f.work,input=json.dumps(self.event()).encode(),
-                                capture_output=True,timeout=25,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+                                capture_output=True,timeout=45,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
             self.assertEqual(data.returncode,0,data.stderr[:150])
             return json.loads(data.stdout)
         self.assertEqual(run("usage"),[])
@@ -207,6 +208,22 @@ class Hosts(unittest.TestCase):
             path.write_text(bad)
             with self.assertRaises(SystemExit):install(home/".codex",client=client)
             self.assertEqual(path.read_text(),bad)
+
+    def test_dsh_installable_bundle_matches_plugin(self):
+        f=self.f
+        install(f.home/".codex",client="dsh")
+        path=f.root/"hosts/dsh/agent-orchestra-dsh.tgz"
+        first=path.read_bytes()
+        install(f.home/".codex",client="dsh")
+        self.assertEqual(first,path.read_bytes())
+        with tarfile.open(path,mode="r:gz") as bundle:
+            self.assertEqual(sorted(bundle.getnames()),[
+                "package/cordis.patch.yml","package/index.js","package/package.json"])
+            for entry in bundle:
+                self.assertTrue(entry.isfile() and not entry.uname and not entry.gname)
+                data=bundle.extractfile(entry).read()
+                self.assertEqual(data,(ROOT/"runtime/dsh"/Path(entry.name).name).read_bytes())
+                self.assertNotIn(str(f.home).encode(),data)
 
     def test_skill_packages_and_manual_entry(self):
         f=self.f

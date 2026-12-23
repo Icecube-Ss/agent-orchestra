@@ -54,3 +54,12 @@ jobs:
           if ! command -v google-chrome >/dev/null; then python -m playwright install chromium; fi
           python -B -X utf8 tests/usage_browser.py
           python -B -X utf8 tests/host_browser.py
+      - name: Verify the DSH package with a disposable Web profile
+        if: runner.os == 'Linux' && matrix.python == '3.13'
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ao-cli" --ignore-scripts --no-audit --no-fund \
+            @deepseek-ai/dsh@0.3.0-rc.4 pnpm@11.25.0
+          export PATH="$RUNNER_TEMP/ao-cli/node_modules/.bin:$PATH"
+          export AO_DSH_CLI="$RUNNER_TEMP/ao-cli/node_modules/@deepseek-ai/dsh/lib/bin.js"
+          python -B -X utf8 tests/dsh_package.py

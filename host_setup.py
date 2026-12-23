@@ -1,5 +1,7 @@
 """Opt-in desktop integrations. Preserve third-party hooks, credentials and unrelated files."""
+import gzip
 import io
+import tarfile
 import json
 import os
 from pathlib import Path
@@ -158,6 +160,19 @@ def archive(files):
     return buf.getvalue()
 
 
+def dsh_bundle(files):
+    """Fixed file list, no absolute paths, local user metadata or directory symlinks."""
+    buf=io.BytesIO()
+    with gzip.GzipFile(fileobj=buf,mode="wb",mtime=0) as wrapped:
+        with tarfile.open(fileobj=wrapped,mode="w|") as tar:
+            for name,body in sorted(files.items()):
+                obj=tarfile.TarInfo("package/"+name)
+                obj.mode=0o644
+                obj.size=len(body)
+                tar.addfile(obj,io.BytesIO(body))
+    return buf.getvalue()
+
+
 def artifacts(home,client,mode):
     """Only package declarative source. Never snapshot runtime data or the user's profile."""
     target=home/"agent-orchestra"
@@ -176,8 +191,11 @@ def artifacts(home,client,mode):
         files[folder/"agent-orchestra-plugin.zip"]=archive(
             {"plugin.json":encode(manifest),"skills/agent-orchestra/SKILL.md":content})
     if client=="dsh":
-        for filename in ("index.js","package.json","cordis.patch.yml"):
-            files[folder/"agent-orchestra-dsh"/filename]=(ROOT/"runtime/dsh"/filename).read_bytes()
+        package={name:(ROOT/"runtime/dsh"/name).read_bytes()
+                 for name in ("index.js","package.json","cordis.patch.yml")}
+        for filename,content in package.items():
+            files[folder/"agent-orchestra-dsh"/filename]=content
+        files[folder/"agent-orchestra-dsh.tgz"]=dsh_bundle(package)
     if client=="workbuddy":
         # Alternative import for clients using the CodeBuddy plugin loader.
         manifest={"name":"agent-orchestra","version":"0.4.1","description":"Choose an Agent Orchestra card in WorkBuddy."}
