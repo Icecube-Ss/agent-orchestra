@@ -54,6 +54,21 @@ def trend_controls(page,today):
     page.set_viewport_size({"width":390,"height":860})
 
 
+def check_option_actions(page):
+    """Save stays between enable/disable and deletion, including on small screens."""
+    assert page.locator("#optionActions > button").evaluate_all("els=>els.map(el=>el.id)")==["enabled","saveOptions","del"]
+    assert page.locator("#cardEditor footer button").evaluate_all("els=>els.map(el=>el.id)")==["reset","undo"]
+    size=page.viewport_size
+    for width in (1650,1024,851,800,390,320):
+        page.set_viewport_size({"width":width,"height":900})
+        buttons=[page.locator("#"+name).bounding_box() for name in ("enabled","saveOptions","del")]
+        assert all(b["width"]>=44 and b["height"]>=44 and b["x"]>=0 and b["x"]+b["width"]<=width for b in buttons),(width,buttons)
+        for left,right in zip(buttons,buttons[1:]):
+            assert abs(left["y"]-right["y"])<1 and left["x"]+left["width"]<right["x"],(width,buttons)
+        assert page.locator("#undo").bounding_box()["y"]>buttons[1]["y"]+buttons[1]["height"]
+    page.set_viewport_size(size)
+
+
 def option_controls(page,folder):
     """Exercise draft display, read-only preview and both save scopes on a real temporary file."""
     path=folder/"options.json"
@@ -113,6 +128,7 @@ def option_controls(page,folder):
     page.keyboard.press("Escape")
     assert page.is_hidden("#optionPreview") and not posts
     assert page.inner_text("#enabled")=="停用选项"
+    check_option_actions(page)
     page.click("#enabled")
     assert page.inner_text("#enabled")=="启用选项"
     page.click("#preview")
@@ -160,6 +176,7 @@ def option_controls(page,folder):
     assert page.locator("#list input:checked").count()==3
     page.uncheck("#all")
     assert page.locator("#list input:checked").count()==2 and page.is_enabled("#del")
+    check_option_actions(page)
     page.locator("#list input").nth(2).uncheck()
     assert page.locator("#selectAll").evaluate("el=>el.indeterminate")
     page.locator("#list button").nth(1).click()
@@ -258,6 +275,15 @@ def service_defaults(page,folder):
     assert page.locator("#scopePanel").evaluate("e=>e.open") and page.is_visible("#trigger-first")
     assert page.is_disabled("#enabled") and page.inner_text("#enabled")=="始终启用"
     assert page.locator("#optionActions #enabled").count()==1
+    for kind in ("threads","folders"):
+        page.select_option("#scopeKind",kind)
+        style=page.locator("#inheritHelp").evaluate("""el=>{
+            const s=getComputedStyle(el)
+            return [s.fontFamily.split(',')[0],s.fontWeight,parseFloat(s.fontSize),
+                    parseFloat(s.lineHeight),s.color===getComputedStyle(document.body).color,el.scrollWidth<=el.clientWidth]
+        }""")
+        assert "Cascadia Mono" in style[0] and style[1]=="400" and style[2]>=16,style
+        assert style[3]>=style[2]*1.5 and all(style[4:]),style
     page.click("#scopeTitle")
     assert page.is_hidden("#trigger-first")
     page.click("#scopeTitle")
@@ -410,6 +436,213 @@ def settings_fields(page,folder):
     page.wait_for_selector("#app")
 
 
+def model_controls(page,folder):
+    """Use the actual editor for menu persistence, intercept only the list lookup."""
+    calls=[]
+    source=["qwen3.7-plus","example-new","deepseek-v4-pro"]
+    plan="AliBailian Token Plan"
+    lookup=[]
+    def intercept(route):
+        if route.request.method!="POST":return route.continue_()
+        data=route.request.post_data_json
+        calls.append(data["action"])
+        if data["action"] in ("removeModel","restoreModels"):
+            assert not {"key","url","modelid"} & data.keys()
+            return route.continue_()
+        assert data["action"]=="listPlanModels" and data["service"]==plan
+        assert set(data)=={"action","service","key","url"}
+        lookup.append(data["key"])
+        if len(lookup)==2:
+            return route.fulfill(status=400,json="Token Plan HTTP 403")
+        if len(lookup)==3:
+            deferred.append(route)
+            return
+        route.fulfill(json={"models":source})
+    deferred=[]
+    page.route("**/models",intercept)
+    select=lambda name:page.locator("#picks button").filter(has_text=name).first.click()
+    choose=lambda:select("Alibaba Cloud Model Studio")
+    def options(name="directBackupSelect"):
+        return page.locator("#"+name+" option").evaluate_all("nodes=>nodes.map(n=>n.value)")
+    def row(name):
+        return page.locator("#modelPicker").get_by_role("button",name=name,exact=True)
+    def confirm():
+        page.locator("#confirmModel[open]").wait_for()
+        with page.expect_response("**/models") as resp:page.click("#confirmModelAction")
+        assert resp.value.ok
+        page.locator("#confirmModel").wait_for(state="hidden")
+    def reopen():
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_selector("#app")
+        choose()
+    def check_bounds():
+        bounds=page.locator("#modelPicker").bounding_box()
+        assert 0<=bounds["x"] and bounds["x"]+bounds["width"]<=page.viewport_size["width"]+1
+        assert 0<=bounds["y"] and bounds["y"]+bounds["height"]<=page.viewport_size["height"]+1
+    prefs=folder/"model-menu.json"
+    old=(folder/"options.json").read_bytes()
+    choose()
+    assert "仅支持百炼 Token Plan" in page.inner_text("#connectionMode")
+    assert page.is_visible("#fetchPlanModels") and not calls
+    page.click("#fetchPlanModels")
+    assert not calls and "专属 API Key" in page.inner_text("#directModelNotice")
+    page.select_option("#directPrimarySelect","qwen4-max")
+    page.select_option("#directBackupSelect","qwen3.7-plus")
+    page.select_option("#directBackupEffort","high")
+    page.click("#directBackupSelect")
+    check_bounds()
+    row("qwen3.7-plus").click(button="right")
+    page.click("#removeModel")
+    remove_dialog=page.get_by_role("dialog",name="从列表删除「qwen3.7-plus」？",exact=True)
+    assert remove_dialog.is_visible() and remove_dialog.get_by_role("heading").is_visible()
+    assert page.locator("#modelTitle").count()==1 and "qwen3.7-plus" not in page.inner_text("#modelTitle")
+    page.click("#cancelModel")
+    assert not prefs.exists() and not calls
+    assert page.input_value("#directBackupSelect")=="qwen3.7-plus"
+    # Delete the currently selected fallback. Nothing should silently replace it.
+    page.click("#directPrimarySelect")
+    row("qwen3.7-plus").click(button="right")
+    page.click("#removeModel")
+    confirm()
+    assert json.loads(prefs.read_text(encoding="utf8"))=={plan:["qwen3.7-plus"]}
+    assert page.input_value("#directPrimarySelect")=="qwen4-max"
+    assert page.input_value("#directBackup")==page.input_value("#directBackupSelect")==""
+    assert page.is_disabled("#directBackupEffort") and not page.input_value("#directBackupEffort")
+    assert all("qwen3.7-plus" not in options(n) for n in ["directBackupSelect","directPrimarySelect"])
+    page.click("#aliAddress")
+    assert not page.is_visible("#fetchPlanModels") and "qwen3.7-plus" in options()
+    assert "按量付费" in page.inner_text("#connectionMode")
+    reopen()
+    assert "qwen3.7-plus" not in options() and calls==["removeModel"]
+    # A saved but hidden ID must remain explicit without becoming a suggestion again.
+    page.evaluate("""() => {
+        const saved=profile.direct[aliPlan].backup
+        profile.direct[aliPlan].backup='qwen3.7-plus'
+        directForm(aliPlan)
+        profile.direct[aliPlan].backup=saved
+    }""")
+    assert page.input_value("#directBackupSelect")=="@custom"
+    assert page.is_visible("#directBackup") and page.input_value("#directBackup")=="qwen3.7-plus"
+    assert "qwen3.7-plus" not in options()
+    page.click("#directCancel")
+    assert not page.input_value("#directBackup")
+    page.select_option("#directPrimarySelect","qwen4-max")
+    page.fill("#directKey","sk-sp-demo-placeholder")
+    page.click("#fetchPlanModels")
+    page.locator("#modelSource").filter(has_text="返回 3 个").wait_for()
+    assert options()==["","example-new","deepseek-v4-pro","@custom"]
+    assert page.input_value("#directPrimarySelect")=="@custom"
+    assert page.input_value("#directModel")=="qwen4-max" and page.is_visible("#directModel")
+    page.click("#fetchPlanModels")
+    page.locator("#directModelNotice").filter(has_text="403").wait_for()
+    assert "example-new" in options() and not page.is_disabled("#fetchPlanModels")
+    page.click("#directBackupSelect")
+    row("example-new").click()
+    assert page.input_value("#directBackup")=="example-new"
+    page.press("#directBackupSelect","Enter")
+    page.keyboard.press("Shift+F10")
+    page.locator("#removeModel").wait_for()
+    page.keyboard.press("Escape")
+    page.keyboard.press("Escape")
+    assert not page.is_visible("#modelPicker")
+    page.press("#directBackupSelect","Space")
+    page.keyboard.press("End")
+    page.keyboard.press("Enter")
+    assert page.get_by_role("dialog",name="恢复此渠道已删除的模型？",exact=True).is_visible()
+    confirm()
+    assert "qwen3.7-plus" in options() and page.input_value("#directBackupSelect")=="example-new"
+    assert json.loads(prefs.read_text(encoding="utf8"))=={}
+    # A late response for a discarded key must never repopulate the picker.
+    page.click("#fetchPlanModels")
+    page.wait_for_function("document.getElementById('fetchPlanModels').disabled")
+    page.fill("#directKey","different-key")
+    assert "example-new" not in options()
+    with page.expect_response("**/models"):
+        deferred.pop().fulfill(json={"models":["wrong-account"]})
+    assert "wrong-account" not in options()
+    assert "example-new" not in options() and page.input_value("#directBackup")=="example-new"
+    assert not page.is_disabled("#fetchPlanModels")
+    assert lookup==["sk-sp-demo-placeholder"]*3
+    assert (folder/"options.json").read_bytes()==old
+    select("Ark")
+    assert "暂不支持 Token Plan" in page.inner_text("#connectionMode")
+    assert not page.is_visible("#fetchPlanModels")
+    page.set_viewport_size({"width":360,"height":690})
+    page.click("#arkPrimarySelect")
+    check_bounds()
+    page.locator("#modelPicker .more").first.click()
+    page.click("#removeModel")
+    page.keyboard.press("Escape")
+    assert not page.is_visible("#confirmModel")
+    assert calls==["removeModel","listPlanModels","listPlanModels","restoreModels","listPlanModels"]
+    page.set_viewport_size({"width":1280,"height":720})
+    page.unroute("**/models",intercept)
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_selector("#app")
+
+def antigravity_swap(page):
+    """Interchange model/effort pairs in a draft, without touching live providers."""
+    ag="Antigravity"
+    main,alt="Claude Opus 5.5","Gemini Carbon"
+    def choose(name):
+        page.locator("#picks button").filter(has_text=name).first.click()
+    def values():
+        return [page.input_value("#"+name) for name in ("zmodel","effort","backup","backupLevel")]
+    original=[main,"high",alt,"low"]
+    reversed_pair=[alt,"low",main,"high"]
+    profile=page.evaluate("""() => {
+        const sub=profile.subscriptions.Antigravity
+        Object.assign(sub,{live:true,models:{
+            'Claude Opus 5.5':['medium','high'],'Gemini Carbon':['low','medium'],'Claude Sonnet':['low']},
+            pools:{'Claude Opus 5.5':'Claude / GPT','Gemini Carbon':'Gemini','Claude Sonnet':'Claude / GPT'},
+            route:{model:'Claude Opus 5.5',level:'high',backup:'Gemini Carbon',backupLevel:'low'}})
+        return structuredClone(profile)
+    }""")
+    calls=[]
+    def save(route):
+        data=route.request.post_data_json
+        calls.append(data)
+        profile["subscriptions"][ag]["route"]={k:data[k] for k in ("model","level","backup","backupLevel")}
+        route.fulfill(json=profile)
+    page.route("**/models",save)
+    choose(ag)
+    assert values()==original and page.is_enabled("#agSwap")
+    assert "Claude Sonnet" not in page.locator("#backup option").all_text_contents()
+    page.focus("#agSwap")
+    page.keyboard.press("Enter")
+    assert values()==reversed_pair and "Gemini" in page.inner_text("#poolHelp")
+    assert "Claude Sonnet" in page.locator("#backup option").all_text_contents()
+    page.click("#agSwap")
+    assert values()==original and not calls
+    page.select_option("#backup","")
+    assert page.is_disabled("#agSwap")
+    page.select_option("#backup",alt)
+    page.select_option("#backupLevel","low")
+    page.click("#agSwap")
+    with page.expect_response("**/language"):page.click("#language")
+    assert page.inner_text("#agSwap")=="Swap primary and backup" and values()==reversed_pair
+    assert not calls
+    with page.expect_response("**/models"):page.click("#savez")
+    assert calls==[dict(action="subscription",service=ag,model=alt,level="low",backup=main,backupLevel="high")]
+    page.wait_for_function("profile.subscriptions.Antigravity.route.model==='Gemini Carbon'")
+    with page.expect_response("**/language"):page.click("#language")
+    choose("ZCode")
+    assert not page.is_visible("#agSwap")
+    choose(ag)
+    assert values()==reversed_pair
+    page.click("#clearz")
+    assert values()==[main,"medium",alt,"medium"]
+    page.evaluate("() => {profile.subscriptions.Antigravity.live=false;routeForm('Antigravity')}")
+    assert page.is_disabled("#agSwap") and page.is_disabled("#savez")
+    page.evaluate("""() => {
+        profile.subscriptions.Antigravity.live=true
+        routeForm('Antigravity',false,{model:'Claude Opus 5.5',backup:'Claude Sonnet'})
+    }""")
+    assert not page.input_value("#backup") and page.is_disabled("#agSwap")
+    page.unroute("**/models",save)
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_selector("#app")
+
 def editor_controls(page):
     """Mock all connection submissions. A language flip must never submit a draft."""
     base="https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
@@ -440,11 +673,13 @@ def editor_controls(page):
             listServices()
         }
     }""")
-    assert states[0]==["已通过订阅登录会话",True,0],states
+    assert states[0]==["订阅登录 · 已启用",True,0],states
+    assert states[1][0]=="订阅登录 · 未配置"
+    assert states[3][0]=="API Key · 已启用"
     assert [s[1:] for s in states[1:]]==[[False,0],[False,0],[False,1],[True,1]],states
     # Account badges follow the enabled channel, not the currently selected tab.
     badges=page.evaluate("""() => {
-        const saved={state,enabled,items}
+        const saved={state,enabled,items,host:profile.host}
         function read(service,active,confirmed=true){
             const key=groupOf(service)?.key
             state={...saved.state,[service]:{ok:true,loginConfirmed:confirmed},[key]:{ok:true}}
@@ -455,10 +690,13 @@ def editor_controls(page):
             return [badge.textContent,badge.classList.contains('connected')]
         }
         try {
-            items={'external:kimi':{name:'Kimi',ref:'demo'},'external:xai':{name:'xAI Grok',ref:'demo'}}
+            items={'external:kimi':{name:'Kimi',ref:'demo'},'external:xai':{name:'xAI Grok',ref:'demo'},'external:local':{name:'Local',url:'http://localhost'}}
             return {
                 login:[cli,'Claude Code','Antigravity','ZCode'].map(s=>read(s,s)),
                 idle:read('ZCode',''),
+                host:(()=>{profile.host='ZCode';return read('ZCode','')})(),
+                keyless:read('external:local','external:local'),
+                inactive:[read(mmPlan,''),read(ark,''),read('external:kimi','')],
                 api:[cli,'Claude Code','ZCode',mmPlan,ark,bailian].map(s=>read(s,
                     [ark,bailian].includes(s)?s:groupOf(s).key)),
                 custom:['external:kimi','external:xai'].map(s=>read(s,s)),
@@ -466,15 +704,20 @@ def editor_controls(page):
                 pending:['Antigravity','ZCode'].map(s=>read(s,s,false))
             }
         } finally {
-            state=saved.state;enabled=saved.enabled;items=saved.items
+            state=saved.state;enabled=saved.enabled;items=saved.items;profile.host=saved.host
             listServices()
         }
     }""")
-    assert badges["login"]==[["已通过订阅登录会话 · 已启用",True]]*4,badges
-    assert badges["idle"]==["已通过订阅登录会话",True]
+    assert badges["login"]==[["订阅登录 · 已启用",True]]*4,badges
+    assert badges["idle"]==["订阅登录 · 未启用",False]
+    assert badges["host"]==["订阅登录 · 已启用",True]
+    assert badges["keyless"]==["本地免密 · 已启用",True]
+    assert badges["inactive"]==[["Token Plan · 未启用",False]]+[["API Key · 未启用",False]]*2
     assert badges["api"]+badges["custom"]==[["API Key · 已启用",True]]*8
     assert badges["plan"]==[[p+" · 已启用",True] for p in ("Token Plan","Ark Plan","Token Plan")]
-    assert badges["pending"]==[["已启用 · 登录待确认",False]]*2
+    assert badges["pending"]==[["订阅登录 · 已启用",False]]*2
+    assert all(b.split(" · ")[-1] in {"未配置","未启用","已启用"}
+               for b in page.locator("#picks button small").all_text_contents())
     assert page.text_content("#app + p.notice")=="仅第一项固定保留，60 秒未选择时使用。外部服务会收到必要内容。OpenAI API 和 Claude API 按用量计费。"
     def submit(route):
         data=route.request.post_data_json
@@ -528,6 +771,9 @@ def editor_controls(page):
     assert page.input_value("#directEffort")==page.input_value("#directBackupEffort")=="high"
     assert not page.is_checked("#trigger-first") and page.is_enabled("#save")
     assert page.inner_text("#directLabel")=="Default model" and not calls
+    check_option_actions(page)
+    assert all(" · " in b and b.split(" · ")[-1] in {"Enabled","Disabled","Not configured"}
+               for b in page.locator("#picks button small").all_text_contents())
     assert page.inner_text("#save")=="Save all" and page.inner_text("#saveOptions")=="Save options"
     assert page.inner_text("#preview")=="Preview options" and "AliBailian DeepSeek" in page.text_content("#bailianPreview")
     assert page.text_content("#app + p.notice").startswith("Only the first option is fixed and used after 60 seconds")
@@ -554,6 +800,7 @@ def editor_controls(page):
     page.click("#aliAddress")
     assert page.input_value("#directUrl")==metered
     assert page.evaluate("() => channel(bailian)===aliPlan")
+    assert page.locator("#picks button[aria-pressed=true] small").inner_text()=="Token Plan · 已启用"
     page.locator("#picks button").filter(has_text="Ark").click()
     page.fill("#apikey","temporary-example")
     confirm("#testkey")
@@ -612,6 +859,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.goto(url,wait_until="domcontentloaded")
         page.wait_for_selector("#app")
         settings_fields(page,folder)
+        model_controls(page,folder)
+        antigravity_swap(page)
         editor_controls(page)
         option_controls(page,folder)
         assert page.inner_text('#usageTab')=='用量概览'
@@ -772,7 +1021,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             page.set_viewport_size({"width":width,"height":860})
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         assert not errors,errors
-        print("PASS card previews, daily trend, labeled scales, missing data, keyboard and hover, draft key toggles, storage paths, model labels, scoped saves, editor signals, Token Plan, draft language changes, headless usage, local day, hover reset, rollover, empty state, live updates, provider names, pending requests, paired titles, pause, manual refresh, recovery, coverage, 7/30 days, widths, English")
+        print("PASS card previews, daily trend, labeled scales, missing data, keyboard and hover, draft key toggles, storage paths, model labels, scoped saves, editor signals, three service states, option action layout, Antigravity model swap, model removal/restore, Token Plan discovery (mocked), draft language changes, headless usage, local day, hover reset, rollover, empty state, live updates, provider names, pending requests, paired titles, pause, manual refresh, recovery, coverage, 7/30 days, widths, English")
         browser.close()
     finally:
         server.terminate()

@@ -201,6 +201,7 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 <button id="tabSub">订阅配置</button><button id="tabKey">API Key 配置</button></div>
 <p id="routeWarning"></p></div>
 <div class="bar"><h2 id="provider"></h2><button type="button" id="on" aria-describedby="local">启用服务</button></div>
+<div id="connectionMode" role="note" hidden><strong></strong><span></span></div>
 <p id="customMeta" hidden></p><button id="editExt" hidden></button><p id="apiOnlyNote" hidden><span class="keyOnly" id="keyOnlyLabel"></span><span id="keyOnlyHelp"></span></p><p id="local" role="status"></p><button id="cliDetails" hidden></button><div id="setup">
 <div id="zkBox" hidden>
 <label for="zkProfile">ZCode 密钥配置</label><select id="zkProfile"></select>
@@ -210,6 +211,11 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 <div id="bailianName"><label for="bailianVendor">模型商名称</label><input id="bailianVendor" maxlength="31" placeholder="请输入模型厂商名称" autocomplete="off"><small id="bailianPreview"></small></div>
 <div id="mmBox" hidden><label for="mmRegion">服务站点</label><select id="mmRegion"><option value="cn">中国站</option><option value="io">国际站</option></select>
 <datalist id="mmModels"><option value="MiniMax-M4"></option><option value="MiniMax-M3.1-Flash"></option></datalist></div>
+<div class="modelTools" id="directTools" hidden>
+ <div id="modelSource"></div>
+ <button type="button" id="fetchPlanModels" aria-describedby="modelSource" hidden></button>
+</div>
+<small class="modelNotice" id="directModelNotice" role="status" hidden></small>
 <div id="directPrimary"><div><label id="directLabel" for="directPrimarySelect">默认模型</label><select id="directPrimarySelect"></select><input hidden id="directModel" autocomplete="off" spellcheck="false" aria-label="模型 ID" placeholder="模型 ID"></div><div id="directThinking"><label for="directEffort">默认思考强度</label><select id="directEffort"></select></div></div>
 <div id="directAlternate" hidden>
 <div class="cols"><div><label for="directBackupSelect">备选模型</label><select id="directBackupSelect"></select><input hidden id="directBackup" autocomplete="off" spellcheck="false" aria-label="模型 ID" placeholder="模型 ID"></div><div><label for="directBackupEffort">备选思考强度</label><select id="directBackupEffort"></select></div></div>
@@ -225,6 +231,7 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 <div id="arkbox" hidden>
 <label for="vendor">模型商名称</label><input id="vendor" maxlength="31" placeholder="请输入模型厂商名称" autocomplete="off">
 <small id="vendorHint"></small>
+<small class="modelNotice" id="arkModelNotice" role="status" hidden></small>
 <div class="cols"><div><label for="arkPrimarySelect">默认模型</label><select id="arkPrimarySelect"></select><input hidden id="modelid" autocomplete="off" spellcheck="false" aria-label="模型 ID 或接入点 ID" placeholder="模型 ID 或接入点 ID"></div><div><label for="arkEffort">默认思考强度</label><select id="arkEffort" aria-describedby="arkHelp"></select></div></div>
 <div id="arkAlternate" hidden>
 <div class="cols"><div><label for="arkBackupSelect">备选模型</label><select id="arkBackupSelect"></select><input hidden id="arkBackup" autocomplete="off" spellcheck="false" aria-label="模型 ID 或接入点 ID" placeholder="模型 ID 或接入点 ID"></div><div><label for="arkBackupEffort">备选思考强度</label><select id="arkBackupEffort"></select></div></div>
@@ -240,6 +247,7 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 <div id="zbox" hidden>
 <div class="cols"><div><label for="zmodel">默认模型</label><select id="zmodel"></select></div><div><label for="effort">默认思考强度</label><select id="effort"></select></div></div>
 <div id="backupRow" class="cols"><div><label for="backup">备选模型</label><select id="backup"></select></div><div><label for="backupLevel">备选思考强度</label><select id="backupLevel"></select></div></div>
+<button id="agSwap" type="button" aria-describedby="poolHelp routeHelp" hidden disabled>互换主备模型</button>
 <small id="routeHelp"></small>
 <small id="poolHelp"></small>
 <small id="retryHelp">仅在明确提示额度不足时切换一次。下次任务仍优先使用默认模型。设置只影响本工具的独立调用。</small>
@@ -270,12 +278,21 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 <fieldset><legend>独立复核 · 可多选</legend><div id="review" class="row"></div><div id="reviewPolicies"></div></fieldset>
 <div id="forecast"><div class="bar"><strong id="forecastTitle"></strong><label id="simulateRow"><input id="simulate" type="checkbox"><span id="simulateText"></span></label></div><div id="forecastRows" aria-live="polite"></div></div></fieldset>
 <div id="summary" aria-live="polite"></div><p id="cardRoute" hidden></p>
-<div class="bar" id="optionActions"><div class="row"><button id="up">↑ 上移</button><button id="down">↓ 下移</button></div><button id="enabled" type="button"></button><button id="del" type="button" aria-haspopup="dialog" aria-controls="deleteCards">删除选项</button></div>
-<footer><button id="reset">恢复默认一项</button><div class="row"><button id="undo">撤销未保存更改</button><button id="saveOptions" type="button" aria-describedby="cardMsg" disabled>保存选项</button></div></footer>
+<div class="bar" id="optionActions"><div class="row"><button id="up">↑ 上移</button><button id="down">↓ 下移</button></div><button id="enabled" type="button"></button><button id="saveOptions" type="button" aria-describedby="cardMsg" disabled>保存选项</button><button id="del" type="button" aria-haspopup="dialog" aria-controls="deleteCards">删除选项</button></div>
+<footer><button id="reset">恢复默认一项</button><button id="undo">撤销未保存更改</button></footer>
 <small id="cardMsg"></small>
 </section></main>
 <p class="notice">仅第一项固定保留，60 秒未选择时使用。外部服务会收到必要内容。OpenAI API 和 Claude API 按用量计费。</p>
 </div>
+<div id="modelPicker" class="modelPopup" role="dialog" hidden></div>
+<div id="modelActions" class="modelPopup" role="menu" hidden>
+ <button id="removeModel" type="button" role="menuitem"></button>
+</div>
+<dialog id="confirmModel" aria-labelledby="confirmModelTitle" aria-describedby="modelHint">
+ <h2 id="confirmModelTitle"></h2>
+ <p id="modelHint"></p>
+ <div class="row"><button type="button" id="cancelModel" autofocus></button><button type="button" id="confirmModelAction"></button></div>
+</dialog>
 <dialog id="deleteCards" aria-labelledby="deleteTitle" aria-describedby="deleteHint">
   <h2 id="deleteTitle"></h2><p id="deleteHint"></p>
   <ol id="deleteNames" tabindex="0"></ol>
@@ -409,6 +426,10 @@ header #msg{margin-inline:4px;font-size:.875rem}
 h2,summary{font-size:1.075rem;font-weight:650;letter-spacing:-.015em}
 p,small,#msg{font-size:.875rem}
 p.notice{font-size:.875rem;line-height:1.6}
+#inheritHelp{
+ font-family:"Cascadia Mono","SFMono-Regular",Consolas,"Microsoft YaHei UI","PingFang SC","Noto Sans SC","Noto Sans CJK SC",monospace;
+ font-size:1rem;font-weight:400;line-height:1.65;color:var(--ink);overflow-wrap:anywhere
+}
 button,input,select{border-radius:10px;min-height:44px;background:var(--control);border-color:var(--line);font-size:.9375rem}
 button,select{cursor:pointer}
 button{font-weight:550}
@@ -425,7 +446,7 @@ section{border:1px solid var(--edge);border-radius:16px;padding:20px;box-shadow:
 #connections>details[open],#scopeBox>details[open]{padding-bottom:8px}
 #connections summary,#scopeBox summary{padding:8px 0}
 #connections details[open]>summary,#scopePanel[open]>summary{border-bottom:1px solid var(--edge);margin-bottom:16px;padding-bottom:16px}
-#panel{grid-template-columns:minmax(208px,1fr) minmax(0,2.15fr);gap:16px}
+#panel{grid-template-columns:minmax(208px,1fr) minmax(0,1.9fr);gap:16px}
 #guide,#forecast,#summary,#triggerGrid label{background:var(--inset);border-radius:12px}
 #guide{border:1px solid var(--edge);padding:20px}
 #guide .notice{margin-bottom:0}
@@ -477,8 +498,19 @@ section{border:1px solid var(--edge);border-radius:16px;padding:20px;box-shadow:
 #cardRoute{padding:4px 0}
 #cardEditor>.bar:last-of-type{margin-top:auto;padding-top:8px}
 #cardEditor footer{border-color:var(--edge);margin-top:4px;padding-top:12px;gap:8px}
-#cardChoices .bar .row,#cardEditor footer .row{gap:8px}
-#cardEditor footer .row{margin-inline-start:auto;justify-content:flex-end}
+#cardEditor{container-type:inline-size}
+#optionActions{display:grid;grid-template-columns:max-content repeat(3,minmax(0,1fr));align-items:stretch}
+#optionActions button{padding-inline:8px;overflow-wrap:anywhere;text-wrap:balance}
+#optionActions .row{flex-wrap:nowrap;align-items:stretch}
+#cardChoices .bar .row{gap:8px}
+#cardEditor #undo{margin-inline-start:auto}
+@container (max-width:29rem){
+ #optionActions{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #optionActions .row{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container (max-width:19rem){
+ #optionActions button{font-size:.9375rem;padding-inline:4px}
+}
 #cardMsg{line-height:1.5;overflow-wrap:anywhere}
 #cardMsg:empty{display:none}
 #cardMsg.saved{color:var(--success)}
@@ -497,11 +529,34 @@ section{border:1px solid var(--edge);border-radius:16px;padding:20px;box-shadow:
 #list button span,#summary,#cardRoute{text-wrap:balance}
 #deleteNames{list-style:decimal;padding:12px 14px 12px 36px;margin:0;min-height:52px;max-height:40dvh;overflow:auto;overflow-wrap:anywhere;background:var(--inset);border-radius:12px}
 #deleteNames li+li{margin-top:8px}
+#connectionMode:not([hidden]){display:grid;gap:3px;margin:10px 0 12px;padding:12px 16px;border-inline-start:4px solid var(--accent);border-radius:4px 12px 12px 4px;background:var(--tint);font-size:.9375rem;line-height:1.5}
+#connectionMode strong{color:var(--accent)}
+.modelTools{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-block:12px 8px}
+#modelSource{color:var(--note);font-size:.875rem;flex:1 1 180px}
+#fetchPlanModels{color:var(--accent);font-weight:600}
+#setup .modelNotice{color:var(--note);margin:0 0 8px;overflow-wrap:anywhere}
+.modelPopup{position:fixed;z-index:20;margin:0;border:1px solid var(--line);border-radius:12px;padding:6px;background:var(--panel);color:var(--ink);box-shadow:0 6px 24px rgb(10 20 40 / .2);overflow:auto;overscroll-behavior:contain;max-width:calc(100vw - 16px)}
+.modelPopup button{display:flex;gap:8px;align-items:center;text-align:left;overflow-wrap:anywhere;min-width:0;border-color:transparent;border-radius:8px;padding-inline:10px;background:transparent;line-height:1.35}
+.modelPopup button:focus-visible{outline-offset:-3px}
+#modelPicker .choice{display:flex;align-items:stretch;border-radius:8px}
+#modelPicker .choice:hover{background:var(--hover)}
+#modelPicker .choice>button:first-child{flex:1;justify-content:space-between}
+#modelPicker .choice>button[aria-pressed=true]{background:var(--tint);color:var(--accent);font-weight:650}
+#modelPicker .choice>button[aria-pressed=true]::after{content:'✓';font-weight:700}
+#modelPicker .more{flex:none;justify-content:center;width:44px;color:var(--note);font-size:1.2rem;line-height:1}
+#modelPicker .restoreModels{border-top:1px solid var(--edge);border-radius:0;width:100%;color:var(--accent);margin-top:4px}
+#modelActions{z-index:21}
+#removeModel{width:100%;color:var(--red);font-weight:600}
+#confirmModel .row{justify-content:flex-end;gap:10px}
+#confirmModelTitle,#modelHint{overflow-wrap:anywhere}
+#confirmModelAction.danger{color:var(--red);border-color:currentColor}
+#setup select[aria-expanded=true]{border-color:var(--accent)}
+@media(forced-colors:active){#modelPicker button[aria-pressed=true]{border-color:Highlight}}
 #deleteCards .row{justify-content:flex-end}
 #confirmDelete{color:var(--red);border-color:currentColor}
-#deleteCards,#optionPreview{width:min(600px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 32px);border:1px solid var(--edge);border-radius:18px;background:var(--panel);color:var(--ink);padding:clamp(12px,3vw,24px);box-shadow:var(--elevation)}
-#deleteCards[open],#optionPreview[open]{display:flex;flex-direction:column;gap:12px}
-#deleteCards::backdrop,#optionPreview::backdrop{background:rgb(12 14 30 / .54)}
+#confirmModel,#deleteCards,#optionPreview{width:min(600px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 32px);border:1px solid var(--edge);border-radius:18px;background:var(--panel);color:var(--ink);padding:clamp(12px,3vw,24px);box-shadow:var(--elevation)}
+#confirmModel[open],#deleteCards[open],#optionPreview[open]{display:flex;flex-direction:column;gap:12px}
+#confirmModel::backdrop,#deleteCards::backdrop,#optionPreview::backdrop{background:rgb(12 14 30 / .54)}
 #previewQuestion{font-size:.9375rem;color:var(--ink);font-weight:600;line-height:1.6}
 #previewList{overflow:auto;min-height:96px;max-height:46vh;overscroll-behavior:contain;padding:4px;margin:-4px;display:grid;gap:4px}
 #previewList label{cursor:pointer;border:1px solid transparent;border-radius:10px;padding:8px 12px;min-height:46px;overflow-wrap:anywhere}
@@ -547,9 +602,8 @@ section{border:1px solid var(--edge);border-radius:16px;padding:20px;box-shadow:
  #usagePage #uMonths{font-size:11px}
  #uDates table{min-width:520px}
  #cardChoices .bar,#cardEditor .bar{gap:8px}
- #serviceToolbar .row,#cardEditor #optionActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
- #optionActions .row{display:contents}
- #serviceToolbar button,#optionActions button{height:100%;padding-inline:8px;overflow-wrap:anywhere}
+ #serviceToolbar .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+ #serviceToolbar button{height:100%;padding-inline:8px;overflow-wrap:anywhere}
  #usagePage .bar{gap:8px}
  #cardChoices h2 small{display:block;margin:0}
  #list button{gap:8px;padding:8px}
@@ -979,6 +1033,30 @@ function setLevels(field,name,value){
  el.value=Array.from(el.options).some(o=>o.value===value)?value:levels.includes('medium')?'medium':el.options[0].value
  el.disabled=!name||!levels.some(Boolean)
 }
+function updateAgSwap(){
+ const swap=$('agSwap')
+ swap.hidden=routeService!=='Antigravity'
+ swap.disabled=true
+ if(swap.hidden)return
+ const info=profile.subscriptions.Antigravity
+ const main=$('zmodel').value,backup=$('backup').value
+ const pool=info.pools?.[main],other=info.pools?.[backup]
+ const valid=info.live&&main&&backup&&pool&&other&&pool!==other&&
+  info.models[main]?.includes($('effort').value)&&info.models[backup]?.includes($('backupLevel').value)
+ swap.disabled=!valid
+ swap.title=!info.live?bi('请先重新检测可用模型。','Refresh the available models first.'):
+  valid?bi('同时互换模型和思考强度，保存模型设置后生效。','Swap models and reasoning levels. Save settings to apply.'):
+  bi('请选择不同额度组的默认和备选模型。','Select a primary and fallback from different quota groups.')
+}
+$('agSwap').onclick=()=>{
+ updateAgSwap()
+ if($('agSwap').disabled)return
+ // Snapshot both effort levels before rebuilding the pool-dependent selectors.
+ const draft={model:$('backup').value,level:$('backupLevel').value,
+  backup:$('zmodel').value,backupLevel:$('effort').value}
+ routeForm('Antigravity',false,draft)
+ $('feedback').textContent=bi('已互换模型和思考强度，点击「保存 Antigravity 设置」生效。','Models and reasoning levels swapped. Save Antigravity settings to apply.')
+}
 function backups(model,level){
  const info=profile.subscriptions[routeService],main=$('zmodel').value||info.active
  const opt=$('backup')
@@ -991,16 +1069,18 @@ function backups(model,level){
  if(z){
   opt.replaceChildren()
   $('backupLevel').replaceChildren()
+  updateAgSwap()
   $('poolHelp').textContent=bi('ZCode 订阅模型共享资源池。额度不足时停止调用，不自动重试或改用 API Key。','ZCode models share a subscription quota. Calls stop when it runs out, without retries or switching to an API key.')
   return
  }
  $('poolHelp').textContent=
-   bi('当前额度组 · '+pool+'。仅可选择其他额度组。明确额度不足时重试一次，下次仍先用默认模型。','Quota group · '+pool+'. Retry once in a different group only on confirmed quota exhaustion. New tasks start with the primary model.')
+   bi('当前额度组 · '+(pool||'—')+'。仅可选择其他额度组。明确额度不足时重试一次，下次仍先用默认模型。','Quota group · '+(pool||'—')+'. Retry once in a different group only on confirmed quota exhaustion. New tasks start with the primary model.')
  if(ag&&model&&!allowed(model))$('poolHelp').textContent+=bi(' 原备选不符合条件，已排除。',' Previous fallback excluded.')
  opt.disabled=!main
  opt.value=main&&allowed(model)&&Object.hasOwn(info.models,model)?model:''
 
  setLevels('backupLevel',opt.value,level)
+ updateAgSwap()
 }
 function routeForm(service,reset=false,draft){
  routeService=service
@@ -1014,7 +1094,7 @@ function routeForm(service,reset=false,draft){
  setLevels('effort',main.value||info.active,r.level)
  backups(r.backup,r.backupLevel)
  const stale=(r.model&&!names.includes(r.model))||(r.backup&&!names.includes(r.backup))
- $('routeHelp').textContent=stale?L('已保存的模型不在当前列表，重新选择并保存后才会替换。'):ag&&!info.live?L('未能刷新模型列表，暂用缓存。'):service==='Claude Code'?L('使用 CLI 模型别名，实际可用性取决于账号和版本。'):service==='Codex CLI'?L('从本机模型目录读取可选档位。请指定默认模型后再选择备选。'):L('模型与思考强度可分别设置。')
+ $('routeHelp').textContent=stale?L('已保存的模型不在当前列表，重新选择并保存后才会替换。'):ag&&!info.live?L('未能刷新模型列表，暂用缓存。'):ag?bi('互换时思考强度随模型一起移动，保存后生效。','Reasoning levels move with their models. Save settings to apply.'):service==='Claude Code'?L('使用 CLI 模型别名，实际可用性取决于账号和版本。'):service==='Codex CLI'?L('从本机模型目录读取可选档位。请指定默认模型后再选择备选。'):L('模型与思考强度可分别设置。')
  $('savez').disabled=ag&&!info.live
  $('savez').textContent=L('保存 ')+service+L(' 设置')
 }
@@ -1022,7 +1102,7 @@ $('zmodel').onchange=()=>{
  setLevels('effort',$('zmodel').value||profile.subscriptions[routeService].active,'')
  backups($('backup').value,$('backupLevel').value)
 }
-$('backup').onchange=()=>setLevels('backupLevel',$('backup').value,'')
+$('backup').onchange=()=>{setLevels('backupLevel',$('backup').value,'');updateAgSwap()}
 $('clearz').onclick=()=>{routeForm(routeService,true);$('feedback').textContent=L('保存后恢复默认设置')}
 $('savez').onclick=()=>change({action:'subscription',service:routeService,model:$('zmodel').value,level:$('effort').value,...(routeService==='ZCode'?{}:{backup:$('backup').value,backupLevel:$('backupLevel').value})},routeService+L(' 设置已保存'))
 function arkLevels(){
@@ -1033,26 +1113,298 @@ function arkOptions(value){
  menu.replaceChildren(new Option(L('自动（跟随服务商默认值）'),''),...levels.map(v=>new Option(L(profile.arkNames[v])+' · '+v,v)))
  menu.value=levels.includes(value)?value:''
 }
+// Keep discovery in this editor only. Never persist a draft key or use it for a test.
+let planModels=null,planRequest=0,loadingPlan=false
+const chooserByPrefix=new Map()
+function modelNotice(prefix,text='',error=false){
+ const el=$(prefix+'ModelNotice')
+ el.textContent=text
+ el.hidden=!text
+ el.classList.toggle('err',error)
+}
+function planControls(){
+ const plan=pick===aliPlan,fetchButton=$('fetchPlanModels')
+ $('directTools').hidden=!plan
+ if(!plan)return
+ const total=planModels?.length
+ $('modelSource').textContent=total?
+  bi('Token Plan 返回 '+total+' 个模型 ID，未逐一测试。','Token Plan returned '+total+' model IDs. Access has not been tested individually.'):
+  bi('当前为本地候选。获取列表只查询模型 ID，不发送对话。','Local suggestions. Fetching IDs sends no chat messages.')
+ fetchButton.hidden=false
+ fetchButton.disabled=loadingPlan
+ fetchButton.textContent=loadingPlan?bi('获取中…','Fetching…'):bi('获取模型列表','Fetch models')
+}
+function forgetPlanList(refresh=true){
+ ++planRequest
+ planModels=null
+ loadingPlan=false
+ if(refresh&&pick===aliPlan){
+  planControls()
+  modelNotice('direct')
+  chooserByPrefix.get('direct')?.sync(true)
+ }
+}
+$('directKey').addEventListener('input',()=>{if(pick===aliPlan)forgetPlanList()})
+$('fetchPlanModels').onclick=async()=>{
+ if(pick!==aliPlan||loadingPlan)return
+ const url=$('directUrl').value.trim(),key=$('directKey').value.trim()
+ const warn=msg=>modelNotice('direct',msg,true)
+ if(!profile.hiddenModels)return warn(reopenForModels())
+ if(aliBase(url)!==planBase)return warn(bi('请使用百炼 Token Plan 专属 Base URL。','Use the dedicated Bailian Token Plan URL.'))
+ if(!key&&!profile.direct[aliPlan]?.configured)return warn(bi('请先输入 Token Plan 专属 API Key。','Enter your Token Plan key first.'))
+ if(key&&!key.startsWith('sk-sp-'))return warn(bi('请使用 Token Plan 专属 API Key。','Use a dedicated Token Plan key.'))
+ const request=++planRequest
+ loadingPlan=true
+ planControls()
+ modelNotice('direct')
+ try{
+  const res=await fetch('/models',{method:'POST',headers:{'X-Session':token,'Content-Type':'application/json'},
+   body:JSON.stringify({action:'listPlanModels',service:aliPlan,url,key})})
+  const data=await res.json()
+  if(request!==planRequest||pick!==aliPlan)return
+  if(!res.ok||!Array.isArray(data?.models)||!data.models.length){
+   const code=String(data).match(/HTTP (\d{3})/)?.[1]
+   const reason=['401','403'].includes(code)?bi('请检查套餐密钥和权限。','Check the plan key and its permissions.'):
+    code==='429'?bi('请求过于频繁，请稍后重试。','Too many requests. Try again later.'):
+    bi('未获取到有效列表，可继续使用自定义 ID。','No valid list returned. You can still enter a custom ID.')
+   return warn((code?'HTTP '+code+' · ':'')+reason)
+  }
+  planModels=data.models
+  chooserByPrefix.get('direct')?.sync(true)
+  const hidden=profile.hiddenModels[aliPlan]||[]
+  const count=planModels.filter(id=>!hidden.includes(id)).length
+  const outside=[$('directModel'),$('directBackup')].some(f=>f.value&&!planModels.includes(f.value))
+  modelNotice('direct',bi('可选 '+count+' 项。已删除的候选仍会隐藏。','Showing '+count+' options. Removed entries stay hidden.')+
+   (outside?bi(' 列表外的当前模型已保留为自定义 ID。',' Current models missing from the list remain as custom IDs.'):''))
+ }catch{
+  if(request===planRequest)warn(bi('获取失败，保留原列表。请稍后重试。','Fetch failed. The previous list is unchanged.'))
+ }finally{
+  if(request===planRequest){loadingPlan=false;planControls()}
+ }
+}
+const reopenForModels=()=>bi('请重新打开协作设置以使用新版模型列表。','Reopen collaboration settings to use the updated model list.')
+
+// Candidate visibility is saved separately from the connection and the card draft.
+function editModelList(menu,id,ctx){
+ const {prefix,service,primary,backup,sync}=ctx
+ if(profile.menuError)return modelNotice(prefix,bi('无法读取本机模型列表偏好。请检查 model-menu.json。','Cannot read model list preferences. Check model-menu.json.'),true)
+ const removing=!!id
+ const dialog=$('confirmModel'),ok=$('confirmModelAction'),cancel=$('cancelModel')
+ const current=removing&&(primary.value===id||backup.value===id)
+ $('confirmModelTitle').textContent=removing?bi('从列表删除「'+id+'」？','Remove “'+id+'” from this list?'):
+  bi('恢复此渠道已删除的模型？','Restore removed models for this connection?')
+ $('modelHint').textContent=bi('仅影响本机当前渠道的默认和备选列表。不会修改已保存的接入设置或密钥。','Only the primary and fallback lists for this connection change. Saved settings and keys are unaffected.')+
+  (current?bi(' 当前选择会清空。请重新选择或停用备选，再保存接入设置。',' Your current selection will clear. Choose a replacement or disable fallback, then save the connection.'):'')
+ ok.textContent=removing?bi('删除','Remove'):bi('恢复','Restore')
+ ok.classList.toggle('danger',removing)
+ cancel.textContent=bi('取消','Cancel')
+ cancel.onclick=()=>dialog.close()
+ ok.onclick=async()=>{
+  const action=removing?'removeModel':'restoreModels'
+  cancel.disabled=ok.disabled=true
+  dialog.oncancel=e=>e.preventDefault()
+  try{
+   if(!profile.hiddenModels){modelNotice(prefix,reopenForModels(),true);return}
+   const result=await localPost('/models',{action,service,...(removing?{model:id}:{})})
+   if(!result.hiddenModels)throw Error()
+   profile.hiddenModels=result.hiddenModels
+   if(chooserByPrefix.get(prefix)!==ctx||pick!==service)return
+   if(removing){
+    for(const [field,which] of [[primary,'Primary'],[backup,'Backup']]){
+     if(field.value!==id)continue
+     field.value=''
+     field.hidden=true
+     $(prefix+which+'Select').value=''
+     field.dispatchEvent(new Event('input',{bubbles:true}))
+    }
+   }
+   sync(true)
+   modelNotice(prefix,(removing?bi('已从列表删除，可在列表底部恢复。','Removed. Restore from the bottom of the list.'):
+    bi('已恢复此渠道的模型列表。','Model list restored for this connection.'))+
+    (current?bi(' 当前接入未变，请保存接入设置使新选择生效。',' Save the connection to apply your new selection.'):''))
+  }catch{
+   modelNotice(prefix,bi('更新列表失败，原设置已保留。请重试。','Could not update the list. Your settings are unchanged.'),true)
+  }finally{
+   cancel.disabled=ok.disabled=false
+   dialog.oncancel=null
+   dialog.close()
+   menu.focus({preventScroll:true})
+  }
+ }
+ dialog.showModal()
+}
+
+// Native select popups swallow option context menus on desktop. Keep the select
+// as the form control, and build each accessible popup from its current options.
+const modelPopup=$('modelPicker'),modelActions=$('modelActions')
+let modelTrigger=null,modelAnchorTop=0
+function closeModelPicker(focus=true){
+ if(!modelTrigger)return
+ const menu=modelTrigger
+ modelTrigger=null
+ menu.setAttribute('aria-expanded','false')
+ modelPopup.hidden=modelActions.hidden=true
+ modelPopup.replaceChildren()
+ $('removeModel').onclick=null
+ if(focus)menu.focus({preventScroll:true})
+}
+function bindModelPicker(menu,ctx){
+ menu.setAttribute('aria-haspopup','dialog')
+ menu.setAttribute('aria-controls','modelPicker')
+ menu.setAttribute('aria-expanded','false')
+ const open=()=>openModelPicker(menu,ctx)
+ menu.onmousedown=e=>{
+  if(e.button!==0)return
+  e.preventDefault()
+  if(modelTrigger===menu)closeModelPicker()
+  else open()
+ }
+ let touch
+ menu.ontouchstart=e=>{touch=e.touches.length===1?e.touches[0]:null}
+ menu.ontouchend=e=>{
+  const end=e.changedTouches[0]
+  if(touch&&end&&!e.touches.length&&Math.hypot(end.clientX-touch.clientX,end.clientY-touch.clientY)<10){
+   e.preventDefault();open()
+  }
+  touch=null
+ }
+ menu.onclick=e=>{e.preventDefault();if(!e.detail&&!modelTrigger)open()}
+ menu.oncontextmenu=e=>{e.preventDefault();open();modelPopup.querySelector('[aria-pressed=true]')?.parentElement.querySelector('.more')?.click()}
+ menu.onkeydown=e=>{
+  if(['Enter',' ','ArrowDown','ArrowUp','F4'].includes(e.key)){e.preventDefault();open()}
+  if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')||e.key==='Delete')menu.oncontextmenu(e)
+ }
+}
+function openModelPicker(menu,ctx){
+ closeModelPicker(false)
+ modelTrigger=menu
+ menu.setAttribute('aria-expanded','true')
+ const box=modelPopup,anchor=menu.getBoundingClientRect()
+ modelAnchorTop=anchor.top
+ const label=menu.labels[0]?.textContent||bi('选择模型','Choose a model')
+ box.setAttribute('aria-label',label)
+ const remove=$('removeModel')
+ remove.textContent=bi('从列表删除','Remove from list')
+ modelActions.setAttribute('aria-label',bi('模型操作','Model actions'))
+ const edit=id=>{closeModelPicker();editModelList(menu,id,ctx)}
+ function showActions(id,btn,x,y){
+  const r=btn.getBoundingClientRect()
+  modelActions.hidden=false
+  modelActions.style.left=Math.max(8,Math.min(x??r.left,innerWidth-modelActions.offsetWidth-8))+'px'
+  modelActions.style.top=Math.max(8,Math.min(y??r.bottom,innerHeight-modelActions.offsetHeight-8))+'px'
+  remove.setAttribute('aria-label',remove.textContent+' '+id)
+  remove.onclick=()=>edit(id)
+  modelActions.onkeydown=e=>{
+   if(e.key==='Escape'||e.key==='Tab'){
+    e.preventDefault()
+    modelActions.hidden=true
+    btn.focus({preventScroll:true})
+   }
+  }
+  remove.focus({preventScroll:true})
+ }
+ for(const option of menu.options){
+  const id=option.value,row=document.createElement('div'),btn=document.createElement('button')
+  row.className='choice'
+  btn.type='button'
+  btn.textContent=option.text
+  btn.setAttribute('aria-label',option.text)
+  btn.setAttribute('aria-pressed',String(option.selected))
+  btn.onclick=()=>{
+   closeModelPicker()
+   if(menu.value===id){
+    if(id==='@custom')menu.nextElementSibling?.focus()
+    return
+   }
+   menu.value=id
+   menu.dispatchEvent(new Event('change',{bubbles:true}))
+  }
+  row.append(btn)
+  row.oncontextmenu=e=>e.preventDefault()
+  if(id&&id!=='@custom'){
+   const more=document.createElement('button')
+   more.type='button'
+   more.className='more'
+   more.textContent='⋯'
+   more.title=bi('管理模型 ','Manage model ')+id
+   more.setAttribute('aria-label',more.title)
+   more.setAttribute('aria-haspopup','menu')
+   more.onclick=()=>showActions(id,more)
+   row.oncontextmenu=e=>{e.preventDefault();showActions(id,btn,e.clientX,e.clientY)}
+   row.onkeydown=e=>{
+    if(e.key==='Delete'||e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){
+     e.preventDefault();showActions(id,btn)
+    }
+   }
+   row.append(more)
+  }
+  box.append(row)
+ }
+ if(profile.hiddenModels?.[ctx.service]?.length){
+  const restore=document.createElement('button')
+  restore.type='button'
+  restore.className='restoreModels'
+  restore.textContent=bi('恢复已删除模型','Restore removed models')
+  restore.onclick=()=>edit('')
+  box.append(restore)
+ }
+ const width=Math.min(Math.max(anchor.width,276),innerWidth-16)
+ const above=anchor.top,below=innerHeight-anchor.bottom,flip=below<320&&above>below
+ const height=Math.max(88,Math.min(360,(flip?above:below)-12))
+ Object.assign(box.style,{width:width+'px',left:Math.max(8,Math.min(innerWidth-width-8,anchor.left))+'px',
+  maxHeight:height+'px',top:flip?'auto':anchor.bottom+4+'px',bottom:flip?innerHeight-above+4+'px':'auto'})
+ box.hidden=false
+ const options=Array.from(box.querySelectorAll('[aria-pressed],.restoreModels'))
+ const current=box.querySelector('[aria-pressed=true]')||options[0]
+ current.focus({preventScroll:true})
+ box.scrollTop=current.offsetTop-(box.clientHeight-current.offsetHeight)/2
+ box.onkeydown=e=>{
+  if(e.key==='Escape'){e.preventDefault();closeModelPicker();return}
+  const i=options.indexOf(e.target.closest('.choice')?.firstElementChild||e.target)
+  const next={ArrowDown:Math.min(options.length-1,i+1),ArrowUp:Math.max(0,i-1),Home:0,End:options.length-1}[e.key]
+  if(typeof next==='number'){e.preventDefault();options[next].focus()}
+ }
+}
+for(const event of ['pointerdown','focusin'])document.addEventListener(event,e=>{
+ if(!modelTrigger||modelActions.contains(e.target))return
+ modelActions.hidden=true
+ if(!modelPopup.contains(e.target)&&e.target!==modelTrigger)closeModelPicker(false)
+},true)
+window.addEventListener('resize',()=>closeModelPicker(false))
+window.addEventListener('scroll',()=>{
+ // An earlier scroll-into-view event can arrive just after the picker opens.
+ if(modelTrigger&&Math.abs(modelTrigger.getBoundingClientRect().top-modelAnchorTop)>1)closeModelPicker(false)
+})
+modelPopup.onscroll=()=>{modelActions.hidden=true}
 function modelMenus(prefix,primary,backup,main,refresh){
+ const service=prefix==='ark'?ark:pick
  const models=prefix==='ark'?Object.keys(profile.arkPresets):
-  pick==='DeepSeek API'?['deepseek-flash','deepseek-v4-pro']:
-  pick===arkPlan?['doubao-seed-2.1-pro','doubao-seed-2.1-lite','glm-5.4','deepseek-v4.1-flash']:
+  service==='DeepSeek API'?['deepseek-flash','deepseek-v4-pro']:
+  service===arkPlan?['doubao-seed-2.1-pro','doubao-seed-2.1-lite','glm-5.4','deepseek-v4.1-flash']:
   ['qwen4-max','qwen3.8-max','qwen3.8-flash','qwen3.7-plus','deepseek-v4-pro']
  const saved=[primary.value,backup.value]
  const first=$(prefix+'PrimarySelect'),second=$(prefix+'BackupSelect')
- function sync(){
-  const ids=[...new Set([...saved,...models,primary.value,backup.value].filter(Boolean))]
+ const ctx={prefix,service,primary,backup,sync}
+ chooserByPrefix.set(prefix,ctx)
+ function sync(keepCustom=false){
+  const live=service===aliPlan?planModels:null
+  const hidden=profile.hiddenModels?.[service]||[]
+  const ids=[...new Set(live||[...saved,...models])].filter(v=>v&&!hidden.includes(v))
   for(const [menu,field] of [[first,primary],[second,backup]]){
-   menu.replaceChildren(new Option(menu===first?bi('请选择模型','Select a model'):L('不启用备选'),''),...ids.map(id=>new Option(id,id)),new Option(bi('自定义 ID…','Custom ID…'),'@custom'))
-   menu.value=field.value
-   field.hidden=true
+   if(modelTrigger===menu)closeModelPicker(false)
+   const custom=!!field.value&&!ids.includes(field.value)||keepCustom&&!field.hidden&&menu.value==='@custom'
+   menu.replaceChildren(new Option(menu===first?bi('请选择模型','Select a model'):L('不启用备选'),''),
+    ...ids.map(id=>new Option(id,id)),new Option(bi('自定义 ID…','Custom ID…'),'@custom'))
+   menu.value=custom?'@custom':field.value
+   field.hidden=!custom
    menu.onchange=()=>{
     const custom=menu.value==='@custom'
     field.value=custom?'':menu.value
     field.hidden=!custom
-    field.dispatchEvent(new Event('input'))
+    field.dispatchEvent(new Event('input',{bubbles:true}))
     if(custom)field.focus({preventScroll:true})
    }
+   bindModelPicker(menu,ctx)
   }
  }
  primary.oninput=()=>{
@@ -1128,6 +1480,7 @@ function arkSettings(draft){
 }
 
 function fillSettings(){
+ modelNotice('ark')
  if(english&&profile.host===services[0])profile.host=L(profile.host)
  $('vendor').value=profile.vendor
  $('endpoint').value=profile.url;$('modelid').value=profile.model;arkSettings()
@@ -1181,6 +1534,7 @@ function change(data,msg){
     state=await (await fetch('/check',{headers:{'X-Session':token}})).json()
     render()
    }
+   if(data.action==='subscription')render(true)
    if(data.action==='ark'){
     secondary('ark',profile.arkBackup,profile.arkBackupEffort)
     clearKey('apikey');$('apikey').placeholder=L('已保存，留空沿用原密钥')
@@ -1211,7 +1565,7 @@ for(const [id,action] of [['testkey','test'],['saveark','ark']])$(id).onclick=as
  finally{$('arkbox').inert=false}
 }
 let expandedCLI=false,formService=''
-const subscribedCLI=()=>profile.host==='Codex'&&state[cli]?.ok
+const subscribedCLI=()=>profile.host==='Codex'&&state[cli]?.ok&&state[cli].loginConfirmed!==false
 function selectService(s,focusId){
  if(pick===s)return
  expandedCLI=false
@@ -1246,7 +1600,7 @@ function aliHints(){
  $('keyOnlyLabel').textContent=plan?'Token Plan · API Key':bi('按量 API Key','Metered API key')
  const current=active===aliPlan?'Token Plan':active===bailian?bi('按量 API','Metered API'):bi('未启用','Disabled')
  $('keyOnlyHelp').textContent=bi('保存后调用渠道 · ','Route after saving · ')+current+bi('。','. ')+(plan?
-  bi('请使用套餐专属密钥，仅限交互使用。','Use a dedicated plan key for interactive requests only.'):
+  bi('仅限交互使用。','Interactive use only.'):
   bi('此地址按量计费。','This URL uses metered billing.'))+
   (active===pick?'':bi('如需切换，保存接入设置后点击「启用服务」，再点「一键整体保存」。',' To switch, save the connection, enable the service and click “Save all”.'))
  $('directKey').placeholder=profile.direct[pick].configured?L('已保存，留空沿用原密钥'):plan?bi('套餐专属 API Key','Token Plan API key'):bi('普通 API Key','Regular API key')
@@ -1257,7 +1611,9 @@ $('directUrl').oninput=()=>{
  const base=aliBase($('directUrl').value)
  const next=base===planBase?aliPlan:bailian
  if(pick!==next){
-  pick=formService=next
+  forgetPlanList(false)
+  pick=next
+  directForm(next,true)
   $('feedback').textContent=''
   connections()
  }
@@ -1276,7 +1632,13 @@ $('aliAddress').onclick=()=>{
 function directForm(s,keep=false){
  formService=s
  const cfg=profile.direct[s]
- if(!keep)clearKey('directKey')
+ if(!keep){
+  clearKey('directKey')
+  forgetPlanList(false)
+  chooserByPrefix.delete('direct')
+ }
+ planControls()
+ modelNotice('direct')
  if(!cfg)return
  $('bailianName').hidden=!isBailian(s)
  if(!keep)$('bailianVendor').value=profile.bailianVendor||'Qwen'
@@ -1331,6 +1693,7 @@ for(const action of ['directTest','directSave'])$(action).onclick=async()=>{
  finally{$('panel').inert=false}
 }
 function translateConnection(){
+ modelNotice('ark')
  const custom=[['arkPrimarySelect','modelid'],['arkBackupSelect','arkBackup'],['directPrimarySelect','directModel'],['directBackupSelect','directBackup']].filter(([menu])=>$(menu).value==='@custom')
  $('feedback').textContent=''
  showTest($('connectionResult').dataset.state,testError)
@@ -1376,7 +1739,7 @@ function channelUI(){
  $('tabSub').onclick=()=>selectService(g.sub,'tabSub')
  $('tabKey').onclick=()=>selectService(g.key,'tabKey')
  const chosen=channel(pick)
- const plan=(g.sub===cli&&subscribedCLI()?bi('当前会话已通过订阅登录。保存后的独立调用渠道 · ','This session is signed in with ChatGPT. Separate service after saving · '):bi('保存后调用渠道 · ','Route after saving · '))+(keyOnlyService(chosen)?bi('按量 API','Metered API'):chosen||bi('未启用','Disabled'))+bi('。','. ')
+ const plan=(g.sub===cli&&subscribedCLI()?bi('本会话已启用订阅。保存后的独立调用渠道 · ','ChatGPT subscription active for this session. Separate service after saving · '):bi('保存后调用渠道 · ','Route after saving · '))+(keyOnlyService(chosen)?bi('按量 API','Metered API'):chosen||bi('未启用','Disabled'))+bi('。','. ')
  const task=bi('订阅和 API Key 只能启用一个。切换时直接在目标页点击「启用服务」，再点「一键整体保存」。原渠道自动关闭，卡片名称和分工不变。请勿先点「停用服务」，该操作会删除关联选项。','Only one channel can be active. Enable the desired channel and click “Save all” to replace the previous one while keeping card names and roles. Do not disable the old service first, as that deletes its cards. ')
  const settings=bi('切换标签页不会切换渠道。API Key 可能计费，调用失败不切换渠道。','Tabs only change the view. API keys may incur charges. Failed calls never switch channels.')+(mini(pick)?bi('Token Plan 内模型共享额度。',' Token Plan models share a quota.'):'')
  const test=pick===g.key&&profile.direct[pick]?bi('确认「测试连接」会单独发送一次请求，可能计费。',' Confirming a connection test sends a separate request that may incur charges.'):''
@@ -1398,22 +1761,27 @@ function subscriptionLogin(s){
  return s==='Claude Code'
 }
 function serviceBadge(badge,s,ids){
- const active=channel(s),ready=active&&usable(active)
- const account=(!active||active===s)&&Object.hasOwn(profile.subscriptions,s)
- const pending=account&&state[s]?.ok&&state[s].loginConfirmed===false
- const signedIn=account&&subscriptionLogin(s)
- const label=active?(ready?L('已启用'):L('已启用 · 暂不可用')):ids.some(v=>state[v]?.ok)?L('未启用'):L('待配置')
- let via=''
- if(signedIn){
-  via=bi('已通过订阅登录会话',s===cli?'Signed in with ChatGPT':s==='Claude Code'?'Signed in with Claude.ai':'Signed in via subscription')
-  badge.title=s==='ZCode'?bi('根据本机 ZCode 订阅配置和登录记录判断，未联网验证有效期。','Based on the local ZCode subscription profile and sign-in record. Expiry has not been checked online.'):bi('已检测到登录会话，未检查套餐余额。','Sign-in detected. Quota has not been checked.')
- }else if(active){
-  if(active===mmPlan||active===aliPlan)via='Token Plan'
-  else if(active===arkPlan)via='Ark Plan'
-  else if(!Object.hasOwn(profile.subscriptions,active)&&(!items[s]||items[s].ref))via='API Key'
- }
- badge.textContent=[via,(!signedIn||active)?label:'',pending?bi('登录待确认','Sign-in unconfirmed'):''].filter(Boolean).join(' · ')
- if(!pending&&(active?ready:signedIn))badge.className='connected'
+ // Show the enabled route, then a configured route, then the default setup method.
+ // Browsing a different tab must not change the badge or activate that service.
+ const active=channel(s)
+ const route=active||ids.find(id=>state[id]?.ok)||preferredService(s)
+ const subscription=Object.hasOwn(profile.subscriptions,route)
+ const signedIn=subscription&&subscriptionLogin(route)
+ const currentSession=!active&&signedIn&&(route===cli?subscribedCLI():profile.host===route)
+ const pending=subscription&&state[route]?.ok&&!signedIn
+ const local=items[route]&&!items[route].ref
+ const method=subscription?bi('订阅登录','Subscription'):
+  [mmPlan,aliPlan].includes(route)?'Token Plan':route===arkPlan?'Ark Plan':
+  local?bi('本地免密','Local, no key'):'API Key'
+ const status=currentSession||active?L('已启用'):state[route]?.ok?L('未启用'):bi('未配置','Not configured')
+ badge.textContent=method+' · '+status
+ if(currentSession)badge.title=route===cli?
+  bi('当前 Codex 会话已启用。独立 Codex CLI 和 API 调用未启用。','Active in this Codex session. Separate Codex CLI and API calls are disabled.'):
+  bi('仅在当前会话启用，独立调用渠道未启用。','Only this session is active. Separate calls are disabled.')
+ else if(pending)badge.title=bi('登录待确认，请在客户端登录后重新检测。','Sign-in unconfirmed. Sign in through the client and check again.')
+ else if(active&&!usable(active))badge.title=bi('渠道已启用，当前暂不可用。请检查接入设置。','The channel is enabled but unavailable. Check the connection settings.')
+ else if(signedIn)badge.title=route==='ZCode'?bi('已检测到本机 ZCode 订阅登录记录，未联网验证有效期。','Local ZCode subscription sign-in detected. Expiry has not been checked online.'):bi('已检测到订阅登录会话，未检查套餐余额。','Subscription sign-in detected. Quota has not been checked.')
+ badge.classList.toggle('connected',!!(currentSession||active&&usable(active)&&!pending))
 }
 function listServices(){
  const entries=listed()
@@ -1423,6 +1791,7 @@ function listServices(){
   const name=document.createElement('span'),badge=document.createElement('small')
   name.textContent=labelService(s)
   serviceBadge(badge,s,ids)
+  if(badge.title)b.setAttribute('aria-description',badge.title)
   b.append(name,badge)
   b.setAttribute('aria-pressed',ids.includes(pick))
   b.onclick=()=>{if(!ids.includes(pick))selectService(preferredService(s))}
@@ -1450,6 +1819,17 @@ function connections(){
  if(!pick){pathService='';maskKeys();showStorage();return}
  channelUI()
  $('apiOnlyNote').hidden=!keyOnlyService(pick)
+ const mode=$('connectionMode')
+ mode.hidden=pick!==ark&&!isBailian(pick)
+ if(!mode.hidden){
+  const [title,detail]=pick===ark?
+   [bi('火山引擎 Ark · 按量付费','Volcengine Ark · Pay as you go'),bi('目前仅支持已在火山引擎开通付费的单个模型，暂不支持 Token Plan。','Only individually activated pay-as-you-go models are supported. Token Plan is not supported.')]:
+   pick===aliPlan?
+   ['Bailian Token Plan',bi('此入口目前仅支持百炼 Token Plan。请使用套餐专属 API Key。','This connection supports Bailian Token Plan only. Use the API key issued for your plan.')]:
+   [bi('百炼 · 按量付费','Bailian · Pay as you go'),bi('当前是按量地址。套餐密钥和获取模型列表功能仅适用于 Bailian Token Plan。','Metered endpoint. Plan keys and model discovery require Bailian Token Plan.')]
+  mode.firstElementChild.textContent=title
+  mode.lastElementChild.textContent=detail
+ }
  $('keyOnlyLabel').textContent=bi('仅 API Key','API key only')
  $('keyOnlyHelp').textContent=bi('本页使用按量密钥，调用可能产生费用。','This page uses a metered API key. Calls may incur charges.')
  $('note').hidden=true; $('provider').textContent=planServices.includes(pick)?pretty(role(pick)):pretty(pick);$('arkbox').hidden=pick!==ark

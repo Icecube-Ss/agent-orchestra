@@ -66,7 +66,7 @@
 
 카드만 저장하려면 **Save options**를 누르세요. 표시 범위에 대한 변경은 초안으로 남습니다. 항목 오른쪽의 체크박스를 선택해 [여러 항목을 한꺼번에 삭제](docs/gallery.md#批量删除选项)할 수 있습니다. 확정하기 전에 이름을 확인할 수 있으며 첫 항목은 항상 유지됩니다. 목록 위에 전체 개수와 [남은 저장 용량](docs/install.md#预览与保存)이 표시됩니다.
 
-[서비스 목록](docs/service-sign-in.png)은 구독 로그인 상태와 작업 호출 경로의 활성화 상태를 구분합니다. 중국 본토용 BigModel과 해외용 Z.AI는 ZCode 항목에서 설정합니다. **Restore defaults**는 기존 설정과 카드를 유지하면서 목록에서 제거한 기본 서비스를 복원합니다.
+[서비스 목록](docs/service-sign-in.png)에는 로그인 방식과 함께 ‘미설정’, ‘비활성화’, ‘활성화’ 중 하나가 표시됩니다. OpenAI 상세 화면에서는 현재 세션과 별도 호출을 구분합니다. 중국 본토용 BigModel과 해외용 Z.AI는 ZCode 항목에서 설정합니다. **Restore defaults**는 기존 설정과 카드를 유지하면서 목록에서 제거한 기본 서비스를 복원합니다.
 
 구독과 API 키 사이를 전환하려면 사용할 경로를 활성화하고 저장하세요. 역할은 유지됩니다. **서비스 자체를 비활성화하면 연결된 카드가 삭제됩니다.** 조합을 잠시 숨기려면 해당 항목만 비활성화하세요.
 
@@ -115,7 +115,7 @@ Bailian과 Ark는 역할별로 기본 모델 또는 예비 모델을 고정할 �
 
 ### 테스트 현황
 
-[main 자동화 테스트](https://github.com/Icecube-Ss/agent-orchestra/actions/workflows/portable.yml?query=branch%3Amain)는 Windows, macOS 15 Intel, Ubuntu와 Python 3.10, 3.13을 조합한 6개 작업으로 구성됩니다. 각 작업에서 설치와 재설치, 단위 테스트 69개, 오프라인 패키징을 확인합니다. 위 10개 클라이언트의 MCP 진입점 12개에 모의 검토 요청을 사용합니다. Python 3.13에서는 Antigravity SDK와 DSH 질문 API를 추가로 테스트하고, Ubuntu 3.13에서는 브라우저 상호작용과 DSH 플러그인 패키지도 확인합니다.
+[main 자동화 테스트](https://github.com/Icecube-Ss/agent-orchestra/actions/workflows/portable.yml?query=branch%3Amain)는 Windows, macOS 15 Intel, Ubuntu와 Python 3.10, 3.13을 조합한 6개 작업으로 구성됩니다. 각 작업에서 설치와 재설치, 단위 테스트 74개, 오프라인 패키징을 확인합니다. 위 10개 클라이언트의 MCP 진입점 12개에 모의 검토 요청을 사용합니다. Python 3.13에서는 Antigravity SDK와 DSH 질문 API를 추가로 테스트하고, Ubuntu 3.13에서는 브라우저 상호작용과 DSH 플러그인 패키지도 확인합니다.
 
 테스트에는 생성한 메시지와 로컬 모의 서비스를 사용합니다. **각 데스크톱 클라이언트에서 실제 계정에 로그인하거나 요금이 발생하는 호출을 수행하지 않았습니다.** 화면 없이 실행한 Antigravity SDK는 외부 전송 확인 단계에서 취소해 모의 검토자가 받은 요청은 0건이었습니다. 별도의 테스트 클라이언트가 명시적으로 승인했을 때는 1건이 전송됐습니다. [근거 및 재현 방법](docs/verification.md)
 

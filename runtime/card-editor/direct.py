@@ -64,6 +64,50 @@ def profiles():
         result[s]=dict({'url':url,'model':'','effort':''},**cfg,configured=bool(key))
     return result
 
+def menu_model_id(value):
+    """Only IDs usable by the text model selectors, never key-shaped values."""
+    return (isinstance(value, str)
+            and bool(re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9._:-]{0,126}',value))
+            and (value=='ark-code-latest' or not value.lower().startswith(('sk-','ark-','bearer-'))))
+
+def plan_models(data):
+    """User-initiated discovery only. Never follow redirects or try metered keys."""
+    if data.get('service')!=ALI_PLAN or not isinstance(data.get('url'),str):
+        raise ValueError('Invalid Token Plan connection')
+    url=endpoint(ALI_PLAN,data['url'])
+    key=data.get('key','')
+    if not isinstance(key,str):raise ValueError('Invalid Token Plan key')
+    key=key.strip()
+    if not key:
+        saved,key=read(ALI_PLAN)
+        if saved.get('url')!=url:raise ValueError('Token Plan key required')
+    if not re.fullmatch(r'sk-sp-[!-~]{6,1194}',key):
+        raise ValueError('Invalid Token Plan key')
+    host,path=URLS[ALI_PLAN].removeprefix('https://').split('/',1)
+    conn=http.client.HTTPSConnection(host,timeout=12)
+    try:
+        conn.request('GET','/'+path.removesuffix('/chat/completions')+'/models',
+                     headers={'Authorization':'Bearer '+key,'Accept':'application/json'})
+        response=conn.getresponse()
+        if response.status!=200:
+            raise ValueError(f'Token Plan HTTP {response.status}')
+        body=response.read(1024*1024+1)
+        if len(body)>1024*1024:raise ValueError('Invalid model list')
+        payload=json.loads(body)
+    except (OSError,http.client.HTTPException) as exc:
+        raise ValueError('Model list unavailable') from exc
+    except (UnicodeError,json.JSONDecodeError,RecursionError) as exc:
+        raise ValueError('Invalid model list') from exc
+    finally:
+        conn.close()
+    rows=payload.get('data') if isinstance(payload,dict) else None
+    if not isinstance(rows,list):raise ValueError('Invalid model list')
+    ids=list(dict.fromkeys(row['id'] for row in rows
+                           if isinstance(row,dict) and menu_model_id(row.get('id'))
+                           and row['id']!='ark-code-latest' and key not in row['id']))
+    if not ids or len(ids)>1000:raise ValueError('Invalid model list')
+    return ids
+
 def check_minimax(service,cfg,key):
     if service not in MM:return
     if key.startswith('sk-cp')!=(service==MM_PLAN):

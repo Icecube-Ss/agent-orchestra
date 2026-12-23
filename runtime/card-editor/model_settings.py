@@ -61,9 +61,46 @@ def ark_preferences(model,data):
     if effort not in ['',*choices]:raise ValueError('请选择该模型支持的思考强度')
     return dict(arkLevels=choices,arkEffort=effort)
 
+def hidden_models():
+    """Local candidate visibility is independent of saved connection settings."""
+    try:
+        value=json.loads((BASE/'model-menu.json').read_text(encoding='utf8'))
+    except FileNotFoundError:
+        return {}
+    if not isinstance(value,dict):raise ValueError('Invalid model preferences')
+    return {name:ids for name,ids in value.items()
+            if name in (ARK,*providers.direct.BACKUP_SERVICES) and isinstance(ids,list)
+            and all(map(providers.direct.menu_model_id,ids))}
+
+def update_model_menu(data):
+    import external
+    service=data.get('service')
+    if service not in (ARK,*providers.direct.BACKUP_SERVICES):
+        raise ValueError('Unknown model list')
+    with external.writing():
+        hidden=hidden_models()
+        if data['action']=='removeModel':
+            model=data.get('model')
+            if not providers.direct.menu_model_id(model):raise ValueError('Invalid model ID')
+            ids=hidden.setdefault(service,[])
+            if model not in ids:ids.append(model)
+        elif data['action']=='restoreModels':
+            hidden.pop(service,None)
+        else:raise ValueError('Unknown model action')
+        with tempfile.NamedTemporaryFile('w',encoding='utf8',dir=BASE,delete=False) as fp:
+            json.dump(hidden,fp,ensure_ascii=False,indent=2)
+        try:os.replace(fp.name,BASE/'model-menu.json')
+        finally:Path(fp.name).unlink(missing_ok=True)
+    return dict(hiddenModels=hidden)
+
 def public():
     z=zinfo()
     cfg=load()
+    try:cfg['hiddenModels']=hidden_models()
+    except (OSError,ValueError,RecursionError):
+        # A damaged optional menu must not block editing or overwrite the file.
+        cfg['hiddenModels']={}
+        cfg['menuError']=True
     return dict(**cfg,zkeys=providers.zchannels.keys(providers.zchannels.config()),subscriptions=subscriptions.catalogs(cfg,z,levels),direct=providers.direct.profiles(),arkNames=ARK_LEVELS,arkPresets=ARK_PRESETS,host=host(),scoped=client_hosts.scoped(host()),z=z,levels={m:levels(m) for m in z['models']},configured=bool(providers.credential(TARGET)))
 
 def check_ark(url,model):
@@ -91,8 +128,10 @@ def test(model,key,effort):
     finally:conn.close()
 
 def change(d):
-    cfg=load()
     action=d['action']
+    if action=='listPlanModels':return dict(models=providers.direct.plan_models(d))
+    if action in ('removeModel','restoreModels'):return update_model_menu(d)
+    cfg=load()
     if action=='zkey':
         choice=dict(provider=d['provider'],model=d['model'])
         if not providers.zchannels.ready({'zkey':choice},providers.zchannels.config()):
