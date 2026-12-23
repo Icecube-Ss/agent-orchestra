@@ -4,7 +4,7 @@
 
 ## 三系统运行结果
 
-[PR #4](https://github.com/Icecube-Ss/agent-orchestra/pull/4) 的宿主适配已合并。[PR #5](https://github.com/Icecube-Ss/agent-orchestra/pull/5) 中的[提交 f58d96d](https://github.com/Icecube-Ss/agent-orchestra/commit/f58d96db6fb2ba52c78feced7cd3a2441b38b55e) 的 [GitHub Actions 运行 #51228305513](https://github.com/Icecube-Ss/agent-orchestra/actions/runs/51228305513) 通过全部 6 项任务。以下结果限定到该提交，之后的构建可从上方链接核对。
+[PR #4](https://github.com/Icecube-Ss/agent-orchestra/pull/4) 引入了宿主适配。[PR #5](https://github.com/Icecube-Ss/agent-orchestra/pull/5) 的[提交 68ba3ca](https://github.com/Icecube-Ss/agent-orchestra/commit/68ba3cad3bf20022958ae576ec6de5fb65b09364)通过了 [GitHub Actions 运行 #51238845977](https://github.com/Icecube-Ss/agent-orchestra/actions/runs/51238845977) 的全部 6 项任务。下表对应此次运行，后续结果见上方「最近的运行」。
 
 | 测试系统 | Python 3.10 | Python 3.13 | 额外覆盖 |
 | --- | --- | --- | --- |
@@ -12,7 +12,7 @@
 | macOS 15 Intel | 通过 | 通过 | 用户级安装与 POSIX 命令。未覆盖 Apple Silicon |
 | Ubuntu | 通过 | 通过 | 3.13 另跑无界面 Chrome 和 DSH CLI 插件包验证 |
 
-每组执行[安装冒烟测试](../tests/install_smoke.py)、48 项单元测试、独立打包和离线演示。Python 3.13 还通过 Google Antigravity SDK 0.1.24 与 DeepSeek Harness 0.3.0-rc.4 的集成验证。测试工作区、任务与复核服务均为本机临时样例，不依赖厂商账号。
+每组执行[安装冒烟测试](../tests/install_smoke.py)、62 项单元测试、独立打包和离线演示。Python 3.13 还通过 Google Antigravity SDK 0.1.24 与 DeepSeek Harness 0.3.0-rc.4 的集成验证。测试工作区、任务与复核服务均为本机临时样例，不依赖厂商账号。
 
 ## 谁触发选择，谁确认外发
 
@@ -27,7 +27,7 @@
 | 千问 Go | 技能包、回环 HTTP 请求、鉴权、附加上下文、设置指令 | 企业策略能否使用本机地址，桌面是否有执行权限 |
 | 豆包、豆包办公 | [技能包和插件包结构](../tests/test_client_hosts.py)、手动选卡与本机设置入口 | 客户端接受的插件格式与本地命令权限。没有通用自动弹卡的实测依据 |
 
-[浏览器回归](../tests/host_browser.py)在临时目录用真实本机编辑器检查宿主名称、会话范围、保存和刷新、中英文、网页选卡和发送确认。在 1440、1024、390 像素宽度下检查页面横向溢出。[用量页回归](../tests/usage_browser.py)覆盖从空白到首笔外部调用、自动刷新与暂停、读取失败后恢复、未报告 Token、热力图、近期趋势和模型占比。
+[浏览器回归](../tests/host_browser.py)在临时目录启动本机编辑器，检查宿主名称、会话范围、保存与刷新、中英文、网页选卡和发送确认。在 1440、1024、851、800、390 像素宽度检查列表、编辑区和调用预览的位置。[编辑器回归](../tests/usage_browser.py)还检查选项预览、分开保存、切换语言时保留草稿、登录标识、连接结果与百炼套餐地址。
 
 ### Windows 与 DSH 的补充记录
 
@@ -45,9 +45,11 @@
 
 没有验证各厂商账号登录、系统密钥环解锁、真实模型额度、真实账单或线上复核响应。终端和网页手动入口无需客户端自动提问能力。
 
-### 热力图日期回归
+### 卡片名称与用量回归
 
-[用量页测试](../tests/usage_browser.py)还会把测试浏览器设为上海时区的凌晨 00:30，此时 UTC 仍为前一天。检查默认日期、悬停预览、鼠标移出复位、跨午夜更新，以及「无调用」「未返回」和已报告 0 Token 的区别。此项随[后续 PR 检查](https://github.com/Icecube-Ss/agent-orchestra/pull/5/checks)运行。
+- [卡片名称](../tests/test_card_labels.py)覆盖默认和备选模型、不同角色及无法识别的接入点。页面同时检查弹卡名称、服务简称和完整型号。
+- [调用统计](../tests/test_metering.py)通过 10 种客户端的 12 个本机 MCP 入口提交模拟复核，核对服务名与调用次数。还检查 ZCode 的不同用量字段、Ark 的 API 和 CLI、Antigravity 额度重试、连接测试、并发回执和超时。这里使用模拟服务，不代表逐个登录客户端验证了真实扣费。
+- [用量页测试](../tests/usage_browser.py)覆盖从空白到首笔调用、进行中、自动刷新与暂停、读取失败后恢复、按日明细和近期趋势。浏览器设为上海时间凌晨 00:30 时，UTC 仍为前一天。测试核对本地日期、悬停复位、跨午夜更新，以及无调用、未返回用量和已报告 0 Token 的区别。
 
 ## 在实际客户端核对
 
