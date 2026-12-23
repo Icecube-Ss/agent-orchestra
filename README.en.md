@@ -121,9 +121,16 @@ The tests use synthetic messages and local services. **They do not sign in to ev
 
 ## External service usage
 
-**Usage** at the top right covers only calls to external services. The annual heatmap shows today’s local date and totals by default. Hover over any date for details, then move away to return to today. Switch the trend and model breakdown between 7 and 30 days without affecting the annual totals. The illustration uses sample data.
+**Usage** at the top right covers only calls to external services. The annual heatmap shows today’s local date and totals by default. Hover over any date for details, then move away to return to today. Switch the trend and model breakdown between 7 and 30 days without affecting the annual totals.
 
-[![Annual heatmap, 30-day trend and model share. Calls with and without reported token usage are counted separately.](docs/analytics.png)](docs/orchestra-usage.png)
+The vertical axis shows the total tokens reported by external services each day. Hover, tap, or use the left and right arrow keys to inspect a date. A dashed amber line marks a day with recorded activity but no reported usage. The illustration uses sample data.
+
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/analytics-en-mobile.png">
+  <img src="docs/analytics-en.png" width="100%" alt="Annual heatmap, 30-day trend and model share. Calls with and without reported token usage are counted separately.">
+</picture>
+
+[7 days with daily details](docs/orchestra-usage-en.png) · [30 days](docs/analytics-en.png) · [Mobile view](docs/orchestra-usage-en-mobile.png)
 
 **When does usage update?** Requests start as pending and enter the totals when they finish. The visible page checks every 10 seconds by default. You can refresh manually. Daily details separate each provider from its model, such as `Ark / deepseek-v4-1-flash-261214`.
 

@@ -301,7 +301,16 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
     <details><summary id="uTableTitle"></summary><div id="uDates"></div></details>
     <div class="bar"><h2 id="uTrendTitle"></h2><select id="uRange"><option value="7"></option><option value="30"></option></select></div>
     <div id="uChart">
-      <div><div id="uTrend"></div><div class="bar" id="uEndpoints"></div></div>
+      <div id="uTrendPanel">
+        <div id="uTrendHead"><strong id="uUnit"></strong><span id="uPoint"></span></div>
+        <div id="uTrend">
+          <div id="uScale" aria-hidden="true"></div>
+          <div id="uPlot" role="slider" tabindex="0" aria-labelledby="uUnit" aria-valuemin="1" aria-describedby="uHint"></div>
+          <div id="uEndpoints" aria-hidden="true"></div>
+        </div>
+        <span id="uHint" hidden></span>
+        <small id="uGap" hidden></small>
+      </div>
       <div id="uRing" aria-hidden="true"></div>
       <div id="uModels"></div>
     </div>
@@ -322,10 +331,33 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 #uHeat{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:clamp(1px,.25vw,4px)}
 #uHeat i{aspect-ratio:1;border-radius:2px}
 #uChart{display:grid;grid-template-columns:minmax(220px,1.6fr) 160px minmax(190px,1fr);gap:28px;align-items:center;margin:18px 0}
-#uTrend{height:164px;display:flex;align-items:flex-end;gap:clamp(2px,.5vw,8px);border-bottom:1px solid var(--line);background:repeating-linear-gradient(to top,transparent 0 40px,var(--line) 40px 41px)}
-#uTrend i{flex:1;min-width:0;border-radius:4px 4px 0 0;overflow:hidden}
-#uTrend span{display:block}
-#uEndpoints{color:var(--note);font-size:.85rem;margin-top:6px}
+#uTrendPanel{min-width:0;container-type:inline-size;font-variant-numeric:tabular-nums}
+#uTrendHead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px;margin-bottom:18px;font-size:.88rem}
+#uPoint{color:var(--accent);font-weight:600;overflow-wrap:anywhere}
+#uTrend{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:10px;margin-right:6px;color:var(--note);font-size:.8rem}
+#uScale{height:148px;display:flex;flex-direction:column;align-items:end;justify-content:space-between;line-height:0}
+#uPlot{position:relative;cursor:crosshair;touch-action:pan-y pinch-zoom;outline-offset:7px;color:var(--accent)}
+#uPlot:focus-visible{outline:2px solid var(--accent)}
+#uPlot>*{position:absolute;pointer-events:none}
+#uPlot svg{width:100%;height:100%;inset:0;overflow:visible}
+#uPlot .gridline{width:100%;border-top:1px dashed var(--edge)}
+#uPlot .gridline:first-child{border-top:1px solid var(--line)}
+#uPlot i{width:7px;height:7px;transform:translate(-50%,-50%);background:var(--panel);border-radius:50%;border:2px solid currentColor}
+#uPlot i.idle{background:currentColor;width:4px;height:4px;opacity:.65}
+#uPlot i.gap{height:100%;width:0;border:0;border-left:2px dotted var(--gap-color);border-radius:0;background:transparent;transform:translateX(-50%)}
+#uPlot i.active:not(.gap){width:11px;height:11px;background:currentColor;opacity:1;border-color:var(--panel);box-shadow:0 0 0 1px currentColor}
+#uPlot .cursor{height:100%;border-left:1px dashed currentColor;opacity:.58}
+#uEndpoints{grid-column:2;position:relative;margin-top:14px;height:1.6em;white-space:nowrap}
+#uEndpoints span{position:absolute;transform:translateX(-50%)}
+#uEndpoints span:first-child{transform:none}
+#uEndpoints span:last-child{transform:translateX(-100%)}
+@container (max-width:470px){#uEndpoints.week span:nth-child(even){display:none}}
+@container (max-width:365px){#uEndpoints.month span:nth-child(even){display:none}}
+@container (max-width:300px){#uEndpoints span:not(:first-child):not(:last-child){display:none}}
+#uTrendPanel{--gap-color:#a05b00}
+:root[data-appearance="dark"] #uTrendPanel{--gap-color:#ffc17c}
+#uGap{display:block;margin-top:6px;color:var(--gap-color);font-size:.83rem}
+#uGap[hidden]{display:none}
 #uRing{width:158px;aspect-ratio:1;border-radius:50%;display:grid;place-content:center}
 #uRing:after{content:'';width:114px;height:114px;background:var(--panel);border-radius:50%}
 #uModels>div{display:flex;align-items:baseline;gap:8px;overflow-wrap:anywhere;padding:6px 0}
@@ -2133,6 +2165,98 @@ function usagePanel(){
   text('uAutoLabel',bi('每 10 秒刷新','Refresh every 10 seconds'))
   if(checkedAt){hoveredDay='';draw();checked()}
  }
+ // The line represents reported daily totals. A day without calls is idle.
+ // Leave a gap if calls exist but none of them returned usage.
+ function drawTrend(days,totals,dayLabel,hasActivity){
+  const plot=$('uPlot'),axis=$('uScale'),dates=$('uEndpoints'),end=days.length-1
+  const values=days.map(d=>totals.get(d)??(hasActivity(d)?null:0))
+  const raw=Math.max(1,Math.max(...values)/4),mag=10**Math.floor(Math.log10(raw))
+  const step=Math.ceil([1,1.5,2,2.5,3,4,5,6,8,10].find(n=>n*mag>=raw)*mag)
+  const x=i=>i*100/end,y=v=>100-100*v/(4*step)
+  const svgEl=(name,attrs)=>{
+   const node=document.createElementNS('http://www.w3.org/2000/svg',name)
+   for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v)
+   return node
+  }
+  text('uUnit',bi('每日已报告 Token','Daily reported tokens'))
+  text('uHint',bi('按左右方向键逐日查看，Home 和 End 跳至首末日期。','Use left and right arrows to inspect each day. Home and End go to the first and last dates.'))
+  text('uGap',bi('橙色虚线表示当天有调用记录，但尚无用量数据。','Amber dashes mark days with activity but no reported usage.'))
+  $('uGap').hidden=!values.includes(null)
+  const keep=plot.dataset.day
+  plot.replaceChildren()
+  axis.replaceChildren()
+  dates.replaceChildren()
+  plot.setAttribute('aria-valuemax',days.length)
+  for(let i=0;i<=4;i++){
+   axis.prepend(el('span',fmt(step*i)))
+   const line=el('div')
+   line.className='gridline'
+   line.style.top=y(i*step)+'%'
+   plot.append(line)
+  }
+  dates.className=end===6?'week':'month'
+  for(const i of end===6?[0,1,2,3,4,5,6]:[0,7,14,21,end]){
+   const label=el('span',days[i].slice(5))
+   label.style.left=x(i)+'%'
+   dates.append(label)
+  }
+  const svg=svgEl('svg',{viewBox:'0 0 100 100',preserveAspectRatio:'none','aria-hidden':'true'})
+  const gradient=svgEl('linearGradient',{id:'uFade',x2:0,y2:1})
+  gradient.append(svgEl('stop',{offset:0,'stop-color':'currentColor','stop-opacity':.25}),
+                  svgEl('stop',{offset:1,'stop-color':'currentColor','stop-opacity':.025}))
+  svg.append(gradient)
+  plot.append(svg)
+  let start=0,path=''
+  const points=values.map((v,i)=>{
+   const point=el('i')
+   point.style.left=x(i)+'%'
+   point.setAttribute('aria-hidden','true')
+   if(v==null){
+    point.className='gap'
+   }else{
+    if(!path)start=i
+    path+=(path?'L':'M')+x(i)+' '+y(v)
+    if(values[i+1]==null){
+     svg.append(svgEl('path',{d:path+'V100H'+x(start)+'Z',fill:'url(#uFade)'}),
+                svgEl('path',{d:path,fill:'none',stroke:'currentColor','stroke-width':2.5,'stroke-linejoin':'round','vector-effect':'non-scaling-stroke'}))
+     path=''
+    }
+    point.style.top=y(v)+'%'
+    if(!totals.has(days[i]))point.className='idle'
+   }
+   plot.append(point)
+   return point
+  })
+  const cursor=el('div')
+  cursor.className='cursor'
+  plot.insertBefore(cursor,svg)
+  let index
+  function show(i){
+   i=Math.max(0,Math.min(end,i))
+   if(index===i)return
+   points[index]?.classList.remove('active')
+   index=i
+   points[i].classList.add('active')
+   cursor.style.left=x(i)+'%'
+   cursor.hidden=values[i]==null
+   const label=dayLabel(days[i])
+   plot.dataset.day=days[i]
+   plot.setAttribute('aria-valuenow',i+1)
+   plot.setAttribute('aria-valuetext',label)
+   text('uPoint',label)
+  }
+  plot.onpointermove=plot.onpointerdown=e=>{
+   const box=plot.getBoundingClientRect()
+   if(box.width)show(Math.round((e.clientX-box.left)*end/box.width))
+  }
+  plot.onpointerleave=e=>{if(e.pointerType==='mouse'&&document.activeElement!==plot)show(end)}
+  plot.onblur=()=>show(end)
+  plot.onkeydown=e=>{
+   const to={ArrowLeft:index-1,ArrowDown:index-1,ArrowRight:index+1,ArrowUp:index+1,Home:0,End:end,Escape:end}[e.key]
+   if(typeof to==='number'){e.preventDefault();show(to)}
+  }
+  show(days.includes(keep)&&(document.activeElement===plot||plot.matches(':hover'))?days.indexOf(keep):end)
+ }
  function draw(){
   const totals=new Map(),sum=(data,key)=>data.reduce((n,x)=>n+(x[key]||0),0)
   for(const r of rows)if(r.tokens!=null)totals.set(r.day,(totals.get(r.day)||0)+r.tokens)
@@ -2203,20 +2327,7 @@ function usagePanel(){
   })
   if(!order.length)text('uModels',bi('近期暂无已报告用量','No reported usage in this period'))
   $('uRing').style.background=total?'conic-gradient('+stops.join(',')+')':'var(--line)'
-  const max=Math.max(1,...days.map(d=>totals.get(d)||0))
-  $('uTrend').replaceChildren()
-  for(const day of days){
-   const value=totals.get(day),bar=el('i')
-   bar.title=dayLabel(day)
-   bar.setAttribute('role','img');bar.setAttribute('aria-label',bar.title)
-   bar.style.height=(100*(value||0)/max)+'%'
-   if(value)order.forEach(([model],i)=>{
-    const n=sum(recent.filter(r=>r.day===day&&r.model===model),'tokens')
-    if(n){const part=el('span');part.style.height=(100*n/value)+'%';part.style.background=colors[i%colors.length];bar.append(part)}
-   })
-   $('uTrend').append(bar)
-  }
-  $('uEndpoints').replaceChildren(el('span',days[0]),el('span',days.at(-1)))
+  drawTrend(days,totals,dayLabel,day=>daily.has(day)||active.has(day)||interrupted.has(day))
  }
  function checked(){
   text('uChecked',bi('上次检查 ','Last checked ')+checkedAt.toLocaleTimeString(english?'en-US':'zh-CN',{hour12:false}))
