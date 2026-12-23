@@ -60,7 +60,7 @@ def menu(*, context=None, agent=None, turn=None, card=None):
         if not cards or cards[0] != editor.defaults()[0]:
             raise ValueError("Invalid host default")
         entries = []
-        for i,c in enumerate(model_settings.render(cards,agent),1):
+        for i,c in enumerate(model_settings.render(cards,agent,state=state),1):
             parts=steps(c)
             for part in parts:
                 shown=model_settings.display(part["service"],agent)

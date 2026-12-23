@@ -1,10 +1,12 @@
 """Opt-in desktop integrations. Preserve third-party hooks, credentials and unrelated files."""
 import gzip
+import hashlib
 import io
 import tarfile
 import json
 import os
 from pathlib import Path
+import re
 import shlex
 import sys
 import tempfile
@@ -35,23 +37,29 @@ def checked(root,rel):
     return path
 
 
+def windows_hook(args):
+    """Skip PowerShell startup for executables both cmd and PowerShell accept as bare paths."""
+    if any(any(c in arg for c in '"%$!^\x60') for arg in args):
+        raise SystemExit("This Windows path cannot safely be used in a shell hook.")
+    if re.fullmatch(r"[A-Za-z]:\\[A-Za-z0-9_.\\-]+",args[0]):
+        # The profile directory may contain spaces, CJK characters and apostrophes.
+        return args[0]+" "+" ".join('"'+arg+'"' for arg in args[1:])
+    quoted=" ".join("'"+s.replace("'","''")+"'" for s in args)
+    shell=str(Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe")
+    if any(c in shell for c in ' "&%$!^()|<>\x60'):
+        raise SystemExit("Cannot use Windows PowerShell safely from this path.")
+    return (shell+' -NoProfile -NonInteractive -Command "'
+            '[Console]::OutputEncoding=[Text.UTF8Encoding]::new(0); & '
+            +quoted+'; exit (Get-Variable LASTEXITCODE -ValueOnly)"')
+
+
 def group(launch,client,mode):
     args=[sys.executable,"-I","-X","utf8",str(launch),"client",client,"hook",mode]
     if any("\r" in arg or "\n" in arg for arg in args):raise ValueError("Unsupported path")
     if client=="zcode":
         handler=dict(type="process",command=args[0],args=args[1:],enabled=True,timeoutMs=90000)
     else:
-        if os.name=="nt":
-            if any(any(c in arg for c in '"%$!^\x60') for arg in args):
-                raise SystemExit("This Windows path cannot safely be used in a shell hook.")
-            quoted=" ".join("'"+s.replace("'","''")+"'" for s in args)
-            shell=str(Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe")
-            if any(c in shell for c in ' "&%$!^()|<>\x60'):
-                raise SystemExit("Cannot use Windows PowerShell safely from this path.")
-            cmd=(shell+' -NoProfile -NonInteractive -Command "'
-                 '[Console]::OutputEncoding=[Text.UTF8Encoding]::new(0); & '
-                 +quoted+'; exit (Get-Variable LASTEXITCODE -ValueOnly)"')
-        else:cmd=shlex.join(args)
+        cmd=windows_hook(args) if os.name=="nt" else shlex.join(args)
         handler=dict(type="command",command=cmd,timeout=90)
     return {"hooks":[handler]}
 
@@ -72,7 +80,7 @@ def read_config(raw):
 
 
 def edit(home,client,mode):
-    """Prepare one merge. The ownership file contains only our previous handler."""
+    """Track only our entry, scaffolding and a digest, never other handlers or settings."""
     uninstall=mode=="remove"
     user=home.parent
     target=home/"agent-orchestra"
@@ -84,36 +92,51 @@ def edit(home,client,mode):
     data=read_config(raw) if raw is not None else {}
     if not uninstall and (data.get("disableAllHooks") or data.get("hooksEnabled") is False):
         raise SystemExit("This client has hooks disabled. Its setting was preserved.")
-    hooks=data.setdefault("hooks",{})
+    created=set(previous.get("created",[])) if previous else set()
+    if previous and previous.get("setEnabled"):created.add("enabled")  # older ownership marker
+    def ensure(obj,key,default):
+        if key not in obj and not uninstall:created.add(key)
+        return obj.setdefault(key,default)
+
+    hooks=ensure(data,"hooks",{})
     if not isinstance(hooks,dict):raise SystemExit("Unexpected hooks configuration.")
     if client.startswith("trae"):
-        if data.setdefault("version",1)!=1:raise SystemExit("Unsupported TRAE hooks version.")
+        version=data.get("version",1) if uninstall else ensure(data,"version",1)
+        if type(version) is not int or version!=1:raise SystemExit("Unsupported TRAE hooks version.")
     if client=="zcode":
-        if not uninstall and hooks.get("enabled") is False:raise SystemExit("ZCode hooks are disabled.")
-        if not uninstall:hooks["enabled"]=True
-        hooks=hooks.setdefault("events",{})
+        if not uninstall and ensure(hooks,"enabled",True) is not True:raise SystemExit("ZCode hooks are disabled.")
+        hooks=ensure(hooks,"events",{})
         if not isinstance(hooks,dict):raise SystemExit("Unexpected ZCode events configuration.")
-    entries=hooks.setdefault(EVENT,[])
+    entries=ensure(hooks,EVENT,[])
     if not isinstance(entries,list):raise SystemExit("Unexpected prompt hooks list.")
     old=previous.get("entry") if previous else None
     existing=[r for r in entries if r!=old]
     if any(any(label in json.dumps(rule).casefold() for label in
                ("agent-orchestra","agent-mode-card","collaboration_card_gate.py")) for rule in existing):
         raise SystemExit("An unmanaged collaboration hook already exists. Resolve the conflict first.")
+    # Reinstalling must not take ownership of a user's later additions. Leave
+    # shared switches alone if the surrounding hook definitions have changed.
+    others=json.dumps({**hooks,EVENT:existing},sort_keys=True,separators=(",",":"))
+    digest=hashlib.sha256(others.encode()).hexdigest()
     if uninstall:
         if old not in entries:return None
+        if entries.count(old)>1:raise SystemExit("Repeated managed entry. Inspect the hooks file.")
         entries.remove(old)
-        if not entries:del hooks[EVENT]
-        if client=="zcode" and previous.get("setEnabled") and not any(hooks):
-            data["hooks"].pop("enabled",None)
+        if not entries and (EVENT in created or "created" not in previous):del hooks[EVENT]
+        if previous.get("others")==digest or not hooks:
+            if client.startswith("trae") and "version" in created:data.pop("version",None)
+            if client=="zcode" and "enabled" in created and data["hooks"].get("enabled") is True:
+                del data["hooks"]["enabled"]
+        if client=="zcode" and "events" in created and not hooks:del data["hooks"]["events"]
+        if "hooks" in created and not data["hooks"]:del data["hooks"]
         meta=None
     else:
         entry=group(target/"launch.py",client,mode)
         if old is not None and entries.count(old)>1:raise SystemExit("Repeated managed entry. Inspect the hooks file.")
         if old in entries:entries[entries.index(old)]=entry
         else:entries.append(entry)
-        meta=encode({"entry":entry,"setEnabled":previous.get("setEnabled",False) if previous else
-                     (client=="zcode" and (raw is None or "enabled" not in read_config(raw).get("hooks",{})))})
+        meta=encode({"entry":entry,"created":sorted(created),
+                     "others":previous.get("others",digest) if previous else digest})
     return path,raw,encode(data),marker,meta
 
 

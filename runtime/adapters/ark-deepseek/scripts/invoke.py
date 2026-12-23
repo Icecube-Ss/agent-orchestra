@@ -22,21 +22,20 @@ def ask_model(model, task, preview, effort=""):
         return
     conn = http.client.HTTPSConnection("ark.cn-beijing.volces.com", timeout=600)
     import usage
-    result=None
     try:
-        conn.request("POST", "/api/v3/chat/completions", body, {"Authorization":"Bearer "+key,"Content-Type":"application/json"})
-        r = conn.getresponse()
-        if r.status != 200:
-            sys.exit(f"Ark HTTP {r.status}，请检查模型权限与凭据")
-        result = json.load(r)
-        reply = result["choices"][0]["message"]["content"]
-        if not isinstance(reply,str) or not reply.strip():
-            sys.exit("Ark 未返回正文")
-        print(json.dumps({"model":result.get("model",model),"response":reply}, ensure_ascii=False))
+        with usage.Attempt("Ark DeepSeek",model,600) as meter:
+            conn.request("POST", "/api/v3/chat/completions", body, {"Authorization":"Bearer "+key,"Content-Type":"application/json"})
+            r = conn.getresponse()
+            if r.status != 200:
+                sys.exit(f"Ark HTTP {r.status}，请检查模型权限与凭据")
+            meter.payload = result = json.load(r)
+            reply = result["choices"][0]["message"]["content"]
+            if not isinstance(reply,str) or not reply.strip():
+                sys.exit("Ark 未返回正文")
+            print(json.dumps({"model":result.get("model",model),"response":reply}, ensure_ascii=False))
     except (OSError, http.client.HTTPException, ValueError, KeyError, IndexError, TypeError):
         sys.exit("Ark 网络或响应异常，未自动重试")
     finally:
-        usage.record('Ark DeepSeek',model,result,sys.exc_info()[0] is None)
         conn.close()
 
 def main():
@@ -75,20 +74,30 @@ def main():
     cmd.append("仅依据以下文本回答，不执行外部操作。\n" + task)
     if len(subprocess.list2cmdline(cmd).encode("utf-16-le")) >= 60000:
         parser.error("输入过长，请缩短或分段")
-    p = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True,
-                       timeout=600, creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
-    if p.returncode:
-        sys.exit(f"Ark CLI 调用失败，退出码 {p.returncode}，请核对授权、模型及协议")
-    data = json.loads(p.stdout)
-    if data.get("ok") is False:
-        sys.exit("Ark CLI 拒绝请求")
-    if args.dry_run:
-        print(json.dumps({"dry_run": True, "model": model}))
-        return
-    reply = (data.get("data") or data).get("content")
-    if not isinstance(reply, str) or not reply.strip():
-        sys.exit("未收到正式回答，请检查响应结构，不要自动重试")
-    print(json.dumps({"model": model, "response": reply}, ensure_ascii=False))
+    run_cli(cmd, model, args.dry_run)
+
+
+def run_cli(cmd, model, preview):
+    from contextlib import nullcontext
+    import usage
+    with nullcontext() if preview else usage.Attempt("Ark DeepSeek",model,600) as meter:
+        p = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True,
+                           timeout=600, creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+        if p.returncode:
+            sys.exit(f"Ark CLI 调用失败，退出码 {p.returncode}，请核对授权、模型及协议")
+        data = json.loads(p.stdout)
+        if data.get("ok") is False:
+            sys.exit("Ark CLI 拒绝请求")
+        if preview:
+            print(json.dumps({"dry_run": True, "model": model}))
+            return
+        result = data.get("data") or data
+        meter.payload = result if "usage" in result else data
+        reply = result.get("content")
+        if not isinstance(reply, str) or not reply.strip():
+            sys.exit("未收到正式回答，请检查响应结构，不要自动重试")
+        print(json.dumps({"model": model, "response": reply}, ensure_ascii=False))
+
 
 if __name__ == "__main__":
     main()
