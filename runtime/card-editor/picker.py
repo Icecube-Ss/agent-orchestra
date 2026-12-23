@@ -1,4 +1,4 @@
-"""Ephemeral manual web card picker. No prompts, provider calls or cookies."""
+"""Ephemeral local web card picker. External transfers need a separate one-time approval."""
 import json
 import secrets
 import time
@@ -32,7 +32,8 @@ class Picker(BaseHTTPRequestHandler):
 <style>:root{color-scheme:light dark}body{max-width:680px;margin:auto;padding:32px 16px;font:16px/1.55 system-ui}
 button{display:block;font:inherit;width:100%;padding:14px;text-align:left;border:1px solid #8798ac;border-radius:14px;margin-bottom:12px;min-height:48px;overflow-wrap:anywhere}
 button:hover,button:focus-visible{outline:3px solid #478ce8}strong{display:block}</style>
-<h1>选择协作卡片</h1><p id="note" role="status">60 秒内选择分工。这里只返回选择结果，不会发送任务。</p>
+<h1>选择协作卡片</h1><p id="title" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
+<p id="note" role="status">正在读取可用卡片…</p>
 <div id="cards"></div><script>
 const box=document.getElementById('cards'),note=document.getElementById('note')
 const key=location.hash.slice(1)
@@ -42,15 +43,18 @@ async function call(route,number){
  if(!r.ok)throw Error()
  return r.json()
 }
-function stop(){box.replaceChildren();note.textContent='选择已失效。请回到终端。'}
+function stop(){box.replaceChildren();note.textContent='选择已失效。请返回原会话。'}
 call('/menu',0).then(data=>{
+ document.getElementById('title').textContent=data.title
+ if(data.approval)document.querySelector('h1').textContent='确认发送给外部服务'
+ note.textContent=data.approval?'请核对服务和全部待发送内容。可能产生费用，60 秒未选择自动取消。':'60 秒未选择时沿用当前会话。选择只确定分工，外发前仍需确认。'
  const timer=setTimeout(stop,data.remaining)
  data.cards.forEach((entry,i)=>{
   const btn=document.createElement('button'),name=document.createElement('strong')
   name.textContent=entry.label
   btn.append(name,entry.description)
   btn.onclick=async()=>{clearTimeout(timer);box.replaceChildren()
-   try{const reply=await call('/select',i+1);note.textContent='已选择 '+reply.label+'。请回到终端。'}catch{stop()}}
+   try{const reply=await call('/select',i+1);note.textContent='已选择 '+reply.label+'。请返回原会话。'}catch{stop()}}
   box.append(btn)
  })
 }).catch(stop)
@@ -68,11 +72,11 @@ call('/menu',0).then(data=>{
             cards=s.snapshot["cards"]
             if self.path=="/menu":
                 data=dict(cards=[dict(label=c["label"],description=bridge.describe(c)) for c in cards],
-                          remaining=int(max(0,s.deadline-time.monotonic())*1000))
+                          title=s.title,approval=s.approval,remaining=int(max(0,s.deadline-time.monotonic())*1000))
                 return self.reply(200,json.dumps(data))
             if self.path!="/select" or type(index)!=int or not 1<=index<=len(cards):
                 raise ValueError
-            if bridge.menu()["revision"]!=s.snapshot["revision"] or time.monotonic()>=s.deadline:
+            if s.refresh()["revision"]!=s.snapshot["revision"] or time.monotonic()>=s.deadline:
                 s.selected=cards[0]
                 return self.reply(409,"")
             s.selected=cards[index-1]
@@ -81,17 +85,32 @@ call('/menu',0).then(data=>{
             self.reply(400,"")
 
 
-def choose():
-    snapshot=bridge.menu()
+def choose(snapshot=None, *, opener=None, refresh=bridge.menu, title="", approval=False):
+    snapshot=snapshot or refresh()
     if len(snapshot["cards"])==1:return snapshot["cards"][0]
     with HTTPServer(("127.0.0.1",0),Picker) as server:
         server.host=f"127.0.0.1:{server.server_port}"
         server.timeout=.5
         server.snapshot=snapshot
+        server.title=title
+        server.approval=approval
+        server.refresh=refresh
         server.ticket=secrets.token_urlsafe(32)
         server.deadline=time.monotonic()+60
         server.selected=None
-        print(f"http://{server.host}/#{server.ticket}", flush=True)
+        url=f"http://{server.host}/#{server.ticket}"
+        if opener is None:
+            print(url, flush=True)
+        elif not opener(url):
+            return snapshot["cards"][0]
         while not server.selected and time.monotonic()<server.deadline:
             server.handle_request()
         return server.selected or snapshot["cards"][0]
+
+
+def confirm(message,opener):
+    # No task content in URLs, HTML source, logs or browser history.
+    snapshot=dict(revision="confirmation",cards=[
+        dict(card=1,label="取消",steps=[]),
+        dict(card=2,label="仅同意这一次发送",steps=[])])
+    return choose(snapshot,opener=opener,refresh=lambda:snapshot,title=message,approval=True)["card"]==2

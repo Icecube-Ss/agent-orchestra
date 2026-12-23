@@ -1,7 +1,7 @@
 """Local model preferences. No key material is written to the profile."""
 import os,json,re,tempfile,http.client,uuid
 from pathlib import Path
-import providers, subscriptions
+import client_hosts, providers, subscriptions
 BASE=Path(__file__).resolve().parent
 TARGET='AgentOrchestra/Ark-DeepSeek/API'
 ARK='Ark DeepSeek'
@@ -13,11 +13,15 @@ def normalize(s):
         raise ValueError('请输入模型商名称，例如 DeepSeek')
     return {'deepseek':'DeepSeek','openai':'OpenAI','glm':'GLM','doubao':'Doubao'}.get(s.casefold(),s[0].upper()+s[1:])
 
+ANTIGRAVITY='Antigravity'
+def is_antigravity(name):
+    return client_hosts.identify(name)==ANTIGRAVITY
+
 def host():
     # A launcher can identify its host even outside a live conversation.
     agent=os.getenv('CARD_AGENT_HOST')
     if agent is not None:
-        return 'Codex' if agent.strip().casefold()=='codex' else HOST
+        return client_hosts.identify(agent) or HOST
     try:
         uuid.UUID(os.environ['CODEX_THREAD_ID'])
     except (KeyError,ValueError):
@@ -60,7 +64,7 @@ def ark_preferences(model,data):
 def public():
     z=zinfo()
     cfg=load()
-    return dict(**cfg,zkeys=providers.zchannels.keys(providers.zchannels.config()),subscriptions=subscriptions.catalogs(cfg,z,levels),direct=providers.direct.profiles(),arkNames=ARK_LEVELS,arkPresets=ARK_PRESETS,host=host(),z=z,levels={m:levels(m) for m in z['models']},configured=bool(providers.credential(TARGET)))
+    return dict(**cfg,zkeys=providers.zchannels.keys(providers.zchannels.config()),subscriptions=subscriptions.catalogs(cfg,z,levels),direct=providers.direct.profiles(),arkNames=ARK_LEVELS,arkPresets=ARK_PRESETS,host=host(),scoped=client_hosts.scoped(host()),z=z,levels={m:levels(m) for m in z['models']},configured=bool(providers.credential(TARGET)))
 
 def check_ark(url,model):
     if url!=URL:raise ValueError('仅允许 Ark 北京区域官方 Chat 接口，请检查地址')
@@ -136,14 +140,22 @@ def change(d):
     persist(cfg)
     return public()
 
-def render(rows):
-    agent=host()
+def display(service,agent):
+    if service==HOST:return agent
+    if service==agent and agent in (ANTIGRAVITY,'ZCode'):return agent+' CLI'
+    return service
+
+def render(rows,agent=None):
+    agent=agent or host()
     cfg=load()
     ark='Ark '+cfg['vendor']
     bailian=providers.direct.BAILIAN
     for x in rows:
         label=x['label']
         involved=[x['lead'],x['execute'],*x['review']]
+        # Distinguish a separately invoked CLI from the local host before substituting HOST.
+        if agent in (ANTIGRAVITY,'ZCode') and agent in involved:
+            label=re.sub(re.escape(agent)+r'(?! CLI| API Key)',agent+' CLI',label)
         if HOST in involved:
             label=re.sub(r'Codex(?! CLI)|当前会话区模型',lambda _:agent,label)
         if ARK in involved or providers.direct.ARK_PLAN in involved:label=label.replace(ARK,ark)

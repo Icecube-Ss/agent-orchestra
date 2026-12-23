@@ -6,13 +6,19 @@ import sys
 
 ROOT = Path(__file__).resolve().parent
 
-def start():
-    flags=[] if (ROOT/"standalone").exists() else ["--codex-desktop"]
+def start(context=None,agent='Antigravity'):
+    flags=[] if context or (ROOT/"standalone").exists() else ["--codex-desktop"]
+    env=os.environ.copy()
+    if (ROOT/"standalone").exists() and (ROOT.parent.parent/".gemini/config/plugins/agent-orchestra/.managed").is_file():
+        env.setdefault("CARD_AGENT_HOST","Antigravity")
+    if context:
+        import client_hosts
+        env=client_hosts.editor_env(agent,context)
     child = subprocess.Popen(
         [sys.executable, "-X", "utf8", str(ROOT/"card-editor/editor.py"), *flags, "--serve"],
         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
         start_new_session=os.name!="nt",
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), cwd=ROOT,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), cwd=ROOT, env=env,
     )
     ready = queue.Queue()
     threading.Thread(target=lambda:ready.put(child.stdout.readline()),daemon=True).start()
@@ -23,13 +29,45 @@ def start():
         child.wait()
         sys.exit("Editor startup timed out. Check your local Python installation.")
 
+def open_local(url):
+    import re
+    if not re.fullmatch(r"http://127\.0\.0\.1:[0-9]{1,5}/#[A-Za-z0-9_-]{24,64}",url):
+        return False
+    if os.name=="nt":
+        os.startfile(url)
+        return True
+    import webbrowser
+    return webbrowser.open(url)
+
+def interactive_agy():
+    import clients
+    exe=clients.agy()
+    if not exe or not sys.stdin.isatty() or not sys.stdout.isatty():
+        sys.exit("Use an interactive terminal with the Antigravity CLI installed.")
+    # Scope the signal to this TUI only. Never attach to a shared server or accept -p.
+    return subprocess.call([exe,"--no-server"],env=dict(os.environ,ORCHESTRA_AGY_TUI="1"))
+
 def main():
     import argparse, json
     sys.path.insert(0,str(ROOT/"card-editor"))
     parser=argparse.ArgumentParser()
     commands=parser.add_subparsers(dest="command",required=True)
     commands.add_parser("settings").add_argument("--iab",action="store_true")
-    commands.add_parser("mcp")
+    commands.add_parser("mcp").add_argument("--antigravity",action="store_true")
+    import client_hosts
+    client=commands.add_parser("client",help="Use a local client integration")
+    client.add_argument("host",choices=sorted(client_hosts.PORTABLE))
+    actions=client.add_subparsers(dest="action",required=True)
+    for operation in ("settings","mcp","card","http"):
+        actions.add_parser(operation)
+    actions.add_parser("hook").add_argument("mode",choices=["chat","web","prepare"])
+    for operation in ("menu","pick","select","send"):
+        call=actions.add_parser(operation)
+        call.add_argument("turn")
+        if operation in ("select","send"):call.add_argument("card",type=int)
+        if operation=="send":call.add_argument("step",type=int)
+    commands.add_parser("agy")
+    commands.add_parser("agy-hook").add_argument("mode",choices=["chat","web"])
     commands.add_parser("choose")
     commands.add_parser("web")
     commands.add_parser("run")
@@ -40,6 +78,16 @@ def main():
     migrate.add_argument("--bind",action="append",default=[],metavar="external:provider-1=external:target")
     commands.add_parser("rollback").add_argument("revision")
     args=parser.parse_args()
+    if args.command=="client":
+        import host_adapter
+        return host_adapter.command(args,lambda context,host:open_local(start(context,host)),open_local)
+    if args.command=="agy":sys.exit(interactive_agy())
+    if args.command=="agy-hook":
+        os.environ["CARD_AGENT_HOST"]="Antigravity"
+        import antigravity_host
+        return antigravity_host.run(args.mode,lambda context:open_local(start(context)),open_local)
+    if args.command=="mcp" and args.antigravity:
+        os.environ.update(CARD_AGENT_HOST="Antigravity",AO_PINNED_HOST="1")
     if args.command=="settings":
         url=start()
         if not url.startswith("http://127.0.0.1:"):

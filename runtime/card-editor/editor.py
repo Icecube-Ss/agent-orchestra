@@ -155,6 +155,16 @@ class Handler(BaseHTTPRequestHandler):
                 except Exception:return self.reply('操作失败，请核对基础地址、协议、凭据服务和模型权限。',400)
             if self.path=='/scope-list':
                 if save:return self.reply('GET only',405)
+                import client_hosts
+                agent=model_settings.host()
+                if client_hosts.scoped(agent):
+                    # Only the workspace and thread of this settings request. No history scan.
+                    tid=os.getenv('AO_THREAD','')
+                    folder=card_scope.folder(os.getenv('AO_FOLDER',''))
+                    project=Path(folder).name or folder or agent
+                    items=[dict(name=project,path=folder)] if folder else []
+                    if tid:items.append(dict(id=tid,name=agent,project=project,path=folder))
+                    return self.reply(items)
                 return self.reply(card_scope.inventory())
             if self.path in ('/signin','/language'):
                 size=int(self.headers.get('Content-Length','0'))
