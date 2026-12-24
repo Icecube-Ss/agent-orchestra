@@ -186,6 +186,22 @@ def create_link(launch,shell,folder):
     file.Save(str(link),1)
 
 
+def offer_settings(launch):
+    """Use the installed launcher directly, even before a new PATH is visible."""
+    try:
+        answer=input("现在用系统浏览器打开协作设置？ [y/N] ").strip().lower()
+    except EOFError:
+        return
+    if answer not in ("y","yes"):
+        return
+    try:
+        if subprocess.call([sys.executable,"-X","utf8",str(launch),"settings"])==0:
+            return
+    except OSError:
+        pass
+    print("已安装，但未能打开设置。请在新终端运行 agent-orchestra settings。")
+
+
 if __name__=="__main__":
     ap=argparse.ArgumentParser()
     ap.add_argument("--standalone", action="store_true", help="Leave Codex instructions unchanged")
@@ -236,17 +252,18 @@ if __name__=="__main__":
         if args.antigravity:print("Restart Antigravity and enter 打开协作设置. For the interactive CLI run agent-orchestra agy.")
         else:print(f"Installed. Run {shlex.quote(str(link))} settings")
         sys.exit(0)
-    if args.interactive:
+    desktop=args.desktop
+    if args.interactive and not os.getenv("AO_PIP_RESTARTED"):
         print("将安装到当前用户的 .codex，添加协作规则及用户 PATH，按需安装 pywin32。默认不启用外部服务。")
-        desktop=input("创建桌面快捷方式？ [y/N] ").strip().lower()=="y"
-    else:
-        desktop=args.desktop
+        desktop=desktop or input("创建 Agent Orchestra 桌面快捷方式？ [y/N] ").strip().lower() in ("y","yes")
     try:
         import win32cred, win32com.client
     except ImportError:
         if os.getenv("AO_PIP_RESTARTED") or subprocess.call([sys.executable,"-m","pip","install","pywin32"]):
             sys.exit("Could not load pywin32. Check pip and your Python environment, then retry.")
-        raise SystemExit(subprocess.call([sys.executable,"-X","utf8",__file__]+(["--desktop"] if desktop else [])+(["--standalone"] if args.standalone else [])+(["--antigravity",args.antigravity] if args.antigravity else [])+(["--host",args.host,"--picker",args.picker] if args.host else []),
+        restart=[sys.executable,"-X","utf8",__file__,*sys.argv[1:]]
+        if desktop and not args.desktop:restart.append("--desktop")
+        raise SystemExit(subprocess.call(restart,
                                         env=dict(os.environ,AO_PIP_RESTARTED="1")))
     launch=install(home,args.standalone,antigravity=args.antigravity,client=args.host,mode=args.picker)
     integrate(launch,desktop)
@@ -255,3 +272,5 @@ if __name__=="__main__":
         print("请重启 Antigravity，输入「打开协作设置」。使用交互 CLI 时运行 agent-orchestra agy。")
         sys.exit(0)
     print("安装完成。请在新终端运行 agent-orchestra settings。" if args.standalone else "安装完成。请在 Codex 新会话中输入「打开协作设置」，或在新终端运行 agent-orchestra settings。")
+    if desktop:print("也可以双击桌面的 Agent Orchestra 打开设置。")
+    if args.interactive:offer_settings(launch)

@@ -14,6 +14,8 @@
 > ```
 >
 > Codex에서는 내장 브라우저로 열 수 있습니다. 다른 클라이언트는 [연동 안내](docs/hosts.md)를 참고하세요. 새 터미널에서 `agent-orchestra settings`를 실행해도 됩니다.
+>
+> 설정을 열면 로컬 서비스가 자동으로 시작됩니다. 페이지가 연결되어 있는 동안 계속 사용할 수 있으며 마지막 페이지를 닫으면 약 2분 후에 종료됩니다. 다시 열 때도 위 방법을 사용하세요.
 
 **V0.4.1 체험판** · [세 운영체제의 자동 테스트](https://github.com/Icecube-Ss/agent-orchestra/actions/workflows/portable.yml?query=branch%3Amain) · [카드가 자동으로 뜨는 클라이언트](#지원-클라이언트)
 
@@ -46,7 +48,7 @@
 
 | 운영체제 | 설치 방법 | API 키 저장소 |
 | --- | --- | --- |
-| Windows | [install.cmd](install.cmd)를 두 번 클릭하고 안내를 따릅니다. | Windows 자격 증명 관리자 |
+| Windows | [install.cmd](install.cmd)를 두 번 클릭합니다. 바탕 화면 바로 가기는 선택 사항입니다. 마지막 질문에 `y`를 입력하면 바로 설정이 열립니다. | Windows 자격 증명 관리자 |
 | macOS | [가상 환경을 만들고](docs/install.md#macos-与-linux-安装) `keyring`을 설치한 뒤 `install.py`를 실행합니다. | 키체인 |
 | Linux | [같은 명령](docs/install.md#macos-与-linux-安装)을 사용합니다. 키를 저장하려면 데스크톱 키링의 잠금을 해제합니다. | Secret Service |
 

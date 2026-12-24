@@ -13,7 +13,9 @@
 > 打开协作设置
 > ```
 >
-> Codex 可以在内置浏览器打开。其他客户端按[接入指南](docs/hosts.md)打开本机页面。也可在新终端运行 `agent-orchestra settings`。
+> Codex 可以在内置浏览器打开。其他客户端见[接入指南](docs/hosts.md)。也可在新终端运行 `agent-orchestra settings`。
+>
+> 打开设置时，本机服务自动启动。页面保持连接就能一直使用，关闭最后一页约两分钟后服务退出。下次请从上述入口重新打开。
 
 **V0.4.1 试用版** · [主分支三系统测试](https://github.com/Icecube-Ss/agent-orchestra/actions/workflows/portable.yml?query=branch%3Amain) · [哪些客户端能自动弹卡？](#宿主兼容性)
 
@@ -44,7 +46,7 @@
 
 | 系统 | 如何安装 | API 密钥存储 |
 | --- | --- | --- |
-| Windows | 双击 [install.cmd](install.cmd)，按提示操作 | Windows 凭据管理器 |
+| Windows | 双击 [install.cmd](install.cmd)。可选创建桌面快捷方式，安装结束时输入 `y` 可立即打开设置。 | Windows 凭据管理器 |
 | macOS | 按[安装步骤](docs/install.md#macos-与-linux-安装)创建虚拟环境，安装 `keyring` 并运行 `install.py` | 钥匙串 |
 | Linux | 使用[相同的命令](docs/install.md#macos-与-linux-安装)，保存密钥需解锁桌面密钥环 | Secret Service |
 

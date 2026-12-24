@@ -1,4 +1,5 @@
 import json, os, secrets, sys, time, webbrowser, tempfile, hashlib
+import select
 from pathlib import Path
 from orchestra_core import CHANNELS, SMART, FIXED, role, compile_cards
 import providers, model_settings, signin, external
@@ -102,7 +103,42 @@ def revision():
 MAX_OPTIONS_BYTES = 256 * 1024
 
 
+class EditorServer(HTTPServer):
+    """Hold one authenticated response per page without blocking editor requests."""
+    close_grace = 120
+    max_pages = 4  # Leave HTTP/1 connection slots for reads and saves.
+
+    def __init__(self, *args, **kwargs):
+        self.pages = set()
+        self.last = time.monotonic()
+        self.idle_limit = 3600  # Clients without a page connection keep the old limit.
+        super().__init__(*args, **kwargs)
+
+    def shutdown_request(self, request):
+        # HTTPServer normally closes the socket as soon as do_GET returns.
+        if request not in self.pages:
+            super().shutdown_request(request)
+
+    def active(self):
+        if self.pages:
+            # This is a one-way stream. EOF, errors or extra input end it.
+            readable, _, errors = select.select(self.pages, [], self.pages, 0)
+            for sock in set(readable + errors):
+                self.pages.remove(sock)
+                self.close_request(sock)
+            if self.pages:
+                return True
+            self.last = time.monotonic()  # Allow reload and back/forward navigation.
+        return time.monotonic() - self.last < self.idle_limit
+
+    def server_close(self):
+        while self.pages:
+            self.close_request(self.pages.pop())
+        super().server_close()
+
+
 class Handler(BaseHTTPRequestHandler):
+    timeout = 10
     def log_message(self,*args): pass
     def reply(self,obj,code=200):
         raw=obj if isinstance(obj,bytes) else json.dumps(obj,ensure_ascii=False).encode()
@@ -113,7 +149,28 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Length',str(len(raw)))
         self.end_headers()
         self.wfile.write(raw)
+    def hold_page(self):
+        server = self.server
+        if self.headers.get('X-Session') != server.key:
+            return self.reply('Session expired', 403)
+        if not isinstance(server, EditorServer):
+            return self.reply('Page tracking unavailable', 404)
+        if len(server.pages) >= server.max_pages:
+            return self.reply('Retry later', 429)
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/plain; charset=utf-8')
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('Connection', 'close')
+        self.end_headers()
+        self.wfile.write(b'open\n')
+        self.close_connection = True
+        server.pages.add(self.connection)
+        server.idle_limit = server.close_grace
+
     def do_GET(self):
+        if self.path=='/presence':
+            return self.hold_page()
         if self.path=='/':
             page=(ROOT/'index.html').read_text(encoding='utf8')
             lang=ROOT/'language.txt'
@@ -141,7 +198,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(self.server.key)
         if self.path not in ('/usage','/external','/scope-list','/options','/check','/models','/signin','/language') or self.headers.get('X-Session')!=self.server.key:
             return self.reply('请重新打开桌面快捷方式',403)
-        # A visible statistics page must not keep an idle server alive.
+        # Usage polling never substitutes for an open, authenticated page.
         if self.path!='/usage' or self.headers.get('X-Usage-Poll')!='1':
             self.server.last=time.monotonic()
         try:
@@ -221,19 +278,19 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError,KeyError,TypeError,OSError) as exc:self.reply(str(exc),400)
 
 def serve():
-    with HTTPServer(('127.0.0.1',0),Handler) as server:
+    with EditorServer(('127.0.0.1',0),Handler) as server:
         server.key=secrets.token_urlsafe(24)
         server.ticket=secrets.token_urlsafe(24)
         server.expires=time.monotonic()+180
         server.timeout=2
-        server.last=time.monotonic()
         url=f'http://127.0.0.1:{server.server_port}/#{server.ticket}'
         if '--serve' in sys.argv:
             print(url,flush=True)
             sys.stdout.close()
         else:
             webbrowser.open(url)
-        while time.monotonic()-server.last<3600:server.handle_request()
+        while server.active() and (not server.ticket or time.monotonic()<server.expires):
+            server.handle_request()
 
 if __name__=='__main__':
     if '--codex-desktop' in sys.argv:

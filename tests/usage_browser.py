@@ -856,7 +856,13 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.on("request",lambda r: polls.append(r.headers['x-usage-poll'])
                 if r.url.endswith('/usage') and 'x-usage-poll' in r.headers else None)
         page.on("pageerror",lambda e:errors.append(e))
-        page.goto(url,wait_until="domcontentloaded")
+        with page.expect_response("**/presence") as opened:
+            page.goto(url,wait_until="domcontentloaded")
+        assert opened.value.status==200
+        page.wait_for_selector("#app")
+        with page.expect_response("**/presence") as reopened:
+            page.reload(wait_until="domcontentloaded")
+        assert reopened.value.status==200
         page.wait_for_selector("#app")
         settings_fields(page,folder)
         model_controls(page,folder)
