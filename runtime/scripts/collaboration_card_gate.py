@@ -1,6 +1,5 @@
 """Read only the active local thread. Apply scope and manual trigger preferences."""
 import json
-import hashlib
 import os
 from pathlib import Path
 import re
@@ -113,45 +112,12 @@ def check(steer=False):
         finally:
             sys.path.pop(0)
 
-def current_request():
-    """Identify a turn and distinguish its steer events without saving any prompt."""
-    thread = str(uuid.UUID(os.environ["CODEX_THREAD_ID"]))
-    root = Path(os.environ.get("CODEX_HOME") or Path.home()/".codex")/"sessions"
-    path = session_file(root, thread)
-    if path is None:
-        raise ValueError("Missing session")
-    with path.open("rb") as f:
-        offset = max(0, f.seek(0, 2) - 4194304)
-        f.seek(offset)
-        if offset:
-            f.readline()
-        position = 0
-        for raw in reversed(f.read().splitlines()):
-            if not raw.strip():
-                continue
-            event = json.loads(raw)
-            if event.get("type") == "response_item" and event["payload"].get("role") == "user":
-                position += 1
-            if event.get("type") != "event_msg":
-                continue
-            kind = event["payload"].get("type")
-            if kind in ("task_complete", "turn_aborted"):
-                break
-            if kind == "task_started":
-                return hashlib.sha256(thread.encode() + raw).hexdigest(), position
-    raise ValueError("Inactive turn")
-
-
-def prepare(steer=False, timed=False):
+def prepare(steer=False):
     if check(steer) != "SHOW":
         return "SKIP"
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"card-editor"))
         import editor
-        if timed:
-            import timed_cards
-            version = timed_cards.revision()
-            recipient, position = current_request()
         rows,enabled=editor.config()
         providers=editor.providers
         state=providers.detect()
@@ -162,33 +128,12 @@ def prepare(steer=False, timed=False):
         # A presentation hint on the snapshot only. Leave saved roles and labels intact.
         if editor.english():
             menu[0]=dict(menu[0],ui_language="en")
-        if timed:
-            if len({c["label"].strip().casefold() for c in menu}) != len(menu):
-                return "SKIP_MENU_ERROR"
-            if not timed_cards.claim(recipient, position if steer else 0):
-                return "SKIP"
-            receipt = timed_cards.issue(menu, recipient, version, steer)
-            return "SHOW\n" + json.dumps(receipt, ensure_ascii=False, separators=(',',':'))
         return "SHOW\n"+json.dumps(menu,ensure_ascii=False,separators=(',',':'))
     except Exception:
         return "SKIP_MENU_ERROR"
 
-def main(args):
-    if not args:
-        return check()
-    if args in (["--card"], ["--card", "--steer"], ["--card", "--timed"], ["--card", "--timed", "--steer"]):
-        return prepare("--steer" in args, "--timed" in args)
-    if len(args) == 2 and args[0] == "--wait-card":
-        sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"card-editor"))
-        import timed_cards
-        recipient, _ = current_request()
-        result = timed_cards.wait(args[1], recipient)
-        return result if current_request()[0] == recipient else "SKIP"
-    return "SKIP"
-
-
 if __name__ == "__main__":
     try:
-        print(main(sys.argv[1:]))
-    except Exception:
+        print(prepare("--steer" in sys.argv) if sys.argv[1:] in (["--card"],["--card","--steer"]) else check() if len(sys.argv)==1 else "SKIP")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
         print("SKIP")

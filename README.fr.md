@@ -62,7 +62,7 @@ Par défaut, le programme sauvegarde puis met à jour le fichier utilisateur `~/
 
 1. Dans les réglages des services, sélectionnez ZCode et connectez-vous dans son client. Une fois la vérification locale réussie, cliquez sur **Enable service**. Vous pouvez aussi [ajouter un autre fournisseur officiel ou une API personnalisée](docs/install.md#管理外部服务).
 2. Dans **Card options**, cliquez sur **Add option**. Confiez le pilotage et l’exécution à Codex, cochez ZCode pour la relecture indépendante et donnez un nom à la carte. Vérifiez les modèles dans l’aperçu des appels et l’ordre des choix dans **Preview options**. Cliquez sur **Save all** en haut de la page.
-3. Envoyez une nouvelle tâche dans une conversation Codex où les cartes sont autorisées. Confirmez votre choix dans les paramètres déjà ouverts ou suivez le lien local de la conversation. **La carte se ferme 60 secondes après son envoi.** L’ouvrir plus tard ne relance pas le compte à rebours. Si un seul choix est disponible, le sélecteur ne s’affiche pas.
+3. Envoyez une nouvelle tâche dans une conversation Codex où le sélecteur est autorisé, puis choisissez la carte enregistrée. **Le sélecteur ne s’affiche pas si un seul choix est disponible.**
 
 [![Codex travaille dans la conversation en cours. ZCode relit avec son modèle par défaut. L’aperçu n’envoie aucune requête.](docs/posters/01-cover.png)](docs/gallery.md)
 
@@ -98,7 +98,7 @@ Le **client hôte** est celui dans lequel vous saisissez la tâche. Les cartes e
 
 | Client hôte | Mode de sélection | Points vérifiés |
 | --- | --- | --- |
-| Codex | Sélection limitée dans le temps, dans les paramètres ou via un lien local | Premier message, suite, file d’attente, interruptions et périmètre |
+| Codex | Les consignes demandent un choix dans la conversation. | Premier message, suite, file d’attente, interruptions et périmètre |
 | Antigravity | Question du module ou choix préalable sur le Web | Nom de l’hôte, envoi simulé, sélection et annulation via le SDK, commande de réglages |
 | ZCode | Hook à l’envoi ou choix préalable sur le Web | Exécution du hook et distinction avec la CLI externe |
 | WorkBuddy | Hook ou module | Commandes, fusion de la configuration et manifeste |

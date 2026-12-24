@@ -12,7 +12,53 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT/"runtime/card-editor")]
 import editor
 import install
+import picker
 import usage
+
+
+class LocalServers(unittest.TestCase):
+    def test_local_listeners_do_not_wait_for_reverse_dns(self):
+        with patch("socket.getfqdn", side_effect=AssertionError("Unexpected DNS lookup")):
+            for server, handler in [(editor.EditorServer, editor.Handler), (picker.PickerServer, picker.Picker)]:
+                with server(("127.0.0.1", 0), handler) as srv:
+                    self.assertEqual(srv.server_name, "127.0.0.1")
+                    self.assertGreater(srv.server_port, 0)
+
+    def test_sleep_or_clock_rollback_cannot_extend_web_confirmation(self):
+        for elapsed, wall in [(0, 60), (60, -20)]:
+            with self.subTest(elapsed=elapsed, wall=wall), \
+                    patch.object(picker, "time") as clock, \
+                    patch.object(picker.PickerServer, "handle_request", side_effect=AssertionError("Expired")):
+                clock.monotonic.return_value = 0
+                clock.time.return_value = 100
+
+                def open_page(url):
+                    clock.monotonic.return_value += elapsed
+                    clock.time.return_value += wall
+                    return True
+
+                self.assertFalse(picker.confirm("Sample", open_page))
+
+    def test_sleep_during_web_selection_cannot_grant_approval(self):
+        with picker.PickerServer(("127.0.0.1", 0), picker.Picker) as srv:
+            srv.host = f"127.0.0.1:{srv.server_port}"
+            srv.ticket, srv.selected = "local-test", None
+            srv.snapshot = dict(revision="test", cards=[dict(label="Cancel"), dict(label="Approve")])
+            srv.deadline, srv.wall = time.monotonic() + 60, time.time() + 60
+            srv.timeout = 2
+
+            def refresh():
+                srv.wall -= 61
+                return srv.snapshot
+
+            srv.refresh = refresh
+            client = http.client.HTTPConnection(*srv.server_address, timeout=3)
+            self.addCleanup(client.close)
+            client.request("POST", "/select", b"2", {"Origin": "http://" + srv.host, "X-Selection": srv.ticket})
+            srv.handle_request()
+            with client.getresponse() as response:
+                self.assertEqual(response.status, 409)
+            self.assertIs(srv.selected, srv.snapshot["cards"][0])
 
 
 class EditorLifetime(unittest.TestCase):
