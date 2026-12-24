@@ -56,7 +56,7 @@ def instruction(client,turn,choice=None):
     if client not in hosts.PORTABLE or not re.fullmatch("[a-f0-9]{32}",turn):raise ValueError("Invalid context")
     cmd="agent-orchestra client "+client
     pick=(f"用户已选择第 {choice} 项，不要再次弹卡。" if choice else
-          f"先用宿主的单选提问工具（如 AskUserQuestion）只提一题「{turns.TITLE}」，"
+          f"先用宿主的单选提问工具（如 AskUserQuestion）只提一题「{turns.title()}」，"
           "选项按 cards 顺序逐字使用全部 label。仅匹配本轮实际回答。单选工具不可用时仅调用一次 "
           f"\u0060{cmd} pick {turn}\u0060，使用返回的 card。工具失败、超时、取消、匹配不唯一或未选择均在本会话独立完成，不外发。")
     return (f"Agent Orchestra 仅本轮有效。当前宿主是 {hosts.LABELS[client]}。"
@@ -81,7 +81,7 @@ def pick(client,turn,open_page):
     import picker
     def refresh():return bridge.menu(agent=hosts.LABELS[client],turn=turn)
     snapshot=refresh()
-    chosen=picker.choose(snapshot,opener=open_page,refresh=refresh,title=turns.TITLE)
+    chosen=picker.choose(snapshot,opener=open_page,refresh=refresh,title=turns.title())
     return select(client,turn,chosen["card"])
 
 
@@ -105,7 +105,7 @@ def present(client,event,mode,open_settings,open_page):
     snap=bridge.menu(context=context,agent=agent)
     if not turns.active(snap) or not turns.bind(turn,snap["revision"]):return {}
     if mode=="prepare":
-        return dict(turn=turn,title=turns.TITLE,options=[c["label"] for c in snap["cards"]])
+        return dict(turn=turn,title=turns.title(),options=[c["label"] for c in snap["cards"]])
     if mode in ("web","manual"):
         return pick(client,turn,open_page)
     return dict(instruction=instruction(client,turn))

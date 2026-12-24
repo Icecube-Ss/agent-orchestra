@@ -53,8 +53,10 @@ with tempfile.TemporaryDirectory(prefix="AO 中文 ") as tmp:
     # Codex writes the chat response from its installed instructions. A notice
     # in the settings page or a tool log alone cannot explain an expired reply.
     instructions=original.decode("utf8")
-    for command in ("打开协作设置","打开协作卡片设置","打开写作设置"):
+    for command in ("打开协作设置","打开协作卡片设置","打开写作设置","Open collaboration card settings"):
         assert "「"+command+"」" in instructions
+    assert "输入：打开协作卡片设置" in instructions and "ui_language" in instructions
+    assert "send “Open collaboration card settings”" in instructions
     assert instructions.index("跳过协作模式检查和弹卡") < instructions.index("collaboration_card_gate.py")
     for notice in (
         "协作卡在 60 秒内未收到回复，本轮由 Codex 独立执行，不调用外部模型。",
@@ -101,16 +103,26 @@ with tempfile.TemporaryDirectory(prefix="AO 中文 ") as tmp:
         assert api()["rows"]==saved["rows"]
         result=gate()
         assert result[0]=="SHOW" and json.loads(result[1])[1]["review"]==["OpenAI API"],result
+        # The editor locale affects the prompt, never stored card labels or role assignments.
+        language=root/"card-editor/language.txt"
+        language.write_text("en",encoding="utf8")
+        localized=json.loads(gate()[1])
+        assert localized[0].pop("ui_language")=="en" and localized==json.loads(result[1])
+        simulate("打开协作卡片设置")
+        assert gate()==["SKIP"]
+        language.unlink()
         # A delayed card reply can arrive bundled with a separate question.
         # Neither one is a new independent request, even after reinstallation.
         replies=[dict(questionItemId=json.dumps(["request_user_input_async",name,0]),answer=answer)
                  for name,answer in [("expired","review"),("other","offline")]]
         simulate("<send_user_message_question_reply>\n"+json.dumps(replies)+"\n</send_user_message_question_reply>")
         assert gate()==["SKIP"]
-        for command in ("打开协作设置","打开协作卡片设置","打开写作设置"," ## 打开写作设置。 "):
+        for command in ("打开协作设置","打开协作卡片设置","打开写作设置"," ## 打开写作设置。 ",
+                        "Open collaboration card settings","OPEN COLLABORATION CARD SETTINGS"):
             simulate(command)
             assert gate()==["SKIP"],command
-        for request in ("为什么「打开写作设置」还会弹卡？","打开协作设置并修改模型"):
+        for request in ("为什么「打开写作设置」还会弹卡？","打开协作设置并修改模型",
+                        "Explain 'Open collaboration card settings'"):
             simulate(request)
             assert gate()[0]=="SHOW",request
         simulate("test","queue")

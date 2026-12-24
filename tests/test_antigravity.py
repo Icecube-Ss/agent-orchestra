@@ -96,7 +96,8 @@ class Antigravity(unittest.TestCase):
         f.data["rows"]=f.data["rows"][:1]
         f.data["scope"]=dict(default=False,folders={},threads={},triggers=dict(first=False,follow=False))
         f.save()
-        commands=("打开协作设置"," ## 打开协作设置 ","打开协作卡片设置","打开写作设置")
+        commands=("打开协作设置"," ## 打开协作设置 ","打开协作卡片设置","打开写作设置",
+                  "Open collaboration card settings")
         for i,prompt in enumerate(commands):
             event=f.event(prompt,pos=i+1)
             result=self.handle(event)
@@ -105,10 +106,10 @@ class Antigravity(unittest.TestCase):
             self.assertNotIn("ask_question",str(result))
             self.handle(event)
             self.assertEqual(self.settings.call_count,i+1)
-        self.assertEqual(self.handle(f.event("请解释「打开协作设置」",pos=5)),{})
+        self.assertEqual(self.handle(f.event("请解释「打开协作设置」",pos=len(commands)+1)),{})
         self.assertEqual(self.settings.call_count,len(commands))
         self.settings.side_effect=OSError("private text")
-        out=self.handle(f.event("打开协作设置",pos=6))
+        out=self.handle(f.event("打开协作卡片设置",pos=len(commands)+2))
         self.assertEqual(out["terminationBehavior"],"terminate")
         self.assertNotIn("private text",str(out))
         self.assertIn("agent-orchestra settings",str(out))

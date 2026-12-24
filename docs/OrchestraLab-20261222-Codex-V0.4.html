@@ -140,7 +140,7 @@ function simulate(mode){
  const terminal=mode==='terminal'
  sim.className=mode
  $('simTitle').textContent=modes[mode]+' · 预演'
- $('simIntro').textContent=mode==='native'?'本轮使用哪种协作模式？选择外部服务会发送必要内容。OpenAI API和Claude API 可能按量计费，如需修改配置项请在输入框输入：打开协作设置':'请选择本轮分工。此处仅演练流程，不会调用外部服务。'
+ $('simIntro').textContent=mode==='native'?'本轮使用哪种协作模式？选择外部服务会发送必要内容。OpenAI API和Claude API 可能按量计费，如需修改配置项请在输入框输入：打开协作卡片设置':'请选择本轮分工。此处仅演练流程，不会调用外部服务。'
  const label=x=>x.steps.map(t=>name(t.service)+' '+names[t.role]).join('，')
  $('termLabel').style.display=terminal?'grid':'none'
  $('term').value=String(selected)

@@ -7,7 +7,7 @@ import uuid
 
 import card_scope
 import host_turns as turns
-from host_turns import MAX_EVENT, SETTINGS, TITLE
+from host_turns import MAX_EVENT, SETTINGS
 
 HOST = "Antigravity"
 
@@ -94,13 +94,13 @@ def handle(event,mode,open_settings,open_page):
     # Never interpolate a user-provided label or prompt in a system instruction.
     if mode=="web":
         import picker
-        picked=picker.choose(snapshot,opener=open_page,refresh=refresh,title=TITLE)
+        picked=picker.choose(snapshot,opener=open_page,refresh=refresh,title=turns.title())
         choice=picked["card"]
         if choice==1:
             return inject("仅本轮由当前 Antigravity 会话独立完成，不沿用过去的协作分工，不外发。")
         action=f"用户在本地选了第 {picked['card']} 项，按此项分工执行，不要再询问选卡。"
     else:
-        action=(f"在分析任务或执行其他操作前，立即调用一次 ask_question，单选题目逐字为「{TITLE}」。"
+        action=(f"在分析任务或执行其他操作前，立即调用一次 ask_question，单选题目逐字为「{turns.title()}」。"
                 "questions 只有一题，is_multi_select 为 false，options 按 cards 顺序逐字使用所有 label。"
                 "只按本轮用户答案匹配一项。未选择、取消、选项不完整、工具不可用或有歧义时留在当前会话，不外发。")
     if not turns.bind(turn,snapshot["revision"],choice):return {}
