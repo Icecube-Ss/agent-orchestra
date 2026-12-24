@@ -626,6 +626,7 @@ for(let n=-7;n<=7;n++){
  $('waveLines').append(curve)
 }
 let token
+/*timed-cards*/
 // One authenticated, open response per tab. Background tabs and sleeping
 // computers need no polling timer. The browser closes the connection on unload.
 function keepEditorOpen(){
@@ -636,12 +637,13 @@ function keepEditorOpen(){
   const current=controller=new AbortController()
   let delay=1500
   try{
-   const res=await fetch('/presence',{headers:{'X-Session':token},cache:'no-store',redirect:'error',signal:current.signal})
+   const res=await fetch('/presence',{headers:{'X-Session':token,'X-Timed-Cards':'1'},cache:'no-store',redirect:'error',signal:current.signal})
    if(res.status===429)delay=15000
    else if(!res.ok)return
    else{
     failures=0
-    await res.text()
+    if(typeof timedCards==='undefined')await res.text()
+    else await timedCards.listen(res, token, current.signal)
    }
   }catch{
    if(!current.signal.aborted&&++failures>=3){
@@ -2012,7 +2014,7 @@ function drawCapacity(){
  const remaining=maxOptionsBytes-optionBytes()
  const kb=bytes=>(Math.floor(Math.abs(bytes)*10/1024)/10).toLocaleString(english?'en':'zh-CN')
  const canAdd=fitsOptions([...rows,nextOption()])
- const limit=bi('对话框未指定固定项数上限','No fixed option limit specified by the host')
+ const limit=bi('选项数量受保存容量限制','Option count depends on the storage limit')
  const size=kb(remaining)+' / '+kb(maxOptionsBytes)+' KiB'
  const usage=remaining>=0?bi('本地保存剩余 '+size,'Local storage remaining '+size):bi('超出保存上限 '+kb(remaining)+' KiB','Save limit exceeded by '+kb(remaining)+' KiB')
  $('capacity').textContent=[bi('共 '+rows.length+' 项',rows.length===1?'1 option':rows.length+' options'),limit,usage].join(' · ')+(!canAdd?bi(' · 容量不足，无法新增',' · Insufficient space to add an option'):'')

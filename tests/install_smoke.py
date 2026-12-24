@@ -1,5 +1,5 @@
 """Cross-platform smoke test, isolated home, synthetic thread and no provider calls."""
-import json, os, subprocess, sys, tempfile, uuid
+import json, os, subprocess, sys, tempfile, time, uuid
 from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
@@ -24,8 +24,8 @@ def editor(root,env):
         try:urlopen(url+'usage')
         except HTTPError as e:assert e.code==403
         else:raise AssertionError
-        def api(data=None,key=token):
-            req=Request(url+'options',json.dumps(data).encode() if data else None,{"X-Session":key})
+        def api(data=None,key=token,route='options'):
+            req=Request(url+route,json.dumps(data).encode() if data else None,{"X-Session":key})
             with urlopen(req,timeout=15) as r:return json.load(r)
         yield api
     finally:
@@ -55,14 +55,15 @@ with tempfile.TemporaryDirectory(prefix="AO 中文 ") as tmp:
     instructions=original.decode("utf8")
     for command in ("打开协作设置","打开协作卡片设置","打开写作设置","Open collaboration card settings"):
         assert "「"+command+"」" in instructions
-    assert "输入：打开协作卡片设置" in instructions and "ui_language" in instructions
-    assert "send “Open collaboration card settings”" in instructions
+    assert "--card --timed" in instructions and "--wait-card <id>" in instructions
+    assert "不要再用 request_user_input_async" in instructions and "SELECTED" in instructions
+    assert "选择本轮分工" in instructions and "choose here" in instructions
     assert instructions.index("跳过协作模式检查和弹卡") < instructions.index("collaboration_card_gate.py")
     for notice in (
         "协作卡在 60 秒内未收到回复，本轮由 Codex 独立执行，不调用外部模型。",
         "最终答复中也必须单独写明「协作卡超时（60 秒），本轮由 Codex 独立完成，未调用外部模型。」",
         "协作卡已超时，这次选择未生效。",
-        "按 questionItemId 匹配本卡", "其他有效答复照常生效", "插话卡超时沿用原分工",
+        "两个入口共用发卡时的截止时间", "其他有效答复照常生效", "插话卡超时沿用原分工",
     ):
         assert instructions.count(notice)==1,notice
     tid=str(uuid.uuid4())
@@ -73,9 +74,9 @@ with tempfile.TemporaryDirectory(prefix="AO 中文 ") as tmp:
         result=subprocess.run([sys.executable,"-X","utf8",script,*flag],env=env,cwd=root,
             input=b"Bearer "+b"x"*30,capture_output=True)
         assert b"Possible credential" in result.stderr,(script,result.stderr)
-    def gate():
-        return subprocess.check_output([sys.executable,"-X","utf8","scripts/collaboration_card_gate.py","--card"],
-                                       env=env,cwd=root).decode().splitlines()
+    def gate(*args):
+        return subprocess.check_output([sys.executable,"-X","utf8","scripts/collaboration_card_gate.py",
+                                        *(args or ["--card"])],env=env,cwd=root,timeout=15).decode().splitlines()
     folder=home/"sessions/2026/01/01"
     folder.mkdir(parents=True)
     session=folder/f"rollout-{tid}.jsonl"
@@ -86,6 +87,7 @@ with tempfile.TemporaryDirectory(prefix="AO 中文 ") as tmp:
         session.write_text("\n".join(map(json.dumps,events)),encoding="utf8")
     simulate("test")
     assert gate()==["SKIP"]
+    assert gate("--card","--timed")==["SKIP"]
     with editor(root,env) as api:
         try:api(key="bad")
         except HTTPError as e:assert e.code==403
@@ -108,8 +110,40 @@ with tempfile.TemporaryDirectory(prefix="AO 中文 ") as tmp:
         language.write_text("en",encoding="utf8")
         localized=json.loads(gate()[1])
         assert localized[0].pop("ui_language")=="en" and localized==json.loads(result[1])
+        active=gate("--card","--timed")
+        assert active[0]=="SHOW" and len(active)==2
+        receipt=json.loads(active[1])
+        assert set(receipt)=={"id","url","code","lang","expiresAt"} and receipt["lang"]=="en"
+        assert receipt["code"]==receipt["id"][:6].upper()
+        folder=root/'card-editor'/'.timed-cards'/receipt['id']
+        origin="http://127.0.0.1:"+str(int((folder/'ready').read_text()))
+        assert receipt["url"]==origin+"/card/"+receipt["id"]
+        assert gate("--card","--timed")==["SKIP"]
+        for req,code in ((Request(origin+"/"),404), (Request(origin+"/card/"+("a"*32)),404),
+                         (Request(origin+"/select",b"2",{"Origin":origin,"X-Selection":receipt["id"]}),403)):
+            try:urlopen(req,timeout=4)
+            except HTTPError as e:assert e.code==code
+            else:raise AssertionError("Unexpected card access")
+        for data in (None,dict(id=receipt["id"],choice=2)):
+            try:api(data,key="wrong",route="timed-cards")
+            except HTTPError as e:assert e.code==403
+            else:raise AssertionError("Unauthenticated access")
+        current=api(route="timed-cards")
+        assert len(current)==1 and current[0]["expiresAt"]==receipt["expiresAt"]
+        assert "Open collaboration card settings" in current[0]["title"]
+        assert current[0]["cards"]==[{"label":r["label"]} for r in localized]
+        assert api(dict(id=receipt["id"],choice=2),route="timed-cards")["label"]==localized[1]["label"]
+        assert api(route="timed-cards")==[]
+        chosen=gate("--wait-card",receipt["id"])
+        assert chosen[0]=="SELECTED" and json.loads(chosen[1])==localized[1]
+        assert gate("--wait-card",receipt["id"])==["SKIP"]
+        for _ in range(200):
+            if not folder.exists():break
+            time.sleep(.025)
+        assert not folder.exists()
+        assert gate("--card","--timed")==["SKIP"]
         simulate("打开协作卡片设置")
-        assert gate()==["SKIP"]
+        assert gate()==gate("--card","--timed")==["SKIP"]
         language.unlink()
         # A delayed card reply can arrive bundled with a separate question.
         # Neither one is a new independent request, even after reinstallation.
@@ -126,11 +160,11 @@ with tempfile.TemporaryDirectory(prefix="AO 中文 ") as tmp:
             simulate(request)
             assert gate()[0]=="SHOW",request
         simulate("test","queue")
-        assert gate()==["SKIP"]
+        assert gate()==gate("--card","--timed")==["SKIP"]
         simulate("test")
         saved["scope"]["default"]=False
         api(saved)
-        assert gate()==["SKIP"]
+        assert gate()==gate("--card","--timed")==["SKIP"]
     print("PASS install, authorization, save, reinstall, restart, routing, gate, scope")
 
 

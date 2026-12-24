@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 from playwright.sync_api import sync_playwright
 from antigravity_fixture import Fixture, TITLE, TITLE_EN
+from timed_browser import check_timed_cards
 
 
 def fits(page):
@@ -216,6 +217,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=exe, headless=True)
     children = []
     try:
+        check_timed_cards(browser)
         with patch.dict(os.environ, f.env, clear=True):
             test(f, browser, children)
     finally:

@@ -62,7 +62,7 @@ The default installer backs up and updates `~/.codex/AGENTS.md` for your user ac
 
 1. In **Services and connections**, select ZCode and sign in through the client. Once the local check passes, choose **Enable service**. You can also [add another official service or custom API](docs/install.md#管理外部服务).
 2. In **Card options**, choose **Add option**. Pick Codex as both lead and executor, select ZCode as reviewer and name the card. Check the models in the call preview and the order in **Preview options**. Select **Save all** at the top.
-3. Send a new task in a Codex chat where the picker is allowed. Choose the saved card. **With just one available option, the picker is skipped.**
+3. Send a new task in a Codex chat where cards are allowed. Confirm your choice in the open settings page or follow the local link in chat. **The card closes 60 seconds after it is issued.** Opening it later does not restart the timer. If only one option is available, Codex skips the picker.
 
 [![Codex works in the current chat. ZCode reviews with its default model. Previewing sends no requests.](docs/posters/01-cover.png)](docs/gallery.md)
 
@@ -98,7 +98,7 @@ The **host** is where you enter your task. Clients share settings and cards, but
 
 | Host | How to choose | What was checked |
 | --- | --- | --- |
-| Codex | Chat instructions request a picker. | First messages, follow-ups, queue, interruptions and scope |
+| Codex | Timed picker in settings or via a local link | First messages, follow-ups, queue, interruptions and scope |
 | Antigravity | In-chat plugin or web picker first | Host name, simulated submit, SDK selection and cancellation, settings command |
 | ZCode | Submit hook or web picker first | Hook execution and distinction from the external CLI |
 | WorkBuddy | Hook or plugin | Commands, configuration merging and plugin manifest |

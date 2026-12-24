@@ -10,7 +10,7 @@
 
 | 客户端 | 安装命令 | 安装后还需做什么 |
 | --- | --- | --- |
-| Codex | `python -X utf8 install.py` | 在支持本地命令、交互卡片的客户端新开会话 |
+| Codex | `python -X utf8 install.py` | 在支持本地命令的客户端新开会话，通过设置页或本机链接选卡 |
 | Antigravity | `python -X utf8 install.py --antigravity` | 启用本地插件、钩子与 cards 工具。交互式 CLI 用 `agent-orchestra agy` |
 | ZCode | `python -X utf8 install.py --host zcode` | 在 Hooks 中确认已加载 UserPromptSubmit |
 | WorkBuddy | `python -X utf8 install.py --host workbuddy` | 检查工作台是否加载用户级钩子。仅支持插件的版本见下文 |
@@ -25,6 +25,7 @@
 
 ## 选卡时机和外发确认
 
+- **Codex 限时选择**。已打开的设置页直接显示协作卡。没有开着设置页时，可点击会话中的本机链接。核对短编号，在发卡后 60 秒内确认。两个入口同时到期，卡片自动收起。详见[超时与分工](install.md#codex-协作卡超时后会怎样)。
 - **对话内选择**。提交钩子给当前轮提供菜单入口和提问指引。何时出现原生问题由客户端决定，可能先显示工具调用或一段回复。若无单选工具，支持本机命令的提交钩子可请求网页选卡。
 - **模型收到任务前先选卡**。Antigravity 使用 `python -X utf8 install.py --antigravity web`。ZCode、WorkBuddy、Qoder 和 TRAE 在安装命令后加 `--picker web`。此模式需要宿主同步等待钩子，并允许启动浏览器。网页等待 60 秒，未选择时留在当前会话。切回默认模式只需重新运行原安装命令。
 - **外部步骤单独确认**。检查收件服务、角色、模型策略和完整待发文本。拒绝、超时、配置发生变化或无法确认时不发送。MCP 表单需要宿主支持。选卡和安装本身都不授权调用外部服务。
