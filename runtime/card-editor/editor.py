@@ -5,7 +5,7 @@ import timed_cards
 from pathlib import Path
 from orchestra_core import CHANNELS, SMART, FIXED, role, compile_cards
 import providers, model_settings, signin, external
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler
 
 ROOT = Path(__file__).resolve().parent
 CONFIG = ROOT/'options.json'
@@ -113,7 +113,7 @@ def revision():
 MAX_OPTIONS_BYTES = 256 * 1024
 
 
-class EditorServer(HTTPServer):
+class EditorServer(timed_cards.LoopbackServer):
     """Hold one authenticated response per page without blocking editor requests."""
     close_grace = 120
     max_pages = 4  # Leave HTTP/1 connection slots for reads and saves.

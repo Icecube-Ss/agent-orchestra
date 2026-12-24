@@ -142,3 +142,12 @@ class TimedCardTest(unittest.TestCase):
             self.assertGreater(cards.read(receipt["id"])["remaining"], 59000)
             tick(60)
             self.assertEqual(cards.take(receipt["id"], "cold-start"), "TIMEOUT")
+
+    def test_local_listeners_do_not_wait_for_reverse_dns(self):
+        import editor
+        import picker
+        with patch("socket.getfqdn", side_effect=AssertionError("Unexpected DNS lookup")):
+            for server, handler in [(editor.EditorServer, editor.Handler), (picker.PickerServer, picker.Picker)]:
+                with server(("127.0.0.1", 0), handler) as srv:
+                    self.assertEqual(srv.server_name, "127.0.0.1")
+                    self.assertGreater(srv.server_port, 0)

@@ -4,6 +4,8 @@ The gate is the only issuer. The browser gets labels, never routing instructions
 Each request has its own private directory, deadline and single-use receipt.
 """
 from contextlib import closing
+from http.server import HTTPServer
+from socketserver import TCPServer
 import hashlib
 import json
 import os
@@ -25,6 +27,16 @@ TITLE = ("本轮使用哪种协作模式？选择外部服务会发送必要内�
 TITLE_EN = ("Which collaboration mode would you like to use this turn? "
             "External services receive the content they need. OpenAI API and Claude API usage may incur charges. "
             "To change settings, send “Open collaboration card settings” on its own.")
+
+
+class LoopbackServer(HTTPServer):
+    def server_bind(self):
+        # HTTPServer calls getfqdn() even for 127.0.0.1. A stalled resolver
+        # must not block a local editor or picker before it can accept clicks.
+        if self.server_address[0] != "127.0.0.1":
+            raise ValueError("Only local connections are supported")
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
 
 def revision():

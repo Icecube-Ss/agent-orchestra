@@ -5,12 +5,12 @@ import secrets
 import select
 import sqlite3
 import time
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler
 
 import timed_cards
 
 
-class PickerServer(HTTPServer):
+class PickerServer(timed_cards.LoopbackServer):
     """Hold the fallback page's watch until the card closes in either view."""
     def __init__(self, *args):
         self.watchers = set()
