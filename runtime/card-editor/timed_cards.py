@@ -17,6 +17,7 @@ import time
 
 ROOT = Path(__file__).resolve().parent
 PENDING = ROOT / ".timed-cards"
+STARTUP_SECONDS = 20  # The worker binds its socket before starting the user's clock.
 SECONDS = 60
 ID = re.compile("[a-f0-9]{32}")
 TITLE = ("本轮使用哪种协作模式？选择外部服务会发送必要内容。"
@@ -184,14 +185,17 @@ def issue(menu, owner, version, steer=False):
                     cleanup(old.name)
             except (OSError, ValueError):
                 pass
-    child = subprocess.Popen([sys.executable, "-I", "-B", "-X", "utf8", str(Path(__file__).resolve()), ref],
+    child = subprocess.Popen([sys.executable, "-I", "-S", "-B", "-X", "utf8", str(Path(__file__).resolve()), ref],
                              stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                              start_new_session=(os.name != "nt"))
     try:
         with child.stdin:
             child.stdin.write(json.dumps([owner, menu, version, steer], ensure_ascii=False).encode())
-        for _ in range(200):
+        # A cold Python launch can take several seconds. This watchdog only
+        # applies before issuance; the card's own deadline never moves.
+        startup = time.monotonic() + STARTUP_SECONDS
+        while time.monotonic() < startup:
             if (path / "ready").is_file():
                 port = int((path / "ready").read_text(encoding="ascii"))
                 with closing(connect(ref)) as db:
@@ -199,9 +203,9 @@ def issue(menu, owner, version, steer=False):
                 return dict(id=ref, code=ref[:6].upper(), url=f"http://127.0.0.1:{port}/card/{ref}",
                             expiresAt=int(wall*1000), lang=menu[0].get("ui_language", "zh-CN"))
             if child.poll() is not None:
-                break
+                raise OSError("Card worker stopped during startup")
             time.sleep(.025)
-        raise OSError("Timed card unavailable")
+        raise TimeoutError("Card worker did not start")
     except Exception:
         if child.poll() is None:
             child.terminate()

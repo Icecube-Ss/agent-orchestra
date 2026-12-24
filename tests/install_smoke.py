@@ -76,7 +76,7 @@ with tempfile.TemporaryDirectory(prefix="AO 中文 ") as tmp:
         assert b"Possible credential" in result.stderr,(script,result.stderr)
     def gate(*args):
         return subprocess.check_output([sys.executable,"-X","utf8","scripts/collaboration_card_gate.py",
-                                        *(args or ["--card"])],env=env,cwd=root,timeout=15).decode().splitlines()
+                                        *(args or ["--card"])],env=env,cwd=root,timeout=45).decode().splitlines()
     folder=home/"sessions/2026/01/01"
     folder.mkdir(parents=True)
     session=folder/f"rollout-{tid}.jsonl"
@@ -110,8 +110,10 @@ with tempfile.TemporaryDirectory(prefix="AO 中文 ") as tmp:
         language.write_text("en",encoding="utf8")
         localized=json.loads(gate()[1])
         assert localized[0].pop("ui_language")=="en" and localized==json.loads(result[1])
+        started=time.monotonic()
         active=gate("--card","--timed")
-        assert active[0]=="SHOW" and len(active)==2
+        print("Timed gate including interpreter startup: %.2fs" % (time.monotonic()-started),flush=True)
+        assert active[0]=="SHOW" and len(active)==2,active[:1]
         receipt=json.loads(active[1])
         assert set(receipt)=={"id","url","code","lang","expiresAt"} and receipt["lang"]=="en"
         assert receipt["code"]==receipt["id"][:6].upper()

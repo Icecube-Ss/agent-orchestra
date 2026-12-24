@@ -1,5 +1,6 @@
 """Test the shared choice with synthetic menus and a private temporary directory."""
 from concurrent.futures import ThreadPoolExecutor
+import io
 import json
 from pathlib import Path
 import sys
@@ -117,3 +118,27 @@ class TimedCardTest(unittest.TestCase):
         self.assertFalse(cards.claim("turn-one", 2))
         self.assertTrue(cards.claim("turn-one", 3))
         self.assertTrue(cards.claim("turn-two", 0))
+
+    def test_slow_start_does_not_consume_choice_time(self):
+        now = 0
+        def tick(seconds):
+            nonlocal now
+            now += seconds
+
+        def start():
+            if now >= 6:
+                ref = "d" * 32
+                cards.create(ref, "cold-start", self.menu, cards.revision())
+                (cards.folder(ref) / "ready").write_text("12345", encoding="ascii")
+
+        with patch.object(cards.time, "monotonic", side_effect=lambda: now), \
+             patch.object(cards.time, "sleep", side_effect=tick), \
+             patch.object(cards.secrets, "token_hex", return_value="d" * 32), \
+             patch.object(cards.subprocess, "Popen") as worker:
+            worker.return_value.stdin = io.BytesIO()
+            worker.return_value.poll.side_effect = start
+            receipt = cards.issue(self.menu, "cold-start", cards.revision())
+            self.assertGreaterEqual(now, 6)
+            self.assertGreater(cards.read(receipt["id"])["remaining"], 59000)
+            tick(60)
+            self.assertEqual(cards.take(receipt["id"], "cold-start"), "TIMEOUT")

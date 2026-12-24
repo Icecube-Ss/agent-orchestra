@@ -23,7 +23,7 @@ def check_timed_cards(browser):
 
         def gate(*args):
             cmd = cli + [str(f.root / "scripts/collaboration_card_gate.py"), *args]
-            return subprocess.check_output(cmd, timeout=12, **options).decode().splitlines()
+            return subprocess.check_output(cmd, timeout=45, **options).decode().splitlines()
 
         def issue():
             records = [
