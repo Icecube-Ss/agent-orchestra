@@ -11,9 +11,21 @@ import card_scope
 
 DB=Path(__file__).with_name("host-turns.sqlite3")
 TITLE=("本轮使用哪种协作模式？选择外部服务会发送必要内容。"
-       "OpenAI API和Claude API 可能按量计费，如需修改配置项请在输入框输入：打开协作设置")
-SETTINGS=re.compile(r"(?:#{1,6}[ \t]+)?打开(?:协作(?:卡片)?|写作)设置[。.!！]?")
+       "OpenAI API和Claude API 可能按量计费，如需修改配置项请在输入框输入：打开协作卡片设置")
+TITLE_EN=("Which collaboration mode would you like to use this turn? "
+          "External services receive the content they need. OpenAI API and Claude API usage may incur charges. "
+          "To change settings, send “Open collaboration card settings” on its own.")
+SETTINGS = re.compile(
+    r"(?:#{1,6}[ \t]+)?(?:打开(?:协作(?:卡片)?|写作)设置|"
+    r"Open[ \t]+collaboration[ \t]+card[ \t]+settings)[。.!！]?",
+    re.IGNORECASE | re.ASCII,
+)
 MAX_EVENT=1024*1024
+
+
+def title():
+    from editor import english
+    return TITLE_EN if english() else TITLE
 
 
 def digest(value):

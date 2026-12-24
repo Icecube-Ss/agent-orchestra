@@ -97,6 +97,14 @@ def write(path, rows, enabled=None, scope=None, directory=None):
         f.write(data)
     os.replace(f.name,path)
 
+def english():
+    """Use the same saved language for the editor, preview and live card."""
+    try:
+        return (ROOT/'language.txt').read_bytes().strip() == b'en'
+    except OSError:
+        return False
+
+
 def revision():
     return hashlib.sha256(CONFIG.read_bytes()).hexdigest() if CONFIG.exists() else 'missing'
 
@@ -173,10 +181,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.hold_page()
         if self.path=='/':
             page=(ROOT/'index.html').read_text(encoding='utf8')
-            lang=ROOT/'language.txt'
             words=json.loads((ROOT/'en.json').read_text(encoding='utf8'))
             page=page.replace('/*dictionary*/{}',json.dumps(words).replace('<',r'\u003c'))
-            if lang.exists() and lang.read_text().strip()=='en':
+            if english():
                 page=page.replace('lang="zh-CN"','lang="en"',1)
             return self.reply(page.encode())
         if self.path=='/options':

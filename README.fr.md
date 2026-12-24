@@ -7,10 +7,10 @@
 [Installation](docs/install.md) · [Configuration des clients](docs/hosts.md) · [Galerie](docs/gallery.md) · [Clients compatibles](#clients-compatibles) · [Tests](docs/verification.md) · [Contribuer](CONTRIBUTING.md) · [Licence](#usage-commercial-et-licence)
 
 > [!TIP]
-> **Ouvrir les réglages** — Après avoir installé l’intégration de votre client, envoyez cette phrase en chinois, telle quelle et sans autre texte, dans une conversation qui accepte les commandes locales.
+> **Ouvrir les réglages** — Après avoir installé l’intégration de votre client, envoyez cette commande en anglais, sans autre texte, dans une conversation qui accepte les commandes locales.
 >
 > ```text
-> 打开协作设置
+> Open collaboration card settings
 > ```
 >
 > Codex peut ouvrir la page dans son navigateur intégré. Pour les autres clients, consultez le [guide de configuration](docs/hosts.md). Vous pouvez aussi exécuter `agent-orchestra settings` dans un nouveau terminal.

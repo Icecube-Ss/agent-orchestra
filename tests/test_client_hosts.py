@@ -13,7 +13,7 @@ import unittest
 from unittest.mock import Mock, patch
 import zipfile
 
-from antigravity_fixture import Fixture, ROOT, TITLE, LOCAL
+from antigravity_fixture import Fixture, ROOT, TITLE, TITLE_EN, LOCAL
 import host_setup
 from install import install, replace
 sys.path.insert(0,str(ROOT/"runtime/card-editor"))
@@ -117,7 +117,8 @@ class Hosts(unittest.TestCase):
         for client in sorted(hosts.NATIVE|{"qwen-go","dsh"}):
             self.assertEqual(adapter.present(client,self.event(prompt="请解释打开协作设置"),
                              "chat",self.settings,self.browser),{})
-            for i,command in enumerate(("## 打开协作设置","打开写作设置")):
+            for i,command in enumerate(("## 打开协作设置","打开写作设置","打开协作卡片设置",
+                                        "Open collaboration card settings")):
                 e=self.event(message_id=f"cmd_{i}",prompt=command)
                 if client=="dsh":
                     self.assertTrue(adapter.present(client,e,"prepare",self.settings,self.browser)["opened"])
@@ -130,6 +131,14 @@ class Hosts(unittest.TestCase):
                             adapter.card_scope.folder(e["cwd"])),hosts.LABELS[client])
                 self.settings.reset_mock()
         self.browser.assert_not_called()
+
+    def test_live_question_uses_the_saved_editor_language(self):
+        language=self.f.editor/"language.txt"
+        for i,(value,title) in enumerate((("en",TITLE_EN),("zh-CN",TITLE),("invalid",TITLE))):
+            language.write_text(value,encoding="utf8")
+            reply=self.emit("zcode",self.event(message_id=f"language_{i}"))
+            self.assertIn(title,reply["hookSpecificOutput"]["additionalContext"])
+        self.settings.assert_not_called()
 
     def test_windows_hook_keeps_unicode_arguments_without_a_shell_wrapper(self):
         launch=r"C:\Example\项目 ' & 组\agent-orchestra\launch.py"

@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from install import install
-from antigravity_fixture import isolated_env, TITLE
+from antigravity_fixture import isolated_env, TITLE, TITLE_EN
 
 def trend_controls(page,today):
     """One keyboard stop, an explicit daily scale, and the same data in both periods."""
@@ -127,6 +127,16 @@ def option_controls(page,folder):
     assert page.inner_text("#previewQuestion")==TITLE
     page.keyboard.press("Escape")
     assert page.is_hidden("#optionPreview") and not posts
+    page.click("#language")
+    page.locator("#language:enabled").filter(has_text="简体中文").wait_for()
+    page.click("#preview")
+    assert page.inner_text("#previewQuestion")==TITLE_EN
+    assert page.locator("#previewList label").count()==2
+    assert page.locator("#optionPreview").evaluate("d=>d.scrollWidth<=d.clientWidth")
+    page.keyboard.press("Escape")
+    page.click("#language")
+    page.locator("#language:enabled").filter(has_text="English").wait_for()
+    assert page.input_value("#name")==expected and not posts
     assert page.inner_text("#enabled")=="停用选项"
     check_option_actions(page)
     page.click("#enabled")

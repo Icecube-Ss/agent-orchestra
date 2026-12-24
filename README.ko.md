@@ -7,10 +7,10 @@
 [설치 안내](docs/install.md) · [클라이언트 연동](docs/hosts.md) · [화면 예시](docs/gallery.md) · [지원 클라이언트](#지원-클라이언트) · [테스트 기록](docs/verification.md) · [기여 방법](CONTRIBUTING.md) · [라이선스](#상업적-이용과-라이선스)
 
 > [!TIP]
-> **설정 열기** — 클라이언트 연동을 설치한 뒤 로컬 명령을 실행할 수 있는 대화에서 아래 중국어 문구만 그대로 보내세요.
+> **설정 열기** — 클라이언트 연동을 설치한 뒤 로컬 명령을 실행할 수 있는 대화에서 아래 영어 명령만 그대로 보내세요.
 >
 > ```text
-> 打开协作设置
+> Open collaboration card settings
 > ```
 >
 > Codex에서는 내장 브라우저로 열 수 있습니다. 다른 클라이언트는 [연동 안내](docs/hosts.md)를 참고하세요. 새 터미널에서 `agent-orchestra settings`를 실행해도 됩니다.

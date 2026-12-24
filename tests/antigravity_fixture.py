@@ -13,7 +13,10 @@ from install import install
 LOCAL="当前会话区模型"
 REVIEW="external:sample"
 TITLE=("本轮使用哪种协作模式？选择外部服务会发送必要内容。"
-       "OpenAI API和Claude API 可能按量计费，如需修改配置项请在输入框输入：打开协作设置")
+       "OpenAI API和Claude API 可能按量计费，如需修改配置项请在输入框输入：打开协作卡片设置")
+TITLE_EN=("Which collaboration mode would you like to use this turn? "
+          "External services receive the content they need. OpenAI API and Claude API usage may incur charges. "
+          "To change settings, send “Open collaboration card settings” on its own.")
 
 
 def isolated_env(home):

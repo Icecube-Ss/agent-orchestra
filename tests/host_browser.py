@@ -10,7 +10,7 @@ import tempfile
 from unittest.mock import patch
 
 from playwright.sync_api import sync_playwright
-from antigravity_fixture import Fixture, TITLE
+from antigravity_fixture import Fixture, TITLE, TITLE_EN
 
 
 def fits(page):
@@ -113,7 +113,7 @@ def test(f, browser, children):
         if not page.locator("#scopePanel").evaluate("(e) => e.open"):
             page.click("#scopeTitle")
 
-    answer = agy.handle(f.event(text="## 打开协作设置"), "chat", settings, forbidden)
+    answer = agy.handle(f.event(text="## 打开协作卡片设置"), "chat", settings, forbidden)
     assert answer["terminationBehavior"] == "terminate" and "已在本机" in str(answer)
     navigate()
     synced()
@@ -142,14 +142,15 @@ def test(f, browser, children):
     page.click("#usageTab")
     page.set_viewport_size(dict(width=1024, height=800))
     page.click("#language")
-    page.locator("#language").filter(has_text="简体中文").wait_for()
+    page.locator("#language:enabled").filter(has_text="简体中文").wait_for()
+    assert agy.turns.title() == TITLE_EN
     assert page.text_content("#agentName") == "Antigravity"
     fits(page)
     page.click("#language")
     synced()
     card_layout(page)
     for client in sorted(client_hosts.PORTABLE):
-        event = dict(prompt="打开协作设置", hook_event_name="UserPromptSubmit",
+        event = dict(prompt="Open collaboration card settings", hook_event_name="UserPromptSubmit",
                      cwd=str(f.work), session_id="local-session")
         result = host_adapter.present(client, event, "chat", settings, forbidden)
         assert result.get("opened"), client

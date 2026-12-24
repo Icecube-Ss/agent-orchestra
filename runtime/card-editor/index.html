@@ -645,7 +645,7 @@ function keepEditorOpen(){
    }
   }catch{
    if(!current.signal.aborted&&++failures>=3){
-    status(bi('连接已关闭。请重新打开协作设置。','Connection closed. Reopen collaboration settings.'),true)
+    status(bi('连接已关闭。请重新打开协作卡片设置。','Connection closed. Reopen collaboration card settings.'),true)
     return
    }
   }finally{
@@ -676,7 +676,7 @@ async function openEditor(){
   keepEditorOpen()
   await sync(false)
  }catch{
-  status(english?'Reopen settings from your client or run agent-orchestra settings.':'链接已失效。请重新打开协作设置，或在终端运行 agent-orchestra settings。',true)
+  status(english?'Reopen settings from your client or run agent-orchestra settings.':'链接已失效。请重新打开协作卡片设置，或在终端运行 agent-orchestra settings。',true)
  }
 }
 const words=/*dictionary*/{}
@@ -734,7 +734,7 @@ $('language').onclick=async()=>{
   }
   await localPost('/language',{lang:document.documentElement.lang})
  }catch{
-  status(bi('语言偏好未保存，请重新打开协作设置后重试。','Language preference not saved. Reopen settings to retry.'),true)
+  status(bi('语言偏好未保存，请重新打开协作卡片设置后重试。','Language preference not saved. Reopen settings to retry.'),true)
  }finally{button.disabled=false}
 }
 // A reveal applies only to the current draft. No stored key is fetched or placed in the DOM.
@@ -1219,7 +1219,7 @@ $('fetchPlanModels').onclick=async()=>{
   if(request===planRequest){loadingPlan=false;planControls()}
  }
 }
-const reopenForModels=()=>bi('请重新打开协作设置以使用新版模型列表。','Reopen collaboration settings to use the updated model list.')
+const reopenForModels=()=>bi('请重新打开协作卡片设置以使用新版模型列表。','Reopen collaboration card settings to use the updated model list.')
 
 // Candidate visibility is saved separately from the connection and the card draft.
 function editModelList(menu,id,ctx){
@@ -2142,7 +2142,7 @@ $('preview').onclick=()=>{
   bi('按当前编辑内容预览。已停用或暂不可用的选项不会出现。选择仅查看分工，不会保存或发送任务。','Preview the current draft. Disabled or unavailable options are omitted. Selecting an option only shows roles. Nothing is saved or sent.'):
   bi('只有默认项可用，实际任务不会弹卡。','Only the default option is available. The picker will not appear.')
  $('previewQuestion').textContent=options.length>1?
-  bi('本轮使用哪种协作模式？选择外部服务会发送必要内容。OpenAI API和Claude API 可能按量计费，如需修改配置项请在输入框输入：打开协作设置','Which collaboration mode should this turn use? External services receive necessary content. OpenAI API and Claude API may charge by usage. Type “打开协作设置” to change settings.'):
+  bi('本轮使用哪种协作模式？选择外部服务会发送必要内容。OpenAI API和Claude API 可能按量计费，如需修改配置项请在输入框输入：打开协作卡片设置','Which collaboration mode would you like to use this turn? External services receive the content they need. OpenAI API and Claude API usage may incur charges. To change settings, send “Open collaboration card settings” on its own.'):
   bi('将使用当前会话','Use the current session')
  function show(x){
   out.replaceChildren(...['lead','execute','review'].map(slot=>{
@@ -2805,7 +2805,7 @@ function usagePanel(){
   }catch(error){
    if(error instanceof TypeError)stopped=true
    const stale=signature===null?'':bi('当前显示上次读取的结果。','Showing the last available data. ')
-   status(stale+(stopped?bi('连接已中断，请刷新或重新打开协作设置。','Disconnected. Refresh or reopen settings.'):bi('暂时无法更新用量，请稍后刷新。','Could not update usage. Try again shortly.')))
+   status(stale+(stopped?bi('连接已中断，请刷新或重新打开协作卡片设置。','Disconnected. Refresh or reopen settings.'):bi('暂时无法更新用量，请稍后刷新。','Could not update usage. Try again shortly.')))
   }finally{
    clearTimeout(timeout)
    manual.disabled=false

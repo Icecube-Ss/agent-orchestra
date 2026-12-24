@@ -4,8 +4,8 @@
   "displayName": "Agent Orchestra",
   "version": "0.4.1",
   "author": "Agent Orchestra",
-  "description": "Choose who leads, executes and reviews a task in Antigravity. Open local collaboration settings with 打开协作设置.",
+  "description": "Choose who leads, executes and reviews a task in Antigravity. Send “Open collaboration card settings” to configure your cards.",
   "homepage": "https://github.com/Icecube-Ss/agent-orchestra",
   "license": "Proprietary",
-  "suggestedPrompts": ["打开协作设置"]
+  "suggestedPrompts": ["打开协作卡片设置", "Open collaboration card settings"]
 }

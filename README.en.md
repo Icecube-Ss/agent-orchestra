@@ -7,10 +7,10 @@
 [Installation](docs/install.md) · [Client setup](docs/hosts.md) · [Gallery](docs/gallery.md) · [Supported clients](#supported-clients) · [Test results](docs/verification.md) · [Contributing](CONTRIBUTING.md) · [License](#commercial-use-and-license)
 
 > [!TIP]
-> **Open settings** after installing the integration for your client. In a chat that can run local commands, send this exact phrase on its own.
+> **Open settings** after installing the integration for your client. In a chat that can run local commands, send this command on its own. Capitalization does not matter.
 >
 > ```text
-> 打开协作设置
+> Open collaboration card settings
 > ```
 >
 > Codex can open the page in its built-in browser. For other clients, see the [setup guide](docs/hosts.md). You can also run `agent-orchestra settings` in a new terminal.

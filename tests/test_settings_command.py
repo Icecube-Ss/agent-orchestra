@@ -25,7 +25,9 @@ class SettingsCommand(unittest.TestCase):
 
     def test_shortcuts_skip_even_when_all_triggers_are_enabled(self):
         for command in ("打开协作设置", "打开协作卡片设置", "打开写作设置",
-                        "  打开写作设置。 \n", "## 打开协作设置", "打开协作设置！"):
+                        "  打开写作设置。 \n", "## 打开协作设置", "打开协作设置！",
+                        "Open collaboration card settings", "OPEN COLLABORATION CARD SETTINGS",
+                        "  ## open   collaboration card settings.  ", "Open Collaboration Card Settings!"):
             with self.subTest(command=command):
                 self.assertIsNotNone(host_turns.SETTINGS.fullmatch(command.strip()))
                 for trigger in ("composer", "queue"):
@@ -35,7 +37,10 @@ class SettingsCommand(unittest.TestCase):
 
     def test_discussion_and_mixed_requests_still_use_normal_rules(self):
         for text in ("请解释「打开写作设置」", "打开协作设置并修改选项", "打开写作设置？",
-                     "打开协作设置\n请检查模型", "打开写作设置这个关键词", "一般任务"):
+                     "打开协作设置\n请检查模型", "打开写作设置这个关键词", "一般任务",
+                     "Open collaboration card settings and change the model",
+                     "How do I open collaboration card settings?", "Open collaboration\ncard settings",
+                     "Open collaboration card settings?", "Open collaboration settings"):
             with self.subTest(text=text):
                 self.assertIsNone(host_turns.SETTINGS.fullmatch(text.strip()))
                 self.assertEqual(gate.decision([user(text), start()], self.enabled), "SHOW")

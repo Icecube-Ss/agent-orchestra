@@ -189,7 +189,7 @@ def create_link(launch,shell,folder):
 def offer_settings(launch):
     """Use the installed launcher directly, even before a new PATH is visible."""
     try:
-        answer=input("现在用系统浏览器打开协作设置？ [y/N] ").strip().lower()
+        answer=input("现在用系统浏览器打开协作卡片设置？ [y/N] ").strip().lower()
     except EOFError:
         return
     if answer not in ("y","yes"):
@@ -249,7 +249,7 @@ if __name__=="__main__":
         link.parent.mkdir(parents=True,exist_ok=True)
         if not link.is_symlink():link.symlink_to(script)
         finish_client()
-        if args.antigravity:print("Restart Antigravity and enter 打开协作设置. For the interactive CLI run agent-orchestra agy.")
+        if args.antigravity:print("Restart Antigravity and enter Open collaboration card settings. For the interactive CLI run agent-orchestra agy.")
         else:print(f"Installed. Run {shlex.quote(str(link))} settings")
         sys.exit(0)
     desktop=args.desktop
@@ -269,8 +269,8 @@ if __name__=="__main__":
     integrate(launch,desktop)
     finish_client()
     if args.antigravity:
-        print("请重启 Antigravity，输入「打开协作设置」。使用交互 CLI 时运行 agent-orchestra agy。")
+        print("请重启 Antigravity，输入「打开协作卡片设置」。使用交互 CLI 时运行 agent-orchestra agy。")
         sys.exit(0)
-    print("安装完成。请在新终端运行 agent-orchestra settings。" if args.standalone else "安装完成。请在 Codex 新会话中输入「打开协作设置」，或在新终端运行 agent-orchestra settings。")
+    print("安装完成。请在新终端运行 agent-orchestra settings。" if args.standalone else "安装完成。请在 Codex 新会话中输入「打开协作卡片设置」，或在新终端运行 agent-orchestra settings。")
     if desktop:print("也可以双击桌面的 Agent Orchestra 打开设置。")
     if args.interactive:offer_settings(launch)

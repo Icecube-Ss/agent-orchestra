@@ -5,7 +5,11 @@ from pathlib import Path
 import re
 import uuid, sys
 
-SETTINGS = re.compile(r"(?:#{1,6}[ \t]+)?打开(?:协作(?:卡片)?|写作)设置[。.!！]?")
+SETTINGS = re.compile(
+    r"(?:#{1,6}[ \t]+)?(?:打开(?:协作(?:卡片)?|写作)设置|"
+    r"Open[ \t]+collaboration[ \t]+card[ \t]+settings)[。.!！]?",
+    re.IGNORECASE | re.ASCII,
+)
 
 
 def settings_command(parts):
@@ -121,6 +125,9 @@ def prepare(steer=False):
         if providers.CLI in enabled:state[providers.CLI]['ok']=providers.subscribed()
         menu=list(editor.model_settings.render(editor.menu(rows,enabled,state),state=state))
         if len(menu)<2:return "SKIP"
+        # A presentation hint on the snapshot only. Leave saved roles and labels intact.
+        if editor.english():
+            menu[0]=dict(menu[0],ui_language="en")
         return "SHOW\n"+json.dumps(menu,ensure_ascii=False,separators=(',',':'))
     except Exception:
         return "SKIP_MENU_ERROR"

@@ -21,7 +21,7 @@
 | 豆包 | `python -X utf8 install.py --host doubao` | 按客户端能力导入技能或插件，也可用本机终端 |
 | 豆包办公 | `python -X utf8 install.py --host doubao-office` | 在支持本地任务的工作区导入技能或插件 |
 
-打开新对话，单独发送 **打开协作设置**。Codex 可在内置浏览器展示设置，其他接入通过本机浏览器打开同一页面。普通消息只有在弹卡范围允许、相应时机已勾选、至少有两张可选卡片且名称可区分时才会触发选择。只装技能的客户端需明确要求「选择协作卡片」。若宿主不能运行本机命令，直接在本机终端操作，例如 `agent-orchestra client doubao-office settings` 或 `agent-orchestra client doubao-office card`。终端命令不会接管另一个应用的对话。
+打开新对话，单独发送 **打开协作卡片设置** 或 `Open collaboration card settings`。两种命令都直接进入设置，英文不区分大小写。Codex 可在内置浏览器展示设置，其他接入通过本机浏览器打开同一页面。普通消息只有在弹卡范围允许、相应时机已勾选、至少有两张可选卡片且名称可区分时才会触发选择。只装技能的客户端需明确要求「选择协作卡片」。若宿主不能运行本机命令，直接在本机终端操作，例如 `agent-orchestra client doubao-office settings` 或 `agent-orchestra client doubao-office card`。终端命令不会接管另一个应用的对话。
 
 ## 选卡时机和外发确认
 

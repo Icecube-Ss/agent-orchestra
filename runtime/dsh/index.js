@@ -40,7 +40,7 @@ function submission(payload) {
   // Send only the command discriminator or a constant to the local helper.
   return { hook_event_name: "UserPromptSubmit", session_id: session.id, message_id: id,
     is_first_turn: turn === 1, cwd: header.cwd || "", source: source.rpcId?.startsWith("mobile:") ? "mobile" : "desktop",
-    prompt: /^(?:#{1,6}[ \t]+)?打开(?:协作(?:卡片)?|写作)设置[。.!！]?$/.test(text) ? "打开协作设置" : "user" }
+    prompt: /^(?:#{1,6}[ \t]+)?(?:打开(?:协作(?:卡片)?|写作)设置|Open[ \t]+collaboration[ \t]+card[ \t]+settings)[。.!！]?$/i.test(text) ? "打开协作卡片设置" : "user" }
 }
 
 function append(decision, text) {
