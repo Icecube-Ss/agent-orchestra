@@ -10,7 +10,6 @@ runtime/card-editor/language.txt
 runtime/card-editor/*.sqlite3*
 runtime/card-editor/*.lock
 runtime/card-editor/*.bak
-runtime/card-editor/.timed-cards/
 runtime/local/
 runtime/hosts/
 *.before-orchestra-*.bak
