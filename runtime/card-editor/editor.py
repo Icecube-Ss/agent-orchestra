@@ -4,6 +4,7 @@ from pathlib import Path
 from orchestra_core import CHANNELS, SMART, FIXED, role, compile_cards
 import providers, model_settings, signin, external
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from socketserver import TCPServer
 
 ROOT = Path(__file__).resolve().parent
 CONFIG = ROOT/'options.json'
@@ -111,7 +112,17 @@ def revision():
 MAX_OPTIONS_BYTES = 256 * 1024
 
 
-class EditorServer(HTTPServer):
+class LoopbackServer(HTTPServer):
+    def server_bind(self):
+        # HTTPServer calls getfqdn() even for 127.0.0.1. A stalled resolver
+        # must not block a local editor or picker before it can accept clicks.
+        if self.server_address[0] != "127.0.0.1":
+            raise ValueError("Only local connections are supported")
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
+class EditorServer(LoopbackServer):
     """Hold one authenticated response per page without blocking editor requests."""
     close_grace = 120
     max_pages = 4  # Leave HTTP/1 connection slots for reads and saves.
