@@ -53,6 +53,9 @@ with tempfile.TemporaryDirectory(prefix="AO 中文 ") as tmp:
     # Codex writes the chat response from its installed instructions. A notice
     # in the settings page or a tool log alone cannot explain an expired reply.
     instructions=original.decode("utf8")
+    for command in ("打开协作设置","打开协作卡片设置","打开写作设置"):
+        assert "「"+command+"」" in instructions
+    assert instructions.index("跳过协作模式检查和弹卡") < instructions.index("collaboration_card_gate.py")
     for notice in (
         "协作卡在 60 秒内未收到回复，本轮由 Codex 独立执行，不调用外部模型。",
         "最终答复中也必须单独写明「协作卡超时（60 秒），本轮由 Codex 独立完成，未调用外部模型。」",
@@ -104,8 +107,12 @@ with tempfile.TemporaryDirectory(prefix="AO 中文 ") as tmp:
                  for name,answer in [("expired","review"),("other","offline")]]
         simulate("<send_user_message_question_reply>\n"+json.dumps(replies)+"\n</send_user_message_question_reply>")
         assert gate()==["SKIP"]
-        simulate("打开协作设置")
-        assert gate()==["SKIP"]
+        for command in ("打开协作设置","打开协作卡片设置","打开写作设置"," ## 打开写作设置。 "):
+            simulate(command)
+            assert gate()==["SKIP"],command
+        for request in ("为什么「打开写作设置」还会弹卡？","打开协作设置并修改模型"):
+            simulate(request)
+            assert gate()[0]=="SHOW",request
         simulate("test","queue")
         assert gate()==["SKIP"]
         simulate("test")

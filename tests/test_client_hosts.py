@@ -117,17 +117,18 @@ class Hosts(unittest.TestCase):
         for client in sorted(hosts.NATIVE|{"qwen-go","dsh"}):
             self.assertEqual(adapter.present(client,self.event(prompt="请解释打开协作设置"),
                              "chat",self.settings,self.browser),{})
-            e=self.event(message_id="cmd",prompt="## 打开协作设置")
-            if client=="dsh":
-                self.assertTrue(adapter.present(client,e,"prepare",self.settings,self.browser)["opened"])
-            else:
-                reply=self.emit(client,e)
-                self.assertIn(hosts.LABELS[client],reply["reason"])
-                self.assertTrue(reply.get("decision")=="block" or reply.get("continue") is False)
-                self.assertEqual(self.emit(client,e),{})
-            self.settings.assert_called_once_with((hosts.thread_id(client,e["session_id"]),
-                        adapter.card_scope.folder(e["cwd"])),hosts.LABELS[client])
-            self.settings.reset_mock()
+            for i,command in enumerate(("## 打开协作设置","打开写作设置")):
+                e=self.event(message_id=f"cmd_{i}",prompt=command)
+                if client=="dsh":
+                    self.assertTrue(adapter.present(client,e,"prepare",self.settings,self.browser)["opened"])
+                else:
+                    reply=self.emit(client,e)
+                    self.assertIn(hosts.LABELS[client],reply["reason"])
+                    self.assertTrue(reply.get("decision")=="block" or reply.get("continue") is False)
+                    self.assertEqual(self.emit(client,e),{})
+                self.settings.assert_called_once_with((hosts.thread_id(client,e["session_id"]),
+                            adapter.card_scope.folder(e["cwd"])),hosts.LABELS[client])
+                self.settings.reset_mock()
         self.browser.assert_not_called()
 
     def test_windows_hook_keeps_unicode_arguments_without_a_shell_wrapper(self):

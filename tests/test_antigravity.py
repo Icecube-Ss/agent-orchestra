@@ -96,7 +96,8 @@ class Antigravity(unittest.TestCase):
         f.data["rows"]=f.data["rows"][:1]
         f.data["scope"]=dict(default=False,folders={},threads={},triggers=dict(first=False,follow=False))
         f.save()
-        for i,prompt in enumerate(("打开协作设置"," ## 打开协作设置 ","打开协作卡片设置")):
+        commands=("打开协作设置"," ## 打开协作设置 ","打开协作卡片设置","打开写作设置")
+        for i,prompt in enumerate(commands):
             event=f.event(prompt,pos=i+1)
             result=self.handle(event)
             self.assertEqual(result["terminationBehavior"],"terminate")
@@ -105,7 +106,7 @@ class Antigravity(unittest.TestCase):
             self.handle(event)
             self.assertEqual(self.settings.call_count,i+1)
         self.assertEqual(self.handle(f.event("请解释「打开协作设置」",pos=5)),{})
-        self.assertEqual(self.settings.call_count,3)
+        self.assertEqual(self.settings.call_count,len(commands))
         self.settings.side_effect=OSError("private text")
         out=self.handle(f.event("打开协作设置",pos=6))
         self.assertEqual(out["terminationBehavior"],"terminate")
