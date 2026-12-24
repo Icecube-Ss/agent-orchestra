@@ -71,9 +71,12 @@ try {
   assert.match(textOf(await submit(user("cancel"), { turn: 3 })), /不外发/)
   assert.equal(requests.length, 3)
   assert.equal((await submit(user("## 打开协作设置"), { turn: 4 })).kind, "reject")
+  assert.equal((await submit(user("打开写作设置"), { turn: 5 })).kind, "reject")
   assert.equal(requests.length, 3)
+  assert.match(textOf(await submit(user("请解释打开写作设置"), { turn: 6 })), /不外发/)
+  assert.equal(requests.length, 4)
   detach()
-  assert.match(textOf(await submit(user("no provider"), { turn: 5 })), /不外发/)
+  assert.match(textOf(await submit(user("no provider"), { turn: 7 })), /不外发/)
   console.log("DSH SDK OK: root, follow-up, native question, cancel, dedup, skips, settings, no provider")
 } finally {
   await ctx.fiber.dispose()

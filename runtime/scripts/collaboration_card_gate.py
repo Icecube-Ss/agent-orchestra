@@ -2,7 +2,17 @@
 import json
 import os
 from pathlib import Path
+import re
 import uuid, sys
+
+SETTINGS = re.compile(r"(?:#{1,6}[ \t]+)?打开(?:协作(?:卡片)?|写作)设置[。.!！]?")
+
+
+def settings_command(parts):
+    """Only a standalone text command can bypass the normal card decision."""
+    return (len(parts) == 1 and parts[0].get("type", "input_text") in ("input_text", "text")
+            and SETTINGS.fullmatch(parts[0].get("text", "").strip()) is not None)
+
 
 def decision(records, switches=None, steer=False):
     switches=switches or {"first":True,"follow":True,"queue":False,"steer":False}
@@ -38,7 +48,8 @@ def decision(records, switches=None, steer=False):
                 if any(part.get("text","").lstrip().startswith("<send_user_message_question_reply>") for part in parts):
                     if steer and messages: continue
                     return "SKIP"
-                if any(part.get("text","").strip() in ("打开协作设置","打开协作卡片设置") for part in parts):
+                # Records are newest first. Earlier prompts must not suppress a new steer.
+                if messages == 0 and settings_command(parts):
                     return "SKIP"
                 messages += 1
             if "request_user_input_async" in p.get("name","") and not (steer and messages):

@@ -12,7 +12,7 @@ import card_scope
 DB=Path(__file__).with_name("host-turns.sqlite3")
 TITLE=("本轮使用哪种协作模式？选择外部服务会发送必要内容。"
        "OpenAI API和Claude API 可能按量计费，如需修改配置项请在输入框输入：打开协作设置")
-SETTINGS=re.compile(r"(?:#{1,6}[ \t]+)?打开协作(?:卡片)?设置")
+SETTINGS=re.compile(r"(?:#{1,6}[ \t]+)?打开(?:协作(?:卡片)?|写作)设置[。.!！]?")
 MAX_EVENT=1024*1024
 
 

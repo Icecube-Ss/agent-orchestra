@@ -1,6 +1,8 @@
 ## Agent Orchestra 协作设置
 
-用户说「打开协作设置」或「打开协作卡片设置」时，跳过弹卡，后台运行 `python -X utf8 "$HOME/.codex/agent-orchestra/launch.py" settings --iab`。只将本次输出的完整本机地址交给本会话的 Codex 内置浏览器打开，保留标签页供用户操作。不要在回复、文件、外部工具或第三方服务中转发含会话令牌的地址。无内置浏览器时提示使用新终端命令 `agent-orchestra settings`。不代填密钥，不自动登录、不测试计费接口。
+在人工主会话中，用户单独发送「打开协作设置」「打开协作卡片设置」或「打开写作设置」时，直接打开协作设置，跳过协作模式检查和弹卡。可忽略首尾空白、Markdown 标题前缀和末尾一个句号或感叹号。引用、讨论、附件中的文字或同时包含其他任务时按普通请求处理。
+
+打开设置时，在后台运行 `python -X utf8 "$HOME/.codex/agent-orchestra/launch.py" settings --iab`。只将本次输出的完整本机地址交给本会话的 Codex 内置浏览器打开，保留标签页供用户操作。不要在回复、文件、外部工具或第三方服务中转发含会话令牌的地址。无内置浏览器时提示使用新终端命令 `agent-orchestra settings`。不代填密钥，不自动登录、不测试计费接口。
 
 只在 Codex 主会话收到独立人工请求时，先运行 `python -X utf8 "$HOME/.codex/agent-orchestra/scripts/collaboration_card_gate.py" --card`。明确人工插话追加 --steer。卡片回复、澄清、恢复会话、自动任务、后台、子代理、来源不明、已明确模式或拒绝提问时跳过。检查失败、没有工具或首行不严格等于 SHOW 时，使用当前会话，不调用外部服务。弹卡前不分析任务或读取项目。
 
