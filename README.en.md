@@ -14,6 +14,8 @@
 > ```
 >
 > Codex can open the page in its built-in browser. For other clients, see the [setup guide](docs/hosts.md). You can also run `agent-orchestra settings` in a new terminal.
+>
+> The local service starts when you open settings. It stays available while a page is connected and stops about two minutes after you close the last one. Use either entry point above to reopen it.
 
 **V0.4.1 preview** · [CI on three operating systems](https://github.com/Icecube-Ss/agent-orchestra/actions/workflows/portable.yml?query=branch%3Amain) · [Which clients can show the picker?](#supported-clients)
 
@@ -46,7 +48,7 @@ Install **Python 3.10+** and pip. Download the [main branch ZIP](https://github.
 
 | System | Installation | API key storage |
 | --- | --- | --- |
-| Windows | Double-click [install.cmd](install.cmd) and follow the prompts. | Credential Manager |
+| Windows | Double-click [install.cmd](install.cmd). The desktop shortcut is optional. Enter `y` at the final prompt to open settings right away. | Credential Manager |
 | macOS | [Create a virtual environment](docs/install.md#macos-与-linux-安装), install `keyring` and run `install.py`. | Keychain |
 | Linux | Use the [same commands](docs/install.md#macos-与-linux-安装). Unlock your desktop keyring to save keys. | Secret Service |
 

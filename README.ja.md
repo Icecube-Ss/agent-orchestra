@@ -14,6 +14,8 @@
 > ```
 >
 > Codex では内蔵ブラウザーで開けます。ほかのクライアントは[接続ガイド](docs/hosts.md)を参照してください。新しいターミナルで `agent-orchestra settings` を実行しても開けます。
+>
+> 設定を開くとローカルサービスが自動的に起動します。ページが接続されている間は使い続けられ、最後のページを閉じると約 2 分後に終了します。次回も上記の方法で開いてください。
 
 **V0.4.1 試用版** · [3 OS の自動テスト](https://github.com/Icecube-Ss/agent-orchestra/actions/workflows/portable.yml?query=branch%3Amain) · [どのクライアントで自動表示できるか](#対応クライアント)
 
@@ -46,7 +48,7 @@
 
 | OS | インストール方法 | API キーの保存先 |
 | --- | --- | --- |
-| Windows | [install.cmd](install.cmd) をダブルクリックして案内に従います。 | 資格情報マネージャー |
+| Windows | [install.cmd](install.cmd) をダブルクリックします。デスクトップのショートカットは任意です。最後の確認で `y` を入力すると、すぐに設定が開きます。 | 資格情報マネージャー |
 | macOS | [仮想環境を作成](docs/install.md#macos-与-linux-安装)し、`keyring` をインストールして `install.py` を実行します。 | キーチェーン |
 | Linux | [同じコマンド](docs/install.md#macos-与-linux-安装)を使います。キーの保存にはデスクトップのキーリングを解除してください。 | Secret Service |
 

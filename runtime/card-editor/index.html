@@ -626,6 +626,42 @@ for(let n=-7;n<=7;n++){
  $('waveLines').append(curve)
 }
 let token
+// One authenticated, open response per tab. Background tabs and sleeping
+// computers need no polling timer. The browser closes the connection on unload.
+function keepEditorOpen(){
+ let controller,retry,failures=0
+ async function connect(){
+  if(controller)return
+  clearTimeout(retry)
+  const current=controller=new AbortController()
+  let delay=1500
+  try{
+   const res=await fetch('/presence',{headers:{'X-Session':token},cache:'no-store',redirect:'error',signal:current.signal})
+   if(res.status===429)delay=15000
+   else if(!res.ok)return
+   else{
+    failures=0
+    await res.text()
+   }
+  }catch{
+   if(!current.signal.aborted&&++failures>=3){
+    status(bi('连接已关闭。请重新打开协作设置。','Connection closed. Reopen collaboration settings.'),true)
+    return
+   }
+  }finally{
+   if(controller===current)controller=null
+  }
+  if(!current.signal.aborted)retry=setTimeout(connect,delay)
+ }
+ window.addEventListener('pagehide',()=>{
+  clearTimeout(retry)
+  controller?.abort()
+  controller=null
+ })
+ window.addEventListener('pageshow',e=>{if(e.persisted)connect()})
+ connect()
+}
+
 async function openEditor(){
  try {
   const ticket=location.hash.slice(1)
@@ -637,9 +673,10 @@ async function openEditor(){
    sessionStorage.setItem('orchestra',token)
   }else token=sessionStorage.getItem('orchestra')
   if(!token)throw Error()
+  keepEditorOpen()
   await sync(false)
  }catch{
-  status(english?'Open collaboration settings again':'请重新打开协作设置',true)
+  status(english?'Reopen settings from your client or run agent-orchestra settings.':'链接已失效。请重新打开协作设置，或在终端运行 agent-orchestra settings。',true)
  }
 }
 const words=/*dictionary*/{}
