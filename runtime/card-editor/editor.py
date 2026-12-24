@@ -1,9 +1,11 @@
 import json, os, secrets, sys, time, webbrowser, tempfile, hashlib
 import select
+import sqlite3
+import timed_cards
 from pathlib import Path
 from orchestra_core import CHANNELS, SMART, FIXED, role, compile_cards
 import providers, model_settings, signin, external
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler
 
 ROOT = Path(__file__).resolve().parent
 CONFIG = ROOT/'options.json'
@@ -111,13 +113,14 @@ def revision():
 MAX_OPTIONS_BYTES = 256 * 1024
 
 
-class EditorServer(HTTPServer):
+class EditorServer(timed_cards.LoopbackServer):
     """Hold one authenticated response per page without blocking editor requests."""
     close_grace = 120
     max_pages = 4  # Leave HTTP/1 connection slots for reads and saves.
 
     def __init__(self, *args, **kwargs):
         self.pages = set()
+        self.card_pages = {}
         self.last = time.monotonic()
         self.idle_limit = 3600  # Clients without a page connection keep the old limit.
         super().__init__(*args, **kwargs)
@@ -127,19 +130,39 @@ class EditorServer(HTTPServer):
         if request not in self.pages:
             super().shutdown_request(request)
 
+    def notify_cards(self):
+        # Send a change signal only. Menus and decisions need a separate
+        # authenticated request; no editor secrets or task data on this stream.
+        if not self.card_pages:
+            return
+        refs = timed_cards.pending()
+        for sock, previous in list(self.card_pages.items()):
+            if refs == previous:
+                continue
+            try:
+                sock.sendall(b'cards\n')
+                self.card_pages[sock] = refs
+            except OSError:
+                self.card_pages.pop(sock, None)
+                self.pages.discard(sock)
+                self.close_request(sock)
+
     def active(self):
         if self.pages:
             # This is a one-way stream. EOF, errors or extra input end it.
             readable, _, errors = select.select(self.pages, [], self.pages, 0)
             for sock in set(readable + errors):
                 self.pages.remove(sock)
+                self.card_pages.pop(sock, None)
                 self.close_request(sock)
+            self.notify_cards()
             if self.pages:
                 return True
             self.last = time.monotonic()  # Allow reload and back/forward navigation.
         return time.monotonic() - self.last < self.idle_limit
 
     def server_close(self):
+        self.card_pages.clear()
         while self.pages:
             self.close_request(self.pages.pop())
         super().server_close()
@@ -174,6 +197,9 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(b'open\n')
         self.close_connection = True
         server.pages.add(self.connection)
+        if self.headers.get('X-Timed-Cards') == '1' and model_settings.host() == 'Codex':
+            server.card_pages[self.connection] = ()
+            server.timeout = .4
         server.idle_limit = server.close_grace
 
     def do_GET(self):
@@ -181,6 +207,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.hold_page()
         if self.path=='/':
             page=(ROOT/'index.html').read_text(encoding='utf8')
+            page=page.replace('/*timed-cards*/', (ROOT/'timed_cards.js').read_text(encoding='utf8'))
             words=json.loads((ROOT/'en.json').read_text(encoding='utf8'))
             page=page.replace('/*dictionary*/{}',json.dumps(words).replace('<',r'\u003c'))
             if english():
@@ -197,6 +224,22 @@ class Handler(BaseHTTPRequestHandler):
             with external.writing():self.api(True)
         except OSError:self.reply('另一个窗口正在保存，请刷新后重试',409)
     def api(self,save):
+        if self.path == '/timed-cards':
+            if (not self.server.key or self.headers.get('X-Session') != self.server.key
+                    or model_settings.host() != 'Codex'):
+                return self.reply('Session expired', 403)
+            try:
+                if not save:
+                    return self.reply(timed_cards.menus())
+                size = int(self.headers.get('Content-Length', '0'))
+                if not 0 < size <= 128:
+                    return self.reply('Invalid request', 400)
+                data = json.loads(self.rfile.read(size))
+                if not isinstance(data, dict) or type(data.get('choice')) is not int:
+                    return self.reply('Invalid request', 400)
+                return self.reply(timed_cards.read(data.get('id'), data['choice']))
+            except (OSError, ValueError, sqlite3.Error):
+                return self.reply('Card expired or unavailable', 409)
         if self.path=='/open' and save:
             ticket=self.server.ticket
             if not ticket or self.headers.get('X-Session')!=ticket or time.monotonic()>self.server.expires:
@@ -211,7 +254,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             import card_scope
             if self.path=='/usage':
-                import usage, sqlite3
+                import usage
                 if save:return self.reply('GET only',405)
                 try:return self.reply(usage.summary())
                 except sqlite3.Error:return self.reply('Usage database unavailable',503)

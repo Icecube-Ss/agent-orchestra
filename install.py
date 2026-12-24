@@ -98,7 +98,7 @@ def install(home, standalone=False, *, antigravity=None, client=None, mode="chat
     names = ["launch.py", "settings.ico", "scripts/collaboration_card_gate.py"]
     names.extend("card-editor/"+n for n in (
         "antigravity_host.py","client_hosts.py","host_turns.py","host_adapter.py","qwen_hook.py","picker.py","migration.py","bridge.py","usage.py","vault.py","clients.py","orchestra_core.py","external.py","task_input.py","index.html","en.json","editor.py","card_scope.py","model_settings.py",
-        "providers.py","direct.py","subscriptions.py","signin.py","zchannels.py"))
+        "providers.py","direct.py","subscriptions.py","signin.py","zchannels.py","timed_cards.py","timed_cards.js"))
     names.extend(f"adapters/{name}/scripts/invoke.py" for name in ("google-ai","ark-deepseek","zcode-ai"))
     files={Path(n):(SOURCE/n).read_bytes() for n in names}
     files[Path("card-editor/portable.py")]=(SOURCE.parent/"portable.py").read_bytes()
