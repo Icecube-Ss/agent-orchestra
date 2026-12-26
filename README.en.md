@@ -68,7 +68,7 @@ The default installer backs up and updates `~/.codex/AGENTS.md` for your user ac
 
 **Save options** saves the card list and leaves visibility edits in draft. Check the boxes beside cards to [delete several together](docs/gallery.md#批量删除选项). Review their names before confirming. The first option is protected. The list shows the count and [remaining save capacity](docs/install.md#预览与保存).
 
-The [service list](docs/service-sign-in.png) shows the sign-in method and one of three states, **Not configured**, **Disabled** or **Enabled**. OpenAI details distinguish the current session from separate calls. BigModel (mainland China) and Z.AI (international) share the ZCode entry. **Restore defaults** brings back missing built-in entries without changing existing settings or cards.
+Before setup, the [service list](docs/service-sign-in.png) shows only **Not configured**. After setup, it shows the sign-in method followed by **Disabled** or **Enabled**. OpenAI details distinguish the current session from separate calls. BigModel (mainland China) and Z.AI (international) share the ZCode entry. **Restore defaults** brings back missing built-in entries without changing existing settings or cards.
 
 To switch between a subscription and an API key, enable the destination and save. Roles are preserved. **Disabling the service directly removes its cards.** Use **Disable option** to hide a single combination temporarily.
 
@@ -123,9 +123,9 @@ The tests use synthetic messages and local services. **They do not sign in to ev
 
 ## External service usage
 
-**Usage** at the top right covers only calls to external services. The annual heatmap shows today’s local date and totals by default. Hover over any date for details, then move away to return to today. Switch the trend and model breakdown between 7 and 30 days without affecting the annual totals.
+**Usage** at the top right covers only calls to external services. The annual heatmap shows today’s local date and totals by default. Hover over any date for details, then move away to return to today. Choose **Today** for today’s call counts and model shares. **Last 7 days** and **Last 30 days** show daily trends and model shares for the selected period. Annual totals stay the same.
 
-The vertical axis shows the total tokens reported by external services each day. Hover, tap, or use the left and right arrow keys to inspect a date. A dashed amber line marks a day with recorded activity but no reported usage. The illustration uses sample data.
+The area chart plots the total tokens reported by external services each day. The smooth curve passes through each daily total. Hover, tap, or use the left and right arrow keys to inspect a date. A dashed amber line marks a day with recorded activity but no reported usage. The illustration uses sample data.
 
 <picture>
   <source media="(max-width: 600px)" srcset="docs/analytics-en-mobile.png">
