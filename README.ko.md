@@ -76,7 +76,7 @@
 
 ## 예비 모델 설정
 
-1. 서비스 설정에서 **Antigravity**를 선택합니다. 서로 다른 한도를 쓰는 [기본 모델과 예비 모델](docs/gallery.md#模型与额度)을 선택하고 Antigravity 설정을 저장합니다.
+1. 서비스 설정에서 **Antigravity**를 선택합니다. 서로 다른 한도를 쓰는 [기본 모델과 예비 모델](docs/gallery.md#模型与额度)을 선택하고 **Save all** 또는 **Save Antigravity settings**를 누릅니다. **Saved** 행에서 기본 모델을 확인하세요.
 2. 카드의 독립 검토자로 Antigravity를 지정하고 검토 모델 정책을 자동 전환으로 설정합니다.
 
 <p>

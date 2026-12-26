@@ -76,7 +76,7 @@
 
 ## 予備モデルを設定する
 
-1. **Antigravity** の設定で利用枠が異なる[既定モデルと予備モデル](docs/gallery.md#模型与额度)を選び、Antigravity の設定を保存します。
+1. **Antigravity** の設定で利用枠が異なる[既定モデルと予備モデル](docs/gallery.md#模型与额度)を選び、**Save all** または **Save Antigravity settings** をクリックします。**Saved** 欄で既定のモデルを確認してください。
 2. カードの独立レビューに Antigravity を指定し、レビュー用のモデル選択を自動切り替えに設定します。
 
 <p>

@@ -711,9 +711,12 @@ def antigravity_swap(page):
     page.focus("#agSwap")
     page.keyboard.press("Enter")
     assert values()==reversed_pair and "Gemini" in page.inner_text("#poolHelp")
+    assert page.is_enabled("#save") and page.is_disabled("#saveOptions")
+    assert "默认 Claude Opus 5.5 · high" in page.inner_text("#savedModel")
+    assert "默认 Gemini Carbon · low" in page.inner_text("#draftModel")
     assert "Claude Sonnet" in page.locator("#backup option").all_text_contents()
     page.click("#agSwap")
-    assert values()==original and not calls
+    assert values()==original and not calls and page.is_disabled("#save") and page.is_hidden("#draftModel")
     page.select_option("#backup","")
     assert page.is_disabled("#agSwap")
     page.select_option("#backup",alt)
@@ -721,10 +724,13 @@ def antigravity_swap(page):
     page.click("#agSwap")
     with page.expect_response("**/language"):page.click("#language")
     assert page.inner_text("#agSwap")=="Swap primary and backup" and values()==reversed_pair
+    assert "Unsaved" in page.inner_text("#draftModel") and "Primary Gemini Carbon" in page.inner_text("#draftModel")
     assert not calls
     with page.expect_response("**/models"):page.click("#savez")
     assert calls==[dict(action="subscription",service=ag,model=alt,level="low",backup=main,backupLevel="high")]
-    page.wait_for_function("profile.subscriptions.Antigravity.route.model==='Gemini Carbon'")
+    page.locator("#savedModel").filter(has_text="Primary Gemini Carbon").wait_for()
+    assert page.evaluate("profile.subscriptions.Antigravity.route.model")=="Gemini Carbon"
+    assert page.is_hidden("#draftModel") and page.is_disabled("#save")
     with page.expect_response("**/language"):page.click("#language")
     choose("ZCode")
     assert not page.is_visible("#agSwap")
@@ -734,6 +740,8 @@ def antigravity_swap(page):
     assert values()==[main,"medium",alt,"medium"]
     page.evaluate("() => {profile.subscriptions.Antigravity.live=false;routeForm('Antigravity')}")
     assert page.is_disabled("#agSwap") and page.is_disabled("#savez")
+    page.click("#save")
+    assert page.is_visible("#msg.err") and page.is_enabled("#save") and len(calls)==1
     page.evaluate("""() => {
         profile.subscriptions.Antigravity.live=true
         routeForm('Antigravity',false,{model:'Claude Opus 5.5',backup:'Claude Sonnet'})
@@ -742,6 +750,165 @@ def antigravity_swap(page):
     page.unroute("**/models",save)
     page.reload(wait_until="domcontentloaded")
     page.wait_for_selector("#app")
+
+def save_all_models(page,folder,env):
+    """Save through the real editor, reload it, then capture the installed adapter's first model."""
+    options,models=folder/"options.json",folder/"models.json"
+    original=options.read_bytes()
+    writes=[]
+    def track(req):
+        if req.method=="POST" and req.url.endswith(("/models","/options")):
+            writes.append(req.post_data_json)
+    def select(name):
+        page.locator("#picks button").filter(has_text=name).first.click()
+    def reload():
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_selector("#app")
+        select("Antigravity")
+    page.on("request",track)
+    select("Antigravity")
+    assert page.is_enabled("#agSwap") and page.is_disabled("#save")
+    page.click("#agSwap")
+    assert "未保存" in page.inner_text("#msg") and page.is_enabled("#undo")
+    assert page.evaluate("() => !window.dispatchEvent(new Event('beforeunload',{cancelable:true}))")
+    select("ZCode")
+    select("Antigravity")
+    with page.expect_response("**/models"):page.click("#check")
+    page.wait_for_selector("#check:enabled")
+    assert page.input_value("#zmodel")=="Gemini Carbon"
+    assert page.input_value("#backup")=="Claude Opus 5.5"
+    assert not writes
+    with page.expect_response("**/models"):page.press("#save","Enter")
+    page.wait_for_selector("#draftModel",state="hidden")
+    assert page.is_disabled("#save") and options.read_bytes()==original
+    assert writes==[dict(action="subscription",service="Antigravity",model="Gemini Carbon",
+                         level="medium",backup="Claude Opus 5.5",backupLevel="medium")]
+    route=json.loads(models.read_bytes())["routes"]["Antigravity"]
+    assert (route["primaryId"],route["backupId"])==("gemini-4-carbon-medium","claude-opus-5-5-medium")
+    reload()
+    assert page.input_value("#zmodel")=="Gemini Carbon" and page.is_hidden("#draftModel")
+    assert "默认 Gemini Carbon" in page.inner_text("#savedModel")
+    # Stop before run_task can start a real client. Exercise main's normal config lookup.
+    probe="""import runpy
+main=runpy.run_path('invoke.py')['main']
+main.__globals__['run_task']=lambda task,model,fallback:([model,fallback],0)
+raise SystemExit(main())
+"""
+    result=subprocess.run([sys.executable,"-B","-X","utf8","-c",probe],env=env,
+        cwd=folder.parent/"adapters/google-ai/scripts",input=b"example",capture_output=True,check=True,timeout=15)
+    assert json.loads(result.stdout)==["gemini-4-carbon-medium","claude-opus-5-5-medium"]
+
+    # A card-only save must not consume pending model changes or the visibility draft.
+    page.select_option("#effort","low")
+    page.select_option("#backupLevel","high")
+    page.evaluate("() => {state.Antigravity.ok=true;connections()}")
+    page.click("#on")
+    page.uncheck("#trigger-first")
+    page.once("dialog",lambda dialog:dialog.accept())
+    page.click("#saveOptions")
+    page.wait_for_selector("#cardMsg.saved")
+    assert page.is_visible("#draftModel") and "模型" in page.inner_text("#cardMsg")
+    assert len(writes)==2 and set(writes[-1])=={"rows","enabled","scope","rev"}
+    assert page.is_enabled("#save") and page.is_disabled("#saveOptions")
+    assert json.loads(models.read_bytes())["routes"]["Antigravity"]==route
+    select("Claude")
+    page.select_option("#zmodel","sonnet")
+    page.select_option("#effort","high")
+    select("Antigravity")
+    # A failed write keeps that service pending and stops the rest of Save all.
+    def reject(request):
+        request.fulfill(status=400,json="请选择该模型支持的思考强度")
+    page.route("**/models",reject)
+    page.click("#save")
+    page.wait_for_selector("#msg.err")
+    assert "Antigravity" in page.inner_text("#msg") and page.is_visible("#draftModel")
+    assert page.is_enabled("#save") and len(writes)==3
+    page.unroute("**/models",reject)
+    page.click("#save")
+    page.wait_for_selector("#cardMsg.saved")
+    assert [d.get("service") for d in writes[3:]]==["Antigravity","Claude Code",None]
+    assert not json.loads(options.read_bytes())["scope"]["triggers"]["first"]
+    routes=json.loads(models.read_bytes())["routes"]
+    assert routes["Antigravity"]["primaryId"]=="gemini-4-carbon-low"
+    assert routes["Antigravity"]["backupId"]=="claude-opus-5-5-high"
+    assert routes["Claude Code"]["model"]=="sonnet" and routes["Claude Code"]["level"]=="high"
+    assert page.is_disabled("#save") and page.is_hidden("#draftModel")
+    page.click("#clearz")
+    assert page.is_visible("#draftModel")
+    page.click("#undoModel")
+    assert page.input_value("#zmodel")=="Gemini Carbon" and page.is_disabled("#save")
+    page.click("#agSwap")
+    page.click("#undo")
+    assert page.input_value("#zmodel")=="Gemini Carbon" and page.is_disabled("#save")
+    page.remove_listener("request",track)
+    options.write_bytes(original)
+    models.unlink()
+    reload()
+
+
+def save_connected_models(page):
+    """A partial save must not resubmit the successful service, a URL edit or a typed key."""
+    plan="AliBailian Token Plan"
+    profile=page.evaluate("""() => {
+        Object.assign(profile.direct[aliPlan],{configured:true,model:'qwen4-max',effort:'high',
+            backup:'deepseek-v4-pro',backupEffort:'low'})
+        Object.assign(profile,{configured:true,model:'deepseek-v4-1-flash-261214',arkEffort:'high',
+            arkBackup:'doubao-seed-2.1-lite',arkBackupEffort:'low'})
+        fillSettings()
+        return structuredClone(profile)
+    }""")
+    calls=[]
+    def submit(route):
+        data=route.request.post_data_json
+        calls.append(data)
+        assert data["key"]=="" and data["action"] in ("directSave","ark")
+        if data["action"]=="directSave":
+            assert data["service"]==plan and data["url"]==profile["direct"][plan]["url"]
+            for k in ("model","effort","backup","backupEffort"):profile["direct"][plan][k]=data[k]
+        elif len(calls)>2:
+            # First reply deliberately reports success with the old model.
+            profile.update(model=data["model"],arkLevels=data["arkLevels"],arkEffort=data["arkEffort"],
+                           arkBackup=data["backup"],arkBackupEffort=data["backupEffort"])
+        route.fulfill(json=profile)
+    page.route("**/models",submit)
+    def select(provider):
+        page.locator("#picks button").filter(has_text=provider).first.click()
+    select("Alibaba Cloud Model Studio")
+    page.click("#directSwap")
+    page.fill("#directKey","unsaved-key-example")
+    page.click("#save")
+    page.wait_for_selector("#msg.err")
+    assert not calls and "保存接入设置" in page.inner_text("#modelHelp")
+    assert "unsaved-key-example" not in page.inner_text("#modelState")
+    page.click("#undoModel")
+    assert page.input_value("#directKey")=="unsaved-key-example" and page.is_disabled("#save")
+    page.fill("#directKey","")
+    page.click("#directSwap")
+    select("Ark")
+    page.click("#arkSwap")
+    page.fill("#endpoint","https://example.invalid/changed")
+    page.click("#save")
+    page.wait_for_selector("#msg.err")
+    assert not calls and page.is_visible("#draftModel")
+    page.fill("#endpoint",profile["url"])
+    select("Alibaba Cloud Model Studio")
+    assert page.input_value("#directModel")=="deepseek-v4-pro"
+    assert page.input_value("#directEffort")=="low" and page.input_value("#directBackupEffort")=="high"
+    page.click("#save")
+    page.wait_for_selector("#msg.err")
+    assert page.is_hidden("#draftModel") and "已保存" in page.inner_text("#msg")
+    assert "Ark" in page.inner_text("#msg") and page.is_enabled("#save")
+    select("Ark")
+    assert page.is_visible("#draftModel")
+    assert page.input_value("#modelid")=="doubao-seed-2.1-lite"
+    page.click("#save")
+    page.wait_for_selector("#draftModel",state="hidden")
+    assert [d["action"] for d in calls]==["directSave","ark","ark"]
+    assert page.is_disabled("#save") and "doubao-seed-2.1-lite" in page.inner_text("#savedModel")
+    page.unroute("**/models",submit)
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_selector("#app")
+
 
 def editor_controls(page):
     """Mock all connection submissions. A language flip must never submit a draft."""
@@ -856,7 +1023,8 @@ def editor_controls(page):
     def flip(title):
         with page.expect_response("**/language"):
             page.click("#language")
-        page.wait_for_function("t=>document.title===t&&!document.getElementById('language').disabled",arg=title)
+        page.wait_for_selector("#language:enabled")
+        assert page.title()==title
     def confirm(selector,accept=True):
         page.once("dialog",lambda d:d.accept() if accept else d.dismiss())
         page.click(selector)
@@ -952,7 +1120,14 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     env=isolated_env(Path(tmp))
     (folder/"vault.py").write_text("def CredRead(*args):raise FileNotFoundError\n"
                                    "def CredWrite(*args):raise AssertionError\nCredDelete=CredWrite\n",encoding="utf8")
-    server=subprocess.Popen([sys.executable,"-X","utf8",str(folder/"editor.py"),"--serve"],env=env,stdout=subprocess.PIPE)
+    # Supply a fixed catalog in the throwaway editor, never query an installed account.
+    serve="""import editor, subscriptions
+subscriptions.agy=lambda refresh=False: dict(live=True,models={
+    "Claude Opus 5.5":{"medium":"claude-opus-5-5-medium","high":"claude-opus-5-5-high"},
+    "Gemini Carbon":{"medium":"gemini-4-carbon-medium","low":"gemini-4-carbon-low"}})
+editor.serve()
+"""
+    server=subprocess.Popen([sys.executable,"-X","utf8","-c",serve,"--serve"],cwd=folder,env=env,stdout=subprocess.PIPE)
     try:
         url=server.stdout.readline().decode().strip()
         assert url.startswith('http://127.0.0.1:')
@@ -979,6 +1154,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         settings_fields(page,folder)
         model_controls(page,folder)
         antigravity_swap(page)
+        save_all_models(page,folder,env)
+        save_connected_models(page)
         editor_controls(page)
         option_controls(page,folder)
         assert page.inner_text('#usageTab')=='用量概览'
@@ -1148,7 +1325,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             page.set_viewport_size({"width":width,"height":860})
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         assert not errors,errors
-        print("PASS card previews, smooth daily trend, labeled scales, missing data, keyboard and hover, draft key toggles, storage paths, model labels, scoped saves, editor signals, three service states, option action layout, Antigravity model swap, model removal/restore, Token Plan discovery (mocked), draft language changes, headless usage, local day, hover reset, rollover, empty state, live updates, provider names, pending requests, paired titles, pause, manual refresh, recovery, coverage, 7/30 days, widths, English")
+        print("PASS card previews, smooth daily trend, labeled scales, missing data, keyboard and hover, draft key toggles, storage paths, model labels, scoped saves, editor signals, three service states, option action layout, Antigravity swap and Save all through adapter selection, partial save retry, model removal/restore, Token Plan discovery (mocked), draft language changes, headless usage, local day, hover reset, rollover, empty state, live updates, provider names, pending requests, paired titles, pause, manual refresh, recovery, coverage, 7/30 days, widths, English")
         browser.close()
     finally:
         server.terminate()

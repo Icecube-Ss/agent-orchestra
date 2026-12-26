@@ -76,7 +76,7 @@ Pour passer de l’abonnement à la clé API ou inversement, activez le mode sou
 
 ## Configurer un modèle de secours
 
-1. Sélectionnez **Antigravity** dans les services. Choisissez un [modèle principal et un modèle de secours](docs/gallery.md#模型与额度) avec des quotas distincts, puis enregistrez les réglages d’Antigravity.
+1. Sélectionnez **Antigravity** dans les services. Choisissez un [modèle principal et un modèle de secours](docs/gallery.md#模型与额度) avec des quotas distincts, puis cliquez sur **Save all** ou **Save Antigravity settings**. Vérifiez le modèle principal dans la ligne **Saved**.
 2. Désignez Antigravity pour la relecture indépendante et activez le basculement automatique pour ce rôle.
 
 <p>
