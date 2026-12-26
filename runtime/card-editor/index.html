@@ -1135,12 +1135,15 @@ function matchesModel(s,fields,p=profile){
 function needsConnection(s){
  if(s===ark)return !profile.configured||!!$('apikey').value||$('endpoint').value.trim()!==profile.url
  const cfg=profile.direct[s]
- return !!cfg&&(!cfg.configured||!!$('directKey').value||$('directUrl').value.trim()!==(isBailian(s)?aliBase(cfg.url):cfg.url))
+ if(!cfg)return false
+ if(!cfg.configured)return true
+ // Direct services share one form. Switching services discards its unsaved key and URL.
+ return formService===s&&(!!$('directKey').value||$('directUrl').value.trim()!==(isBailian(s)?aliBase(cfg.url):cfg.url))
 }
 function modelIssue(s){
  if(s==='Antigravity'&&!profile.subscriptions[s].live)
   return bi('模型列表不可用，请重新检测后再保存。','Refresh the model list before saving.')
- if(modelDrafts.get(s)?.needsConnection)
+ if(needsConnection(s))
   return bi('请先在此服务确认地址和密钥，点击「保存接入设置」。','Check the URL and key for this service and click “Save connection” first.')
  return ''
 }
@@ -1161,19 +1164,19 @@ function showModelState(){
  $('modelState').hidden=$('setup').hidden||!configured&&!draft
  if($('modelState').hidden)return
  const defaults=client&&!profile.routes?.[pick]&&!(pick==='ZCode'&&(saved.model||saved.level))
- const paired=saved.backup||draft?.fields.backup
+ const paired=saved.backup||draft?.backup
  const label=!configured?bi('当前','Current'):defaults?bi('初始值','Default'):bi('已保存','Saved')
  modelRow($('savedModel'),label,configured?saved:null,paired)
  $('draftModel').hidden=$('undoModel').hidden=$('modelHelp').hidden=!draft
  if(!draft)return
- modelRow($('draftModel'),bi('未保存','Unsaved'),draft.fields,paired)
+ modelRow($('draftModel'),bi('未保存','Unsaved'),draft,paired)
  $('undoModel').textContent=bi('撤销模型修改','Undo model changes')
  $('modelHelp').textContent=modelIssue(pick)||bi('点击下方保存按钮或顶部「一键整体保存」后生效。','Save here or use “Save all” to apply these changes.')
 }
 function stageModel(){
  const fields=modelFields(pick)
  if(matchesModel(pick,fields))modelDrafts.delete(pick)
- else modelDrafts.set(pick,{fields,needsConnection:needsConnection(pick)})
+ else modelDrafts.set(pick,fields)
  $('feedback').textContent=''
  showModelState()
  refreshSaveState()
@@ -1247,7 +1250,7 @@ function backups(model,level){
 function routeForm(service,reset=false,draft){
  routeService=service
  const info=profile.subscriptions[service],ag=service==='Antigravity'
- const r=draft||(reset?(ag?{model:'Claude Opus 5.5',level:'medium',backup:'Gemini Carbon',backupLevel:'medium'}:{}):modelDrafts.get(service)?.fields||info.route)
+ const r=draft||(reset?(ag?{model:'Claude Opus 5.5',level:'medium',backup:'Gemini Carbon',backupLevel:'medium'}:{}):modelDrafts.get(service)||info.route)
  const names=Object.keys(info.models),main=$('zmodel')
  main.replaceChildren(...names.map(v=>new Option(v,v)))
  if(!ag)main.prepend(new Option(L('跟随客户端')+(info.active?' · '+info.active:''),''))
@@ -1709,14 +1712,14 @@ function change(data,msg){
    if(data.action==='directSave'){
     modelDrafts.delete(data.service)
     directForm(pick)
-    state=await (await fetch('/check',{headers:{'X-Session':token}})).json()
+    state=await checkServices()
     render()
    }
    if(data.action==='ark'){
     modelDrafts.delete(ark)
     secondary('ark',profile.arkBackup,profile.arkBackupEffort)
     clearKey('apikey');$('apikey').placeholder=L('已保存，留空沿用原密钥')
-    state=await (await fetch('/check',{headers:{'X-Session':token}})).json()
+    state=await checkServices()
     render()
    }
    if(test){
@@ -1830,7 +1833,7 @@ function directForm(s,keep=false,resetModel=false){
   if(!keep)$('mmRegion').value=cfg.url===mmUrl('io')?'io':'cn'
   $('directModel').setAttribute('list','mmModels')
  }else $('directModel').removeAttribute('list')
- const draft=resetModel?cfg:keep?modelFields(s):modelDrafts.get(s)?.fields||cfg
+ const draft=resetModel?cfg:keep?modelFields(s):modelDrafts.get(s)||cfg
  if(!keep||resetModel)$('directModel').value=draft.model||(draft===cfg&&mini(s)?'MiniMax-M4':'')
  if(!keep)$('directUrl').value=isBailian(s)?aliBase(cfg.url):cfg.url
  $('directUrl').readOnly=!isBailian(s)
@@ -1898,7 +1901,7 @@ function keyModels(){
  const id=$('zkProfile').value
  const models=profile.zkeys[id]?.models||[]
  $('zkModel').replaceChildren(...models.map(m=>new Option(m,m)))
- const selected=modelDrafts.get(zkey)?.fields||profile.zkey
+ const selected=modelDrafts.get(zkey)||profile.zkey
  if(selected?.provider===id&&models.includes(selected.model))$('zkModel').value=selected.model
  $('zkSave').disabled=$('zkModel').disabled=!models.length
 }
@@ -1907,7 +1910,7 @@ function keyForm(){
  $('zkProfile').replaceChildren(...list.map(([id,row],i)=>new Option(row.name+' · '+(i+1),id)))
  if(!list.length)$('zkProfile').add(new Option(bi('未检测到密钥配置','No API key profile found'),''))
  $('zkProfile').disabled=!list.length
- const selected=modelDrafts.get(zkey)?.fields||profile.zkey
+ const selected=modelDrafts.get(zkey)||profile.zkey
  if(profile.zkeys[selected?.provider])$('zkProfile').value=selected.provider
  keyModels()
 }
@@ -2149,13 +2152,16 @@ function setChannel(target,enable){
  }else if(previous!==target||!disableServices([target]))return
  render()
 }
+async function checkServices(){
+ const res=await fetch('/check',{headers:{'X-Session':token}})
+ if(!res.ok)throw Error(L('检测失败，请重新打开设置'))
+ return res.json()
+}
 $('check').onclick=async()=>{
  showStorage()
  saveButtons(true);$('panel').inert=true;$('app').inert=true;$('check').disabled=true;$('check').textContent=L('检测中…')
  try{
- const res=await fetch('/check',{headers:{'X-Session':token}})
- if(!res.ok)throw Error()
- state=await res.json();formService=''
+ state=await checkServices();formService=''
  const rr=await fetch('/models',{headers:{'X-Session':token}})
  if(rr.ok){profile=await rr.json();if(english&&profile.host===services[0])profile.host=L(profile.host);routeService=''}
  render();status(dirty()?L('检查完成，有未保存修改'):L('已检测本机配置，未发起推理'))
@@ -2664,7 +2670,7 @@ async function saveOneModel(service){
 }
 async function sync(save,{cardsOnly=false,onlyModel=''}={}){
  if(busy)return
- const models=onlyModel?[[onlyModel,{fields:modelFields(onlyModel)}]]:save&&!cardsOnly?[...modelDrafts]:[]
+ const models=onlyModel?[[onlyModel,modelFields(onlyModel)]]:save&&!cardsOnly?[...modelDrafts]:[]
  const writeOptions=save&&!onlyModel&&(cardsOnly||optionsDirty())
  const pendingScope=cardsOnly?scope:null
  const previous=cardsOnly?JSON.parse(base):null
@@ -2673,7 +2679,7 @@ async function sync(save,{cardsOnly=false,onlyModel=''}={}){
  if(cardsOnly&&JSON.stringify(enabled)!==JSON.stringify(previous.enabled)&&
     !confirm(bi('服务启用状态也有变化。一起保存服务状态与卡片选项吗？弹卡范围保持不变。','Service activation has changed. Save those changes with the card options? Card visibility will stay unchanged.')))return
  const saved=[]
- let saving=''
+ let saving='',checking=false
  busy=true;status(save?L('正在保存…'):L('正在检查本机接入…'));saveButtons(true);$('app').inert=true;$('connections').inert=$('scopeBox').inert=true
  try{
  // Separate files and credential stores: acknowledge only confirmed writes.
@@ -2682,11 +2688,16 @@ async function sync(save,{cardsOnly=false,onlyModel=''}={}){
   const issue=modelIssue(s)
   if(issue){saving=s;throw Error(issue)}
  }
- for(const [s,{fields}] of models){
+ for(const [s,fields] of models){
   saving=s
   await saveModel(s,fields)
   saved.push(s)
   saving=''
+  if(s===zkey){
+   checking=true
+   state=await checkServices()
+   checking=false
+  }
  }
  if(saved.length){
   resetTest()
@@ -2736,8 +2747,13 @@ async function sync(save,{cardsOnly=false,onlyModel=''}={}){
  }
  }catch(e){
   if(saved.length)render(true)
-  const reason=e instanceof TypeError?L('连接已关闭，请重新打开快捷方式'):localizedError(e.message)
   const done=saved.length?bi('已保存 ','Saved ')+saved.join(', ')+bi('。',' · '):''
+  if(checking){
+   const pending=dirty()?bi('其余修改尚未保存。','Other changes are still pending. '):''
+   status(done+pending+bi('服务状态未刷新，请点击「重新检测」。','Service status was not refreshed. Click “Check again”.'),true)
+   return
+  }
+  const reason=e instanceof TypeError?L('连接已关闭，请重新打开快捷方式'):localizedError(e.message)
   const failed=saving?saving+bi(' 未保存。',' not saved. '):saved.length?bi('卡片设置未保存。','Card settings not saved. '):''
   if(saving===pick)$('feedback').textContent=failed+reason
   status(done+failed+reason,true)

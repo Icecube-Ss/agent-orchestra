@@ -846,6 +846,36 @@ raise SystemExit(main())
     reload()
 
 
+def save_zcode_profile(page,folder):
+    """A first profile save should enable the local controls without a manual recheck."""
+    models=folder/"models.json"
+    for button,failed_check in (("#zkSave",False),("#save",False),("#save",True)):
+        page.locator("#picks button").filter(has_text="ZCode").click()
+        page.click("#tabKey")
+        assert page.is_disabled("#on")
+        page.select_option("#zkModel","glm-test-2")
+        if failed_check:
+            page.route("**/check",lambda route:route.fulfill(status=503,json="unavailable"),times=1)
+        page.click(button)
+        if failed_check:
+            page.wait_for_selector("#msg.err")
+            assert "已保存" in page.inner_text("#msg") and "重新检测" in page.inner_text("#msg")
+            assert page.is_disabled("#save") and page.is_hidden("#draftModel")
+            page.click("#check")
+            page.wait_for_selector("#check:enabled")
+        else:
+            page.wait_for_selector("#cardMsg.saved")
+        assert json.loads(models.read_bytes())["zkey"]==dict(provider="bigmodel-api",model="glm-test-2")
+        assert page.is_enabled("#on") and page.get_attribute("#on","aria-pressed")=="false"
+        page.once("dialog",lambda dialog:dialog.accept())
+        page.click("#on")
+        assert page.is_enabled("#pair") and page.is_enabled("#solo")
+        page.click("#undo")
+        models.unlink()
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_selector("#app")
+
+
 def save_connected_models(page):
     """A partial save must not resubmit the successful service, a URL edit or a typed key."""
     plan="AliBailian Token Plan"
@@ -882,8 +912,12 @@ def save_connected_models(page):
     assert "unsaved-key-example" not in page.inner_text("#modelState")
     page.click("#undoModel")
     assert page.input_value("#directKey")=="unsaved-key-example" and page.is_disabled("#save")
-    page.fill("#directKey","")
     page.click("#directSwap")
+    # Changing services clears the replacement key, but retains the model draft.
+    select("Claude")
+    select("Alibaba Cloud Model Studio")
+    assert not page.input_value("#directKey") and page.is_visible("#draftModel")
+    assert "保存接入设置" not in page.inner_text("#modelHelp")
     select("Ark")
     page.click("#arkSwap")
     page.fill("#endpoint","https://example.invalid/changed")
@@ -1121,7 +1155,10 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     (folder/"vault.py").write_text("def CredRead(*args):raise FileNotFoundError\n"
                                    "def CredWrite(*args):raise AssertionError\nCredDelete=CredWrite\n",encoding="utf8")
     # Supply a fixed catalog in the throwaway editor, never query an installed account.
-    serve="""import editor, subscriptions
+    serve="""import editor, subscriptions, clients, zchannels
+clients.zcode=lambda:True
+zchannels.config=lambda:{"providerConfigRules":{"providerRules":[
+    {"providerId":"bigmodel-api","config":{"modelOrder":["glm-test-1","glm-test-2"]}}]}}
 subscriptions.agy=lambda refresh=False: dict(live=True,models={
     "Claude Opus 5.5":{"medium":"claude-opus-5-5-medium","high":"claude-opus-5-5-high"},
     "Gemini Carbon":{"medium":"gemini-4-carbon-medium","low":"gemini-4-carbon-low"}})
@@ -1155,6 +1192,7 @@ editor.serve()
         model_controls(page,folder)
         antigravity_swap(page)
         save_all_models(page,folder,env)
+        save_zcode_profile(page,folder)
         save_connected_models(page)
         editor_controls(page)
         option_controls(page,folder)
