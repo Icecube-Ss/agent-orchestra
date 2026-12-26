@@ -185,6 +185,78 @@ class Metering(unittest.TestCase):
         self.assertEqual(sum(r["failures"] for r in rows),2)
         self.assertEqual(sum(r["tokens"] or 0 for r in rows),11)
 
+    def test_antigravity_low_credits_switches_once_across_pools(self):
+        ag = self.adapter("google-ai")
+        ag.CLI = "example"
+        primary, backup = ag.DEFAULT_MODEL, ag.FALLBACK_MODEL
+        message = "Your AI credits balance is too low to continue."
+        failure = reply(status="ERROR", error=message, response="", finished_reason="error")
+        failure.returncode = 1
+        failure.stderr = (
+            f"error: {message}\n"
+            'AGY_ERROR: {"status":"RESOURCE_EXHAUSTED","error_code":429,"retryable":false}\n'
+        ).encode()
+        success = reply(status="SUCCESS", response="done")
+
+        def dispatch(args, replies, expected, exit_code):
+            output = io.StringIO()
+            with (
+                patch.object(sys, "argv", ["adapter", *args]),
+                patch.object(task_input, "read_task", return_value="example"),
+                patch.object(subprocess, "run", side_effect=replies) as run,
+                patch.object(sys, "stderr", io.TextIOWrapper(io.BytesIO())),
+                redirect_stdout(output),
+            ):
+                self.assertEqual(ag.main(), exit_code)
+            commands = [call.args[0] for call in run.call_args_list]
+            self.assertEqual([cmd[cmd.index("--model") + 1] for cmd in commands], expected)
+            data = json.loads(output.getvalue())
+            self.assertEqual(data["requested_model"], expected[0])
+            self.assertEqual(data["selected_model"], expected[-1])
+            if len(expected) == 2:
+                self.assertEqual(data["fallback_reason"], "quota_exhausted")
+                self.assertIn(ag.CONTINUE, commands[1][-1])
+            else:
+                self.assertNotIn("fallback_reason", data)
+
+        dispatch([], [failure, success], [primary, backup], 0)
+        dispatch(["--card-policy", "smart"], [failure, success], [primary, backup], 0)
+        dispatch(["--card-policy", "smart"], [failure, failure], [primary, backup], 1)
+        dispatch(["--card-policy", "main"], [failure], [primary], 1)
+        dispatch(["--card-policy", "alt"], [failure], [backup], 1)
+        dispatch(["--model", primary], [failure], [primary], 1)
+
+        # A same-pool backup must not cause a second attempt.
+        config = self.home / "card-editor" / "models.json"
+        config.parent.mkdir()
+        route = {"primaryId": primary, "backupId": "claude-other"}
+        config.write_text(json.dumps({"routes": {"Antigravity": route}}), encoding="utf-8")
+        dispatch([], [failure], [primary], 1)
+
+    def test_antigravity_credit_error_requires_both_signals(self):
+        ag = self.adapter("google-ai")
+        message = "Your AI credits balance is too low to continue."
+        detail = {"status": "RESOURCE_EXHAUSTED", "error_code": 429}
+        error = {"status": "ERROR", "error": message}
+        for data, meta in [
+            (dict(error, status="SUCCESS"), detail),
+            (dict(error, error="Rate limit exceeded"), detail),
+            (dict(error, error="Resource has been exhausted (e.g. check quota)."), detail),
+            (dict(error, error="Network error", response=message), detail),
+            (dict(error, error={"message": "Timeout"}), detail),
+            (error, dict(detail, error_code=503)),
+            (error, dict(detail, status="UNAVAILABLE")),
+            (error, None),
+            (error, []),
+        ]:
+            with self.subTest(data=data, meta=meta):
+                result = reply(**data)
+                result.stderr = b"" if meta is None else b"AGY_ERROR: " + json.dumps(meta).encode()
+                self.assertFalse(ag.quota_error(data, result))
+        result = reply(**error)
+        result.stderr = b'AGY_ERROR: {"status":"RESOURCE_EXHAUSTED","error_code":429'
+        self.assertFalse(ag.quota_error(error, result))
+
     def test_official_http_services_and_discovery(self):
         def reply_http(*args,**kwargs):
             result=io.BytesIO(json.dumps(dict(
