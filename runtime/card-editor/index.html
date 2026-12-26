@@ -203,6 +203,14 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 <div class="bar"><h2 id="provider"></h2><button type="button" id="on" aria-describedby="local">启用服务</button></div>
 <div id="connectionMode" role="note" hidden><strong></strong><span></span></div>
 <p id="customMeta" hidden></p><button id="editExt" hidden></button><p id="apiOnlyNote" hidden><span class="keyOnly" id="keyOnlyLabel"></span><span id="keyOnlyHelp"></span></p><p id="local" role="status"></p><button id="cliDetails" hidden></button><div id="setup">
+<div id="modelState" hidden>
+<div role="status" aria-atomic="true">
+<div id="savedModel"><strong></strong><span></span><span></span></div>
+<div id="draftModel" hidden><strong></strong><span></span><span></span></div>
+<small id="modelHelp" hidden></small>
+</div>
+<button type="button" id="undoModel" hidden></button>
+</div>
 <div id="zkBox" hidden>
 <label for="zkProfile">ZCode 密钥配置</label><select id="zkProfile"></select>
 <label for="zkModel">模型 ID</label><select id="zkModel"></select>
@@ -220,7 +228,7 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 <div id="directAlternate" hidden>
 <div class="cols"><div><label for="directBackupSelect">备选模型</label><select id="directBackupSelect"></select><input hidden id="directBackup" autocomplete="off" spellcheck="false" aria-label="模型 ID" placeholder="模型 ID"></div><div><label for="directBackupEffort">备选思考强度</label><select id="directBackupEffort"></select></div></div>
 <button id="directSwap" type="button">互换主备模型</button>
-<small>同时互换模型和思考强度，保存接入设置后生效。额度用尽时不会自动重试。</small></div>
+<small>同时互换模型和思考强度，保存后生效。额度用尽时不会自动重试。</small></div>
 <small>各模型支持的档位不同。请按官方模型文档选择，不确定时保留自动。</small>
 <div class="bar endpointBar"><label id="directUrlLabel" for="directUrl">接口地址</label><button type="button" id="aliAddress" hidden></button></div><input id="directUrl" type="url" aria-describedby="directHint" spellcheck="false">
 <small id="directHint"></small>
@@ -238,9 +246,9 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 <div id="arkLevels" class="row" role="group" aria-label="支持的思考强度"></div>
 <small id="arkHelp" aria-live="polite"></small>
 <button id="arkSwap" type="button">互换主备模型</button>
-<small>同时互换模型和思考强度，保存接入设置后生效。额度用尽时不会自动重试。</small></div>
+<small>同时互换模型和思考强度，保存后生效。额度用尽时不会自动重试。</small></div>
 <label for="endpoint">接口地址</label><input type="url" id="endpoint" spellcheck="false">
-<small>仅支持 Ark 北京区域 Chat 接口。模型商名称自动保存，其他参数需单独保存。</small>
+<small>仅支持 Ark 北京区域 Chat 接口。模型商名称自动保存，地址和密钥请在此单独保存。</small>
 <label for="apikey">API Key</label><div class="keyrow"><span class="keyField"><input type="password" id="apikey" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false"></span><button id="testkey">测试连接</button></div>
 <div class="actions"><button class="apply" id="saveark">保存接入设置</button><button id="clearark">取消修改</button></div>
 </div>
@@ -565,6 +573,19 @@ section{border:1px solid var(--edge);border-radius:16px;padding:20px;box-shadow:
 #modelSource{color:var(--note);font-size:.875rem;flex:1 1 180px}
 #fetchPlanModels{color:var(--accent);font-weight:600}
 #setup .modelNotice{color:var(--note);margin:0 0 8px;overflow-wrap:anywhere}
+#modelState{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0;padding-block:10px;border-block:1px solid var(--edge);font-size:.9rem}
+#modelState>[role=status]{flex:1 1 23rem;min-width:0;overflow-wrap:anywhere;container-type:inline-size}
+#savedModel,#draftModel{display:grid;grid-template-columns:4em 1fr 1fr;gap:2px 10px;color:var(--note)}
+#modelState strong{font-weight:600}
+#modelState span:nth-child(2):has(+[hidden]){grid-column:2/-1}
+#draftModel{color:var(--ink);margin-top:6px}
+#draftModel strong{color:var(--accent)}
+#undoModel{font-size:.875rem}
+@container (max-width:32rem){
+ #savedModel,#draftModel{grid-template-columns:4em 1fr}
+ #modelState span{grid-column:2}
+}
+header #msg{max-width:min(26rem,100%);overflow-wrap:anywhere}
 .modelPopup{position:fixed;z-index:20;margin:0;border:1px solid var(--line);border-radius:12px;padding:6px;background:var(--panel);color:var(--ink);box-shadow:0 6px 24px rgb(10 20 40 / .2);overflow:auto;overscroll-behavior:contain;max-width:calc(100vw - 16px)}
 .modelPopup button{display:flex;gap:8px;align-items:center;text-align:left;overflow-wrap:anywhere;min-width:0;border-color:transparent;border-radius:8px;padding-inline:10px;background:transparent;line-height:1.35}
 .modelPopup button:focus-visible{outline-offset:-3px}
@@ -1091,6 +1112,83 @@ function visible(x){
  return t
 }
 let routeService=''
+// Keep per-channel model edits in memory. A draft never contains a key or URL.
+const modelDrafts=new Map()
+function modelFields(s){
+ if(s===zkey)return {provider:$('zkProfile').value,model:$('zkModel').value}
+ if(s===ark)return {model:$('modelid').value.trim(),arkLevels:arkLevels(),arkEffort:$('arkEffort').value,...backupData('ark')}
+ if(profile.direct[s])return {model:$('directModel').value.trim(),effort:$('directEffort').value,
+  ...($('directAlternate').hidden?{}:backupData('direct'))}
+ return {model:$('zmodel').value,level:$('effort').value,
+  ...(s==='ZCode'?{}:{backup:$('backup').value,backupLevel:$('backupLevel').value})}
+}
+function savedFields(s,p=profile){
+ if(s===zkey)return p.zkey||{}
+ if(s===ark)return {model:p.model,arkLevels:p.arkPresets[p.model]||p.arkLevels||[],arkEffort:p.arkEffort,
+  backup:p.arkBackup,backupEffort:p.arkBackupEffort}
+ return p.subscriptions[s]?.route||p.direct[s]||{}
+}
+function matchesModel(s,fields,p=profile){
+ const saved=savedFields(s,p)
+ return Object.keys(fields).every(k=>JSON.stringify(fields[k])===JSON.stringify(saved[k]??''))
+}
+function needsConnection(s){
+ if(s===ark)return !profile.configured||!!$('apikey').value||$('endpoint').value.trim()!==profile.url
+ const cfg=profile.direct[s]
+ if(!cfg)return false
+ if(!cfg.configured)return true
+ // Direct services share one form. Switching services discards its unsaved key and URL.
+ return formService===s&&(!!$('directKey').value||$('directUrl').value.trim()!==(isBailian(s)?aliBase(cfg.url):cfg.url))
+}
+function modelIssue(s){
+ if(s==='Antigravity'&&!profile.subscriptions[s].live)
+  return bi('模型列表不可用，请重新检测后再保存。','Refresh the model list before saving.')
+ if(needsConnection(s))
+  return bi('请先在此服务确认地址和密钥，点击「保存接入设置」。','Check the URL and key for this service and click “Save connection” first.')
+ return ''
+}
+function modelRow(row,label,r,paired){
+ const [state,main,backup]=row.children
+ const describe=(name,level)=>[name,level].filter(Boolean).join(' · ')
+ state.textContent=label
+ const name=r?.model||(profile.subscriptions[pick]?L('跟随客户端'):bi('未选择','Not selected'))
+ const first=pick===zkey?describe(profile.zkeys[r?.provider]?.name,name):describe(name,r?.level||r?.effort||r?.arkEffort)
+ main.textContent=!r?bi('未配置','Not configured'):paired?bi('默认 ','Primary ')+first:first
+ backup.hidden=!r||!paired
+ backup.textContent=backup.hidden?'':r.backup?bi('备选 ','Backup ')+describe(r.backup,r.backupLevel||r.backupEffort):L('不启用备选')
+}
+function showModelState(){
+ const draft=modelDrafts.get(pick),saved=savedFields(pick)
+ const client=!!profile.subscriptions[pick]
+ const configured=client||(pick===zkey?saved.model:pick===ark?profile.configured:profile.direct[pick]?.configured)
+ $('modelState').hidden=$('setup').hidden||!configured&&!draft
+ if($('modelState').hidden)return
+ const defaults=client&&!profile.routes?.[pick]&&!(pick==='ZCode'&&(saved.model||saved.level))
+ const paired=saved.backup||draft?.backup
+ const label=!configured?bi('当前','Current'):defaults?bi('初始值','Default'):bi('已保存','Saved')
+ modelRow($('savedModel'),label,configured?saved:null,paired)
+ $('draftModel').hidden=$('undoModel').hidden=$('modelHelp').hidden=!draft
+ if(!draft)return
+ modelRow($('draftModel'),bi('未保存','Unsaved'),draft,paired)
+ $('undoModel').textContent=bi('撤销模型修改','Undo model changes')
+ $('modelHelp').textContent=modelIssue(pick)||bi('点击下方保存按钮或顶部「一键整体保存」后生效。','Save here or use “Save all” to apply these changes.')
+}
+function stageModel(){
+ const fields=modelFields(pick)
+ if(matchesModel(pick,fields))modelDrafts.delete(pick)
+ else modelDrafts.set(pick,fields)
+ $('feedback').textContent=''
+ showModelState()
+ refreshSaveState()
+}
+// Listen after dependent menus have rebuilt their choices and reasoning levels.
+$('setup').addEventListener('change',e=>{
+ if(e.target.closest('#zbox,#zkBox,#arkLevels')||['arkEffort','arkBackupEffort','directEffort','directBackupEffort'].includes(e.target.id))stageModel()
+})
+$('setup').addEventListener('input',e=>{
+ if(['modelid','arkBackup','directModel','directBackup'].includes(e.target.id))stageModel()
+ else if(modelDrafts.has(pick)&&['apikey','directKey','endpoint','directUrl'].includes(e.target.id))stageModel()
+})
 function setLevels(field,name,value){
  const info=profile.subscriptions[routeService], el=$(field)
  const levels=info.models[name]||[]
@@ -1122,7 +1220,7 @@ $('agSwap').onclick=()=>{
  const draft={model:$('backup').value,level:$('backupLevel').value,
   backup:$('zmodel').value,backupLevel:$('effort').value}
  routeForm('Antigravity',false,draft)
- $('feedback').textContent=bi('已互换模型和思考强度，点击「保存 Antigravity 设置」生效。','Models and reasoning levels swapped. Save Antigravity settings to apply.')
+ stageModel()
 }
 function backups(model,level){
  const info=profile.subscriptions[routeService],main=$('zmodel').value||info.active
@@ -1152,7 +1250,7 @@ function backups(model,level){
 function routeForm(service,reset=false,draft){
  routeService=service
  const info=profile.subscriptions[service],ag=service==='Antigravity'
- const r=draft||(reset?(ag?{model:'Claude Opus 5.5',level:'medium',backup:'Gemini Carbon',backupLevel:'medium'}:{}):info.route)
+ const r=draft||(reset?(ag?{model:'Claude Opus 5.5',level:'medium',backup:'Gemini Carbon',backupLevel:'medium'}:{}):modelDrafts.get(service)||info.route)
  const names=Object.keys(info.models),main=$('zmodel')
  main.replaceChildren(...names.map(v=>new Option(v,v)))
  if(!ag)main.prepend(new Option(L('跟随客户端')+(info.active?' · '+info.active:''),''))
@@ -1170,8 +1268,8 @@ $('zmodel').onchange=()=>{
  backups($('backup').value,$('backupLevel').value)
 }
 $('backup').onchange=()=>{setLevels('backupLevel',$('backup').value,'');updateAgSwap()}
-$('clearz').onclick=()=>{routeForm(routeService,true);$('feedback').textContent=L('保存后恢复默认设置')}
-$('savez').onclick=()=>change({action:'subscription',service:routeService,model:$('zmodel').value,level:$('effort').value,...(routeService==='ZCode'?{}:{backup:$('backup').value,backupLevel:$('backupLevel').value})},routeService+L(' 设置已保存'))
+$('clearz').onclick=()=>{routeForm(routeService,true);stageModel()}
+$('savez').onclick=()=>saveOneModel(routeService)
 function arkLevels(){
  return Array.from($('arkLevels').querySelectorAll('input:checked'),el=>el.value)
 }
@@ -1524,7 +1622,7 @@ function secondary(prefix,model='',effort='',choices=Object.keys(profile.arkName
   }
   main.value=next
   refresh(oldLevel);sync()
-  $('feedback').textContent=bi('已互换，点击「保存接入设置」生效。','Swapped. Save connection settings to apply.')
+  stageModel()
  }
  refresh(effort)
 }
@@ -1574,6 +1672,24 @@ function resetTest(){
 }
 for(const event of ['input','change'])$('setup').addEventListener(event,resetTest)
 for(const id of ['clearark','directCancel','arkSwap','directSwap','check'])$(id).addEventListener('click',resetTest)
+async function postModel(data){
+ const res=await fetch('/models',{method:'POST',headers:{'X-Session':token,'Content-Type':'application/json'},body:JSON.stringify(data)})
+ const result=await res.json()
+ if(!res.ok)throw Error(result)
+ if(english&&result.host===services[0])result.host=L(result.host)
+ return result
+}
+// Reuse the connection's saved endpoint and credential. No test or key replacement.
+async function saveModel(service,fields){
+ const data=service===zkey?{action:'zkey'}:
+  service===ark?{action:'ark',key:'',url:profile.url}:
+  profile.direct[service]?{action:'directSave',service,key:'',url:profile.direct[service].url}:
+  {action:'subscription',service}
+ const result=await postModel({...data,...fields})
+ if(!matchesModel(service,fields,result))throw Error(bi('未能确认已保存的模型，请重新检测。','Could not verify the saved model. Refresh and try again.'))
+ profile=result
+ modelDrafts.delete(service)
+}
 function change(data,msg){
  const test=data.action==='directTest'||data.action==='test'
  const version=++testVersion
@@ -1581,10 +1697,7 @@ function change(data,msg){
  chain=chain.then(async()=>{
   $('feedback').textContent=test?'':L('处理中…')
   try{
-   const res=await fetch('/models',{method:'POST',headers:{'X-Session':token,'Content-Type':'application/json'},body:JSON.stringify(data)})
-   const result=await res.json()
-   if(!res.ok)throw Error(result)
-   profile=result;if(english&&profile.host===services[0])profile.host=L(profile.host)
+   profile=await postModel(data)
    if(!test)showStorage()
    if(data.action==='vendor'){
     if($('vendor').value.trim()===data.vendor.trim())$('vendor').value=profile.vendor
@@ -1596,16 +1709,17 @@ function change(data,msg){
     cardLabelHint('direct')
     render()
    }
-   if(data.action==='directSave'||data.action==='zkey'){
+   if(data.action==='directSave'){
+    modelDrafts.delete(data.service)
     directForm(pick)
-    state=await (await fetch('/check',{headers:{'X-Session':token}})).json()
+    state=await checkServices()
     render()
    }
-   if(data.action==='subscription')render(true)
    if(data.action==='ark'){
+    modelDrafts.delete(ark)
     secondary('ark',profile.arkBackup,profile.arkBackupEffort)
     clearKey('apikey');$('apikey').placeholder=L('已保存，留空沿用原密钥')
-    state=await (await fetch('/check',{headers:{'X-Session':token}})).json()
+    state=await checkServices()
     render()
    }
    if(test){
@@ -1621,14 +1735,18 @@ function change(data,msg){
  return chain
 }
 $('vendor').onchange=()=>change({action:'vendor',vendor:$('vendor').value},L('模型商名称已自动保存'))
-$('clearark').onclick=()=>{fillSettings();$('feedback').textContent=L('已还原未保存的接口设置')}
+$('clearark').onclick=()=>{
+ modelDrafts.delete(ark)
+ fillSettings();showModelState();refreshSaveState()
+ $('feedback').textContent=L('已还原未保存的接口设置')
+}
 for(const [id,action] of [['testkey','test'],['saveark','ark']])$(id).onclick=async()=>{
  const key=$('apikey').value
  if(action==='test')resetTest()
  if(action==='test'&&!confirm(L('将向 Ark 发送一次简短测试请求，可能按量计费。继续吗？')))return
  if(action==='ark'&&key&&profile.configured&&!confirm(L('替换本机保存的 Ark 密钥？')))return
  $('arkbox').inert=true
- try{await change({action,key,...backupData('ark'),arkLevels:arkLevels(),arkEffort:$('arkEffort').value,url:$('endpoint').value,model:$('modelid').value},L('接入设置已保存'))}
+ try{await change({action,key,url:$('endpoint').value,...modelFields(ark)},L('接入设置已保存'))}
  finally{$('arkbox').inert=false}
 }
 let expandedCLI=false,formService=''
@@ -1657,6 +1775,7 @@ $('mmRegion').onchange=()=>{
  $('directUrl').value=mmUrl($('mmRegion').value)
  clearKey('directKey')
  $('directKey').placeholder=L('输入 API Key')
+ if(modelDrafts.has(pick))stageModel()
 }
 function aliHints(){
  const plan=pick===aliPlan,active=channel(bailian)
@@ -1696,7 +1815,7 @@ $('aliAddress').onclick=()=>{
   $('directUrl').oninput()
  }
 }
-function directForm(s,keep=false){
+function directForm(s,keep=false,resetModel=false){
  formService=s
  const cfg=profile.direct[s]
  if(!keep){
@@ -1714,10 +1833,9 @@ function directForm(s,keep=false){
   if(!keep)$('mmRegion').value=cfg.url===mmUrl('io')?'io':'cn'
   $('directModel').setAttribute('list','mmModels')
  }else $('directModel').removeAttribute('list')
- if(!keep){
-  $('directModel').value=cfg.model||(mini(s)?'MiniMax-M4':'')
-  $('directUrl').value=isBailian(s)?aliBase(cfg.url):cfg.url
- }
+ const draft=resetModel?cfg:keep?modelFields(s):modelDrafts.get(s)||cfg
+ if(!keep||resetModel)$('directModel').value=draft.model||(draft===cfg&&mini(s)?'MiniMax-M4':'')
+ if(!keep)$('directUrl').value=isBailian(s)?aliBase(cfg.url):cfg.url
  $('directUrl').readOnly=!isBailian(s)
  $('directUrlLabel').textContent=isBailian(s)?'Base URL':L('接口地址')
  $('aliAddress').hidden=!isBailian(s)
@@ -1728,7 +1846,6 @@ function directForm(s,keep=false){
   $('directHint').textContent=bi('站点须与密钥一致。模型以账号权限为准，其他模型请保留自动强度。','Match the site to your key. Check model access and use Auto for unlisted models.')
   if(!cfg.configured)$('directKey').placeholder=s===mmPlan?'sk-cp…':bi('普通 API Key','Regular API key')
  }
- const draft=keep?{effort:$('directEffort').value,...backupData('direct')}:cfg
  const choices=isBailian(s)?Object.keys(profile.arkNames):mini(s)?['low','medium','high','xhigh','max']:['none','low','high','max']
  $('directEffort').replaceChildren(new Option(L('自动（跟随服务商默认值）'),''),...choices.map(v=>new Option(L(profile.arkNames[v])+' · '+v,v)))
  $('directEffort').value=draft.effort
@@ -1746,7 +1863,11 @@ function directForm(s,keep=false){
  if(!$('directAlternate').hidden)secondary('direct',draft.backup,draft.backupEffort,choices)
 
 }
-$('directCancel').onclick=()=>{directForm(pick);$('feedback').textContent=L('已取消修改')}
+$('directCancel').onclick=()=>{
+ modelDrafts.delete(pick)
+ directForm(pick);showModelState();refreshSaveState()
+ $('feedback').textContent=L('已取消修改')
+}
 for(const action of ['directTest','directSave'])$(action).onclick=async()=>{
  const service=pick,key=$('directKey').value
  if(action==='directTest'){
@@ -1756,7 +1877,7 @@ for(const action of ['directTest','directSave'])$(action).onclick=async()=>{
  }
  if(action==='directSave'&&key&&profile.direct[service].configured&&!confirm(L('替换 ')+service+L(' 的已保存密钥？')))return
  $('panel').inert=true
- try{await change({action,service,key,...($('directAlternate').hidden?{}:backupData('direct')),url:$('directUrl').value,model:$('directModel').value,effort:$('directEffort').value},L('接入设置已保存'))}
+ try{await change({action,service,key,url:$('directUrl').value,...modelFields(service)},L('接入设置已保存'))}
  finally{$('panel').inert=false}
 }
 function translateConnection(){
@@ -1765,7 +1886,7 @@ function translateConnection(){
  $('feedback').textContent=''
  showTest($('connectionResult').dataset.state,testError)
  if($('loginState').dataset.status)loginMessage($('loginState').dataset.status)
- if(routeService)routeForm(routeService,false,{model:$('zmodel').value,level:$('effort').value,backup:$('backup').value,backupLevel:$('backupLevel').value})
+ if(routeService)routeForm(routeService,false,modelFields(routeService))
  $('apikey').placeholder=profile.configured?L('已保存，留空沿用原密钥'):L('输入 API Key')
  arkSettings({effort:$('arkEffort').value,levels:arkLevels()})
  secondary('ark',$('arkBackup').value,$('arkBackupEffort').value)
@@ -1780,7 +1901,8 @@ function keyModels(){
  const id=$('zkProfile').value
  const models=profile.zkeys[id]?.models||[]
  $('zkModel').replaceChildren(...models.map(m=>new Option(m,m)))
- if(profile.zkey?.provider===id&&models.includes(profile.zkey.model))$('zkModel').value=profile.zkey.model
+ const selected=modelDrafts.get(zkey)||profile.zkey
+ if(selected?.provider===id&&models.includes(selected.model))$('zkModel').value=selected.model
  $('zkSave').disabled=$('zkModel').disabled=!models.length
 }
 function keyForm(){
@@ -1788,11 +1910,34 @@ function keyForm(){
  $('zkProfile').replaceChildren(...list.map(([id,row],i)=>new Option(row.name+' · '+(i+1),id)))
  if(!list.length)$('zkProfile').add(new Option(bi('未检测到密钥配置','No API key profile found'),''))
  $('zkProfile').disabled=!list.length
- if(profile.zkeys[profile.zkey?.provider])$('zkProfile').value=profile.zkey.provider
+ const selected=modelDrafts.get(zkey)||profile.zkey
+ if(profile.zkeys[selected?.provider])$('zkProfile').value=selected.provider
  keyModels()
 }
 $('zkProfile').onchange=keyModels
-$('zkSave').onclick=()=>change({action:'zkey',provider:$('zkProfile').value,model:$('zkModel').value},bi('已保存密钥渠道的模型设置','API key profile saved'))
+$('zkSave').onclick=()=>saveOneModel(zkey)
+function restoreModel(s){
+ modelDrafts.delete(s)
+ if(s===ark){
+  $('modelid').value=profile.model
+  arkSettings()
+  secondary('ark',profile.arkBackup,profile.arkBackupEffort)
+ }else if(s===pick){
+  if(s===zkey)keyForm()
+  else if(profile.direct[s])directForm(s,true,true)
+  else if(routeService===s)routeForm(s)
+ }
+ resetTest()
+ $('feedback').textContent=''
+ showModelState()
+}
+$('undoModel').onclick=()=>{
+ restoreModel(pick)
+ refreshSaveState()
+ const control=routeService?'zmodel':pick===zkey?'zkModel':pick===ark?'arkPrimarySelect':
+  $('directPrimarySelect').hidden?'directModel':'directPrimarySelect'
+ $(control).focus({preventScroll:true})
+}
 function channelUI(){
  const g=groupOf(pick)
  $('channels').hidden=!g||keyOnlyService(g.sub)
@@ -1917,6 +2062,7 @@ function connections(){
  $('setup').hidden=!sub&&pick!==ark&&pick!==zkey&&!profile.direct[pick]
  if(sub&&routeService!==pick)routeForm(pick)
  if(!sub)routeService=''
+ showModelState()
  $('instructions').hidden=compact
  $('on').hidden=compact&&!channel(cli)
  $('cliDetails').hidden=!compact
@@ -2006,13 +2152,16 @@ function setChannel(target,enable){
  }else if(previous!==target||!disableServices([target]))return
  render()
 }
+async function checkServices(){
+ const res=await fetch('/check',{headers:{'X-Session':token}})
+ if(!res.ok)throw Error(L('检测失败，请重新打开设置'))
+ return res.json()
+}
 $('check').onclick=async()=>{
  showStorage()
  saveButtons(true);$('panel').inert=true;$('app').inert=true;$('check').disabled=true;$('check').textContent=L('检测中…')
  try{
- const res=await fetch('/check',{headers:{'X-Session':token}})
- if(!res.ok)throw Error()
- state=await res.json();formService=''
+ state=await checkServices();formService=''
  const rr=await fetch('/models',{headers:{'X-Session':token}})
  if(rr.ok){profile=await rr.json();if(english&&profile.host===services[0])profile.host=L(profile.host);routeService=''}
  render();status(dirty()?L('检查完成，有未保存修改'):L('已检测本机配置，未发起推理'))
@@ -2021,7 +2170,14 @@ $('check').onclick=async()=>{
 }
 
 let rows=[],base,rev,defaults,services,i=1,busy=false
-const current=()=>rows[i], dirty=()=>base&&snapshot()!==base
+const current=()=>rows[i], optionsDirty=()=>base&&snapshot()!==base
+const dirty=()=>optionsDirty()||modelDrafts.size>0
+function refreshSaveState(){
+ $('undo').disabled=!dirty()||base==='[]'
+ saveButtons()
+ $('forecastTitle').textContent=modelDrafts.size?bi('调用预览 · 已生效模型','Call preview · Current models'):bi('调用预览','Call preview')
+ status(modelDrafts.size?bi('模型修改未保存','Unsaved model changes'):optionsDirty()?L('有未保存的修改'):L('已同步'))
+}
 function status(t,err=false,saved=false){
  $('msg').textContent=t;$('msg').className=err?'err':''
  $('cardMsg').textContent=err||saved||busy?t:''
@@ -2117,7 +2273,7 @@ function requestDeletion(){
 }
 function saveButtons(locked=false){
  const previous=base&&base!=='[]'?JSON.parse(base):null
- $('save').disabled=locked||busy||!dirty()||!fitsOptions()
+ $('save').disabled=locked||busy||!dirty()||optionsDirty()&&!fitsOptions()
  $('saveOptions').disabled=locked||busy||!previous||JSON.stringify(rows)===JSON.stringify(previous.rows)||!fitsOptions(rows,previous.scope)
 }
 function nameOf(x,detail=false){
@@ -2139,8 +2295,8 @@ appearance.replaceChildren()
 appearance.setAttribute('aria-label',bi('外观','Appearance'))
 for(const [value,title] of [['system',bi('跟随系统','System')],['light',bi('浅色','Light')],['dark',bi('深色','Dark')]])appearance.add(new Option(title,value))
 appearance.value=selected
-$('save').title=bi('保存弹卡范围、服务启用状态和卡片选项。模型和密钥请在接入区域单独保存。','Save card visibility, enabled services and all options. Save models and keys separately in Connections.')
-$('saveOptions').title=bi('保存卡片列表中的所有选项，不改变弹卡范围。','Save all card options without changing card visibility.')
+ $('save').title=bi('保存模型、思考强度、弹卡范围、服务启用状态和卡片选项。地址和密钥请在接入区域单独保存。','Save models, reasoning levels, card visibility, enabled services and options. Save URLs and keys separately in Connections.')
+ $('saveOptions').title=bi('保存卡片列表中的所有选项，不改变模型或弹卡范围。','Save all card options without changing models or card visibility.')
 })
 const systemDark=matchMedia('(prefers-color-scheme: dark)')
 function applyAppearance(){
@@ -2231,7 +2387,6 @@ function drawPolicies(){
   box.replaceChildren(label,pick,hint)
  }
  $('forecast').hidden=i===0
- $('forecastTitle').textContent=bi('调用预览','Call preview')
  $('simulateText').textContent=bi('模拟默认模型额度用尽','Simulate primary quota exhaustion')
  $('simulateRow').hidden=!roles.some(a=>a.alt)
  const simulated=!$('simulateRow').hidden&&$('simulate').checked
@@ -2282,8 +2437,7 @@ function update(){
  const routes=[...new Set([current().lead,current().execute,...current().review])].filter(groupOf).map(s=>{const via=channel(s);return cardName(current(),role(s))+' → '+(!via?bi('未启用','Disabled'):planServices.includes(via)?via:keyOnlyService(via)?bi('按量 API','Metered API'):via===groupOf(s).key?via+bi('（可能计费）',' (may incur charges)'):bi('订阅','Subscription'))})
  $('cardRoute').hidden=!routes.length
  $('cardRoute').textContent=bi('实际调用渠道 · ','Task route · ')+routes.join(' / ')
- $('undo').disabled=!dirty()||base==='[]';saveButtons()
- status(dirty()?L('有未保存的修改'):L('已同步'))
+ refreshSaveState()
 }
 $('all').onchange=()=>render()
 function render(keepSimulation=false){
@@ -2328,7 +2482,11 @@ $('add').onclick=()=>{
 for(let [id,d] of [['up',-1],['down',1]])$(id).onclick=()=>{let x=rows.splice(i,1)[0];i+=d;rows.splice(i,0,x);render()}
 $('del').onclick=requestDeletion
 $('reset').onclick=()=>{if(confirm(L('仅保留「')+profile.host+L('」，移除其他选项？服务接入设置会保留，保存后生效。'))){rows=structuredClone(defaults);i=0;render()}}
-$('undo').onclick=()=>{;({rows,enabled,scope}=JSON.parse(base));drawScope();i=Math.min(i,rows.length-1);render()}
+$('undo').onclick=()=>{
+ ;({rows,enabled,scope}=JSON.parse(base))
+ for(const s of modelDrafts.keys())restoreModel(s)
+ drawScope();i=Math.min(i,rows.length-1);render()
+}
 let items={},hiddenServices=[],catalog={},editing=false,official=false,removing=false,lookupId=0,working=false
 const dlg=$('serviceModal')
 const labelService=s=>groupOf(s)?.name||items[s]?.name||(s===ark?'Ark':s==='Antigravity'?pretty(s):s)
@@ -2506,16 +2664,51 @@ $('extApply').onclick=()=>runExt(async()=>{
 })
 
 
-async function sync(save,cardsOnly=false){
+async function saveOneModel(service){
+ await chain
+ if(service===pick&&!busy)await sync(true,{onlyModel:service})
+}
+async function sync(save,{cardsOnly=false,onlyModel=''}={}){
  if(busy)return
+ const models=onlyModel?[[onlyModel,modelFields(onlyModel)]]:save&&!cardsOnly?[...modelDrafts]:[]
+ const writeOptions=save&&!onlyModel&&(cardsOnly||optionsDirty())
  const pendingScope=cardsOnly?scope:null
  const previous=cardsOnly?JSON.parse(base):null
- const body=save?optionBody(rows,cardsOnly?previous.scope:scope):undefined
- if(save&&utf8.encode(body).length>maxOptionsBytes)return tooLarge()
+ const body=writeOptions?optionBody(rows,cardsOnly?previous.scope:scope):undefined
+ if(writeOptions&&utf8.encode(body).length>maxOptionsBytes)return tooLarge()
  if(cardsOnly&&JSON.stringify(enabled)!==JSON.stringify(previous.enabled)&&
     !confirm(bi('服务启用状态也有变化。一起保存服务状态与卡片选项吗？弹卡范围保持不变。','Service activation has changed. Save those changes with the card options? Card visibility will stay unchanged.')))return
+ const saved=[]
+ let saving='',checking=false
  busy=true;status(save?L('正在保存…'):L('正在检查本机接入…'));saveButtons(true);$('app').inert=true;$('connections').inert=$('scopeBox').inert=true
  try{
+ // Separate files and credential stores: acknowledge only confirmed writes.
+ // Never post model fields to /options, including during a card-only save.
+ for(const [s] of models){
+  const issue=modelIssue(s)
+  if(issue){saving=s;throw Error(issue)}
+ }
+ for(const [s,fields] of models){
+  saving=s
+  await saveModel(s,fields)
+  saved.push(s)
+  saving=''
+  if(s===zkey){
+   checking=true
+   state=await checkServices()
+   checking=false
+  }
+ }
+ if(saved.length){
+  resetTest()
+  showStorage()
+  $('feedback').textContent=saved.includes(pick)?bi('模型设置已保存','Model settings saved'):''
+  if(!writeOptions){
+   render(true)
+   status(dirty()?bi('模型已保存，仍有其他修改未保存。','Model saved. Other changes are still pending.'):bi('模型设置已保存','Model settings saved'),false,true)
+   return
+  }
+ }
  const res=await fetch('/options',{method:save?'POST':'GET',headers:{'X-Session':token},body})
  const data=await res.json();if(!res.ok)throw Error(data)
  if(!data.channels || !data.profile?.subscriptions?.Antigravity?.pools || !data.profile?.direct?.[mmPlan] || !data.profile?.zkeys || !data.profile?.subscriptions || !data.profile?.direct || !data.profile?.arkPresets || !data.profile?.arkNames){
@@ -2542,14 +2735,33 @@ async function sync(save,cardsOnly=false){
  if(cardsOnly)scope=pendingScope
  showScope();i=Math.min(i,rows.length-1)
  $('app').hidden=false;$('app').style.display='';render();if(data.recover){$('undo').disabled=true;status(L('配置缺失或损坏，已载入默认一项。请保存以恢复。'),true)}else if(save){
-  const message=cardsOnly?(dirty()?bi('选项已保存，弹卡范围仍有未保存的修改。','Options saved. Card visibility still has unsaved changes.'):bi('选项已保存，下次弹卡生效','Options saved for the next card')):L('已保存，下次弹卡生效')
+  let message=saved.length?bi('模型和卡片设置已保存','Models and card settings saved'):L('已保存，下次弹卡生效')
+  if(cardsOnly){
+   const pending=[]
+   if(modelDrafts.size)pending.push(bi('模型','Models'))
+   if(optionsDirty())pending.push(bi('弹卡范围','Card visibility'))
+   message=pending.length?bi('选项已保存，'+pending.join('和')+'仍有未保存的修改。','Options saved. Unsaved changes remain in '+pending.join(' and ')+'.'):
+    bi('选项已保存，下次弹卡生效','Options saved for the next card')
+  }
   status(message,false,true)
  }
- }catch(e){status(e instanceof TypeError?L('连接已关闭，请重新打开快捷方式'):localizedError(e.message),true)}
+ }catch(e){
+  if(saved.length)render(true)
+  const done=saved.length?bi('已保存 ','Saved ')+saved.join(', ')+bi('。',' · '):''
+  if(checking){
+   const pending=dirty()?bi('其余修改尚未保存。','Other changes are still pending. '):''
+   status(done+pending+bi('服务状态未刷新，请点击「重新检测」。','Service status was not refreshed. Click “Check again”.'),true)
+   return
+  }
+  const reason=e instanceof TypeError?L('连接已关闭，请重新打开快捷方式'):localizedError(e.message)
+  const failed=saving?saving+bi(' 未保存。',' not saved. '):saved.length?bi('卡片设置未保存。','Card settings not saved. '):''
+  if(saving===pick)$('feedback').textContent=failed+reason
+  status(done+failed+reason,true)
+ }
  finally{busy=false;$('app').inert=false;$('connections').inert=$('scopeBox').inert=false;saveButtons()}
 }
 $('save').onclick=async()=>{await chain;if(!$('save').disabled)sync(true)}
-$('saveOptions').onclick=async()=>{await chain;if(!$('saveOptions').disabled)sync(true,true)}
+$('saveOptions').onclick=async()=>{await chain;if(!$('saveOptions').disabled)sync(true,{cardsOnly:true})}
 window.onbeforeunload=e=>{if(dirty()){e.preventDefault();e.returnValue=true}}
 // The same preview follows the list on wide screens and the role controls on narrow screens.
 const cardColumns=matchMedia('(min-width:851px)')

@@ -76,7 +76,7 @@ To switch between a subscription and an API key, enable the destination and save
 
 ## Configure a fallback model
 
-1. In **Services and connections**, select **Antigravity**. Pick [a primary and a fallback](docs/gallery.md#模型与额度) from different quota pools. Save the Antigravity settings.
+1. In **Services and connections**, select **Antigravity**. Pick [a primary and a fallback](docs/gallery.md#模型与额度) from different quota pools. Select **Save all** or **Save Antigravity settings**. Check the primary model in the **Saved** row.
 2. Select Antigravity as a reviewer and choose automatic switching for its review policy.
 
 <p>

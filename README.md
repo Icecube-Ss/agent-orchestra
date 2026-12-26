@@ -74,7 +74,7 @@
 
 ## 配置主备模型
 
-1. 在「服务与接入」选 **Antigravity**，从不同额度组选择[主备模型](docs/gallery.md#模型与额度)，点「保存 Antigravity 设置」。
+1. 在「服务与接入」选 **Antigravity**，从不同额度组选择[主备模型](docs/gallery.md#模型与额度)，点「一键整体保存」或「保存 Antigravity 设置」。确认「已保存」一行的默认模型正确。
 2. 在协作卡片的「独立复核」中勾选 Antigravity，将「复核模型策略」设为「智能切换」。
 
 <p>
