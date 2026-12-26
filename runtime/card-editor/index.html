@@ -316,8 +316,14 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
     <div id="uHeat" aria-hidden="true"></div>
     <div class="bar"><p id="uLegend"></p><p id="uDay"></p></div>
     <details><summary id="uTableTitle"></summary><div id="uDates"></div></details>
-    <div class="bar"><h2 id="uTrendTitle"></h2><select id="uRange"><option value="7"></option><option value="30"></option></select></div>
-    <div id="uChart">
+    <div id="uRangeBar">
+      <h2 id="uTrendTitle"></h2>
+      <small id="uWindow"></small>
+      <select id="uRange" aria-controls="uChart" aria-describedby="uWindow uShareNote">
+        <option value="1"></option><option value="7" selected></option><option value="30"></option>
+      </select>
+    </div>
+    <div id="uChart" role="group" aria-labelledby="uTrendTitle">
       <div id="uTrendPanel">
         <div id="uTrendHead"><strong id="uUnit"></strong><span id="uPoint"></span></div>
         <div id="uTrend">
@@ -328,8 +334,11 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
         <span id="uHint" hidden></span>
         <small id="uGap" hidden></small>
       </div>
-      <div id="uRing" aria-hidden="true"></div>
-      <div id="uModels"></div>
+      <div id="uTodayStats" hidden></div>
+      <div id="uRing" role="status" aria-atomic="true">
+        <div><small id="uRingRange"></small> <strong id="uRingTotal"></strong> <small>Token</small></div>
+      </div>
+      <div><div id="uModels"></div><small id="uShareNote" hidden></small></div>
     </div>
   </div>
   <p id="uNote"></p>
@@ -347,6 +356,12 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 #uMonths{display:grid;grid-template-columns:repeat(12,1fr);font-size:.8rem;color:var(--note);margin-bottom:6px}
 #uHeat{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:clamp(1px,.25vw,4px)}
 #uHeat i{aspect-ratio:1;border-radius:2px}
+#uRangeBar{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 16px}
+#uWindow{font-size:.85rem;font-variant-numeric:tabular-nums}
+@media(max-width:780px){
+ #uRangeBar{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}
+ #uWindow{grid-row:2;grid-column:1/-1}
+}
 #uChart{display:grid;grid-template-columns:minmax(220px,1.6fr) 160px minmax(190px,1fr);gap:28px;align-items:center;margin:18px 0}
 #uTrendPanel{min-width:0;container-type:inline-size;font-variant-numeric:tabular-nums}
 #uTrendHead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px;margin-bottom:18px;font-size:.88rem}
@@ -360,10 +375,18 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 #uPlot .gridline{width:100%;border-top:1px dashed var(--edge)}
 #uPlot .gridline:first-child{border-top:1px solid var(--line)}
 #uPlot i{width:7px;height:7px;transform:translate(-50%,-50%);background:var(--panel);border-radius:50%;border:2px solid currentColor}
-#uPlot i.idle{background:currentColor;width:4px;height:4px;opacity:.65}
+#uPlot i.idle{background:currentColor;width:3px;height:3px}
+#uPlot i.compact:not(.active){display:none}
 #uPlot i.gap{height:100%;width:0;border:0;border-left:2px dotted var(--gap-color);border-radius:0;background:transparent;transform:translateX(-50%)}
 #uPlot i.active:not(.gap){width:11px;height:11px;background:currentColor;opacity:1;border-color:var(--panel);box-shadow:0 0 0 1px currentColor}
 #uPlot .cursor{height:100%;border-left:1px dashed currentColor;opacity:.58}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+ #uPlot path:not([stroke]){fill:none}
+}
+@media(forced-colors:active){
+ #uPlot path[stroke]{stroke:CanvasText}
+ #uPlot i.active:not(.gap){background:Highlight;border-color:Canvas;forced-color-adjust:none}
+}
 #uEndpoints{grid-column:2;position:relative;margin-top:14px;height:1.6em;white-space:nowrap}
 #uEndpoints span{position:absolute;transform:translateX(-50%)}
 #uEndpoints span:first-child{transform:none}
@@ -376,14 +399,21 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 #uGap{display:block;margin-top:6px;color:var(--gap-color);font-size:.83rem}
 #uGap[hidden]{display:none}
 #uRing{width:158px;aspect-ratio:1;border-radius:50%;display:grid;place-content:center}
-#uRing:after{content:'';width:114px;height:114px;background:var(--panel);border-radius:50%}
+#uRing>div{width:114px;height:114px;background:var(--panel);border-radius:50%;display:grid;place-content:center;text-align:center;line-height:1.4}
+#uRing small{font-size:.8125rem}
+#uRingTotal{font-size:1.0625rem;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#uRingTotal.long{font-size:.8125rem}
+#uTodayStats{font-variant-numeric:tabular-nums}
+#uTodayStats>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0}
+#uTodayStats>div+div{border-top:1px solid var(--edge)}
+#uShareNote{display:block;margin-top:8px;padding-top:8px;border-top:1px solid var(--edge);font-size:.8125rem}
 #uModels>div{display:flex;align-items:baseline;gap:8px;overflow-wrap:anywhere;padding:6px 0}
 #uModels strong{margin-left:auto;white-space:nowrap}
 #uModels i{flex-shrink:0;width:10px;height:10px;border-radius:50%}
 #uDates{max-height:245px;overflow:auto;font-variant-numeric:tabular-nums}
 #uDates table{width:100%;text-align:left}
 #uDates td,#uDates th{padding:5px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
-@media(max-width:850px){#uChart{grid-template-columns:160px 1fr}#uChart>div:first-child{grid-column:1/-1}}
+@media(max-width:850px){#uChart{grid-template-columns:160px 1fr}#uTrendPanel,#uTodayStats{grid-column:1/-1}}
 @media(max-width:520px){#uChart{grid-template-columns:minmax(0,1fr)}#uRing{justify-self:center}#uMonths{font-size:10px}}
 /* Shared desktop chrome. Usage graphs keep their existing scales and geometry. */
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;font-size:15px;line-height:1.55;padding-block:12px 36px}
@@ -1798,10 +1828,14 @@ function subscriptionLogin(s){
  return s==='Claude Code'
 }
 function serviceBadge(badge,s,ids){
- // Show the enabled route, then a configured route, then the default setup method.
+ // Show the sign-in method only for an enabled or configured route.
  // Browsing a different tab must not change the badge or activate that service.
  const active=channel(s)
- const route=active||ids.find(id=>state[id]?.ok)||preferredService(s)
+ const route=active||ids.find(id=>state[id]?.ok)
+ if(!route){
+  badge.textContent=bi('未配置','Not configured')
+  return
+ }
  const subscription=Object.hasOwn(profile.subscriptions,route)
  const signedIn=subscription&&subscriptionLogin(route)
  const currentSession=!active&&signedIn&&(route===cli?subscribedCLI():profile.host===route)
@@ -1810,7 +1844,7 @@ function serviceBadge(badge,s,ids){
  const method=subscription?bi('订阅登录','Subscription'):
   [mmPlan,aliPlan].includes(route)?'Token Plan':route===arkPlan?'Ark Plan':
   local?bi('本地免密','Local, no key'):'API Key'
- const status=currentSession||active?L('已启用'):state[route]?.ok?L('未启用'):bi('未配置','Not configured')
+ const status=currentSession||active?L('已启用'):L('未启用')
  badge.textContent=method+' · '+status
  if(currentSession)badge.title=route===cli?
   bi('当前 Codex 会话已启用。独立 Codex CLI 和 API 调用未启用。','Active in this Codex session. Separate Codex CLI and API calls are disabled.'):
@@ -2573,12 +2607,12 @@ function usagePanel(){
  text('usageTitle',bi('全部服务 · 年度用量','All services · Annual usage'))
  text('uRefresh',bi('刷新','Refresh'))
  text('uTableTitle',bi('查看按日明细','View daily details'))
- text('uTrendTitle',bi('近期趋势与模型占比','Recent activity and model share'))
  text('uNote',bi('仅统计本机适配器记录的调用，包括连接测试和重试。未返回的 Token 不计入合计。当前对话的宿主用量和账户余额请在服务商处查看。','Local adapter attempts, including tests and retries. Totals exclude unreported tokens. Check your provider for host usage and account balances.'))
  year.setAttribute('aria-label',bi('统计年份','Year'))
  range.setAttribute('aria-label',bi('近期范围','Recent period'))
- range.options[0].textContent=bi('近 7 天','Last 7 days')
- range.options[1].textContent=bi('近 30 天','Last 30 days')
+ range.options[0].textContent=bi('今天','Today')
+ range.options[1].textContent=bi('近 7 天','Last 7 days')
+ range.options[2].textContent=bi('近 30 天','Last 30 days')
   text('uAutoLabel',bi('每 10 秒刷新','Refresh every 10 seconds'))
   if(checkedAt){hoveredDay='';draw();checked()}
  }
@@ -2619,10 +2653,20 @@ function usagePanel(){
   }
   const svg=svgEl('svg',{viewBox:'0 0 100 100',preserveAspectRatio:'none','aria-hidden':'true'})
   const gradient=svgEl('linearGradient',{id:'uFade',x2:0,y2:1})
-  gradient.append(svgEl('stop',{offset:0,'stop-color':'currentColor','stop-opacity':.25}),
-                  svgEl('stop',{offset:1,'stop-color':'currentColor','stop-opacity':.025}))
+  gradient.append(svgEl('stop',{offset:0,'stop-color':'currentColor','stop-opacity':.34}),
+                  svgEl('stop',{offset:.58,'stop-color':'currentColor','stop-opacity':.13}),
+                  svgEl('stop',{offset:1,'stop-color':'var(--wave)','stop-opacity':.035}))
   svg.append(gradient)
   plot.append(svg)
+  // Monotone cubic interpolation on evenly spaced dates. Flatten at extrema,
+  // plateaus and gaps so smoothing cannot invent a peak or cross below zero.
+  const handle=.4 // Horizontal reach of a Bézier control point, in days.
+  const slopes=values.map((v,i)=>{
+   const before=values[i-1],after=values[i+1]
+   if(v==null||before==null||after==null)return 0
+   const a=v-before,b=after-v
+   return a*b>0?2*a*b/(a+b):0
+  })
   let start=0,path=''
   const points=values.map((v,i)=>{
    const point=el('i')
@@ -2631,8 +2675,13 @@ function usagePanel(){
    if(v==null){
     point.className='gap'
    }else{
-    if(!path)start=i
-    path+=(path?'L':'M')+x(i)+' '+y(v)
+    if(!path){
+     start=i
+     path='M'+x(i)+' '+y(v)
+    }else{
+     const left=values[i-1]+slopes[i-1]*handle,right=v-slopes[i]*handle
+     path+='C'+[x(i-1+handle),y(left),x(i-handle),y(right),x(i),y(v)].join(' ')
+    }
     if(values[i+1]==null){
      svg.append(svgEl('path',{d:path+'V100H'+x(start)+'Z',fill:'url(#uFade)'}),
                 svgEl('path',{d:path,fill:'none',stroke:'currentColor','stroke-width':2.5,'stroke-linejoin':'round','vector-effect':'non-scaling-stroke'}))
@@ -2640,6 +2689,8 @@ function usagePanel(){
     }
     point.style.top=y(v)+'%'
     if(!totals.has(days[i]))point.className='idle'
+    // On a dense chart, keep only the selected day and any isolated reading visible.
+    if(days.length>7&&(values[i-1]!=null||values[i+1]!=null))point.classList.add('compact')
    }
    plot.append(point)
    return point
@@ -2674,11 +2725,30 @@ function usagePanel(){
   }
   show(days.includes(keep)&&(document.activeElement===plot||plot.matches(':hover'))?days.indexOf(keep):end)
  }
+ const sum=(data,key)=>data.reduce((n,x)=>n+(x[key]||0),0)
+ function drawStats(target,data,includeTokens){
+  const reported=sum(data,'reported'),attempts=sum(data,'calls')
+  const stats=[
+   [bi('已报告 / 总调用','Reported / calls'),fmt(reported)+' / '+fmt(attempts)],
+   [bi('未返回用量','Unreported'),fmt(attempts-reported)],
+   [bi('失败次数','Failed attempts'),fmt(sum(data,'failures'))]
+  ]
+  if(includeTokens)stats.unshift([bi('已报告 Token','Reported tokens'),reported?fmt(sum(data,'tokens')):'—'])
+  target.replaceChildren(...stats.map(([label,value])=>{
+   const n=el('div')
+   n.append(el('small',label),el('strong',value))
+   return n
+  }))
+ }
+ function rankedModels(data){
+  const models=new Map()
+  for(const r of data)models.set(r.model,(models.get(r.model)||0)+r.tokens)
+  return Array.from(models).sort((a,b)=>b[1]-a[1])
+ }
  function draw(){
-  const totals=new Map(),sum=(data,key)=>data.reduce((n,x)=>n+(x[key]||0),0)
+  const totals=new Map()
   for(const r of rows)if(r.tokens!=null)totals.set(r.day,(totals.get(r.day)||0)+r.tokens)
   const yearly=rows.filter(r=>r.day.startsWith(year.value+'-'))
-  const reported=sum(yearly,'reported'),attempts=sum(yearly,'calls')
   const describe=(data,k)=>[...new Set(data.filter(r=>r[k]).map(r=>r.service))].join(english?', ':'、')
   const progress=[]
   if(sum(rows,'pending'))progress.push(bi('进行中','In progress')+' · '+describe(rows,'pending')+bi('，完成后计入统计。',' — counted when finished.'))
@@ -2686,10 +2756,7 @@ function usagePanel(){
   const message=progress.join('  ')
   if($('uProgress').textContent!==message)text('uProgress',message)
   $('uProgress').hidden=!message
-  $('uNumbers').replaceChildren()
-  for(const [label,value] of [[bi('已报告 Token','Reported tokens'),reported?fmt(sum(yearly,'tokens')):'—'],[bi('已报告 / 总调用','Reported / calls'),fmt(reported)+' / '+fmt(attempts)],[bi('未返回用量','Unreported'),fmt(attempts-reported)],[bi('失败次数','Failed attempts'),fmt(sum(yearly,'failures'))]]){
-   const n=el('div');n.append(el('small',label),el('strong',value));$('uNumbers').append(n)
-  }
+  drawStats($('uNumbers'),yearly,true)
   const table=el('table'),head=el('tr')
   for(const v of [bi('日期','Day'),bi('服务 / 模型','Service / model'),'Token',bi('已报告 / 调用','Reported / calls')])head.append(el('th',v))
   table.append(head)
@@ -2727,24 +2794,44 @@ function usagePanel(){
   todayLabel=dayLabel(iso(new Date(end)))
   if(hoveredDay.startsWith(year.value+'-'))text('uDay',dayLabel(hoveredDay))
   else showToday()
-  const days=Array.from({length:+range.value},(_,i)=>iso(new Date(end-(+range.value-i-1)*86400000)))
-  const recent=rows.filter(r=>days.includes(r.day)&&r.tokens!=null)
-  const models=new Map()
-  for(const r of recent)models.set(r.model,(models.get(r.model)||0)+r.tokens)
-  const order=Array.from(models).sort((a,b)=>b[1]-a[1]),total=sum(recent,'tokens')
+  // Use the same local dates for the daily line, model shares and period total.
+  const count=+range.value,todayOnly=count===1
+  const last30=Array.from({length:30},(_,i)=>iso(new Date(end-(29-i)*86400000)))
+  const days=last30.slice(-count),today=days[count-1]
+  const reported=rows.filter(r=>r.tokens!=null&&r.day>=last30[0]&&r.day<=today)
+  const recent=reported.filter(r=>r.day>=days[0])
+  const order=rankedModels(recent),total=sum(recent,'tokens')
+  // A model keeps its color across ranges even when its rank changes.
+  const palette=new Map(rankedModels(reported).map(([model],i)=>[model,colors[i%colors.length]]))
+  const covered=days.filter(day=>totals.has(day)).length
+  const coverage=bi(covered+' 天有用量记录','Usage reported on '+covered+(covered===1?' day':' days'))
+  text('uTrendTitle',todayOnly?bi('今日用量与模型占比',"Today's usage and model share"):bi('近期趋势与模型占比','Recent activity and model share'))
+  text('uWindow',todayOnly?today:days[0]+bi(' 至 ',' – ')+today+' · '+coverage)
+  const same=!todayOnly&&total>0&&!reported.some(r=>r.day<last30.at(-7)&&r.tokens>0)
+  $('uShareNote').hidden=!same
+  text('uShareNote',same?bi('近 30 天的已报告用量都在近 7 天内，两个周期的模型占比相同。','All usage reported in the last 30 days falls within the last 7 days, so the model shares match.'):'')
+  text('uRingRange',range.selectedOptions[0].textContent)
+  const amount=covered?fmt(total):'—',center=$('uRingTotal')
+  center.title=amount
+  center.textContent=amount.length>15?total.toLocaleString(english?'en-US':'zh-CN',{notation:'compact',maximumFractionDigits:2}):amount
+  center.classList.toggle('long',center.textContent.length>11)
   let last=0
   $('uModels').replaceChildren()
-  const stops=order.map(([model,n],i)=>{
-   const color=colors[i%colors.length],start=last
-   last+=total?100*n/total:0
+  const stops=order.map(([model,n])=>{
+   const color=palette.get(model),start=last,share=total?100*n/total:0
+   last+=share
    const row=el('div'),dot=el('i');dot.style.background=color
-   row.append(dot,el('span',model+' · '+fmt(n)),el('strong',total?(last-start).toFixed(1)+'%':'—'))
+   const percent=!total?'—':n>0&&share<.05?'<0.1%':share.toFixed(1)+'%'
+   row.append(dot,el('span',model+' · '+fmt(n)),el('strong',percent))
    $('uModels').append(row)
    return color+' '+start+'% '+last+'%'
   })
   if(!order.length)text('uModels',bi('近期暂无已报告用量','No reported usage in this period'))
   $('uRing').style.background=total?'conic-gradient('+stops.join(',')+')':'var(--line)'
-  drawTrend(days,totals,dayLabel,day=>daily.has(day)||active.has(day)||interrupted.has(day))
+  $('uTrendPanel').hidden=todayOnly
+  $('uTodayStats').hidden=!todayOnly
+  if(todayOnly)drawStats($('uTodayStats'),rows.filter(r=>r.day===today),false)
+  else drawTrend(days,totals,dayLabel,day=>daily.has(day)||active.has(day)||interrupted.has(day))
  }
  function checked(){
   text('uChecked',bi('上次检查 ','Last checked ')+checkedAt.toLocaleTimeString(english?'en-US':'zh-CN',{hour12:false}))

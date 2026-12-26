@@ -42,6 +42,12 @@ def trend_controls(page,today):
         page.select_option("#uRange",period)
         assert page.locator("#uTrend i").count()==int(period)
         assert plot.get_attribute("aria-valuemax")==period
+        # Both periods contain just today's event rows, but the visible period must change.
+        start=today-timedelta(days=int(period)-1)
+        assert page.inner_text("#uRingRange")==f"近 {period} 天"
+        assert page.inner_text("#uWindow")==f"{start} 至 {today} · 1 天有用量记录"
+        assert page.inner_text("#uRingTotal")=="54"
+        assert page.is_visible("#uShareNote") and "占比相同" in page.inner_text("#uShareNote")
         assert page.locator("#uEndpoints span").first.inner_text()==(today-timedelta(days=int(period)-1)).strftime("%m-%d")
         assert page.locator("#uEndpoints span").last.inner_text()==today.strftime("%m-%d")
         for width in (1440,1024,851,740,390,320):
@@ -52,6 +58,90 @@ def trend_controls(page,today):
                 return r.length>=2&&r.every((b,i)=>i===0||b.left>r[i-1].right)
             }"""),(period,width)
     page.set_viewport_size({"width":390,"height":860})
+
+
+def model_share_periods(page,today):
+    """Check both ends of each period and switch back without requesting fresh usage."""
+    page.uncheck("#uAuto")
+    sample=[dict(day=str(today-timedelta(days=age)),service="Sample",model=model,
+                 calls=1,reported=int(tokens is not None),tokens=tokens)
+            for age,model,tokens in [(0,"A",20),(1,"B",None),(6,"B",80),
+                                     (7,"A",100),(29,"C",200),(30,"Excluded",999)]]
+    page.route("**/usage",lambda route:route.fulfill(json=sample),times=1)
+    page.click("#uRefresh")
+    page.locator("#uModels").filter(has_text="B · 80").wait_for()
+    annual=page.locator("#uNumbers strong").all_text_contents()
+    week=[("B · 80","80.0%"),("A · 20","20.0%")]
+    month=[("C · 200","50.0%"),("A · 120","30.0%"),("B · 80","20.0%")]
+    rings,colors=[],{}
+    for length,covered,total,expected in [(7,2,100,week),(30,4,400,month),(1,1,20,[("A · 20","100.0%")]),(7,2,100,week)]:
+        page.select_option("#uRange",str(length))
+        assert page.inner_text("#uRingTotal")==str(total)
+        assert not page.is_visible("#uShareNote")
+        if length==1:
+            assert page.inner_text("#uRingRange")=="Today"
+            assert page.inner_text("#uWindow")==str(today)
+            assert not page.is_visible("#uTrendPanel")
+            assert page.locator("#uTodayStats strong").all_inner_texts()==["1 / 1","0","0"]
+        else:
+            assert page.locator("#uPlot i").count()==length
+            assert page.is_visible("#uTrendPanel") and not page.is_visible("#uTodayStats")
+            assert page.inner_text("#uRingRange")==f"Last {length} days"
+            start=today-timedelta(days=length-1)
+            assert page.inner_text("#uWindow")==f"{start} – {today} · Usage reported on {covered} days"
+        models=page.locator("#uModels span").all_inner_texts()
+        shares=page.locator("#uModels strong").all_inner_texts()
+        assert list(zip(models,shares))==expected
+        ring=page.locator("#uRing").evaluate("ring=>getComputedStyle(ring).backgroundImage")
+        assert ring.startswith("conic-gradient(")
+        dots=page.locator("#uModels i").evaluate_all("dots=>dots.map(d=>getComputedStyle(d).backgroundColor)")
+        for label,color in zip(models,dots):
+            assert color in ring and colors.setdefault(label.split(" · ")[0],color)==color
+        rings.append(ring)
+        assert page.locator("#uNumbers strong").all_text_contents()==annual
+    assert rings[0]==rings[-1] and len(set(rings))==3
+
+
+def wave_trend(page,today):
+    """Sample the rendered wave at and between days, including a plateau and a steep drop."""
+    week=[0,96,100,5,5,0,70]
+    data=[dict(day=str(today-timedelta(days=age)),service="Sample",model="wave",
+               calls=1,reported=int(n is not None),tokens=n)
+          for age,n in enumerate(reversed([None,32,None]+week))]
+    page.route("**/usage",lambda route:route.fulfill(json=data),times=1)
+    page.click("#uRefresh")
+    page.locator("#uModels").filter(has_text="wave").wait_for()
+    for length in (7,30):
+        page.select_option("#uRange",str(length))
+        assert page.locator("#uScale span").first.inner_text()=="100"
+        paths=page.locator("#uPlot svg path[stroke]")
+        assert paths.count()==(1 if length==7 else 3)
+        line=paths.last
+        assert line.evaluate("p=>p.previousElementSibling.getAttribute('d').startsWith(p.getAttribute('d')+'V100')")
+        # Locate each x position along the actual SVG path to check the displayed values.
+        samples=line.evaluate("""(p,days)=>{
+            const size=p.getTotalLength()
+            return Array.from({length:49},(_,k)=>{
+                const x=100*(1-(6-k/8)/(days-1))
+                let lo=0,hi=size
+                for(let j=0;j<22;j++){
+                    const mid=(lo+hi)/2
+                    if(p.getPointAtLength(mid).x<x)lo=mid
+                    else hi=mid
+                }
+                return 100-p.getPointAtLength((lo+hi)/2).y
+            })
+        }""",length)
+        assert all(abs(a-b)<.1 for a,b in zip(samples[::8],week)),samples[::8]
+        assert samples[2]<20  # A straight segment would be at 24.
+        for i,(a,b) in enumerate(zip(week,week[1:])):
+            assert all(min(a,b)-.1<=n<=max(a,b)+.1 for n in samples[8*i:8*i+9])
+    # The isolated reading between two missing reports must remain visible.
+    assert page.locator("#uPlot i.gap:visible").count()==2
+    assert page.locator("#uPlot i:not(.gap):visible").count()==2
+    page.locator("#uPlot").press("ArrowLeft")
+    assert page.locator("#uPlot i.active").is_visible()
+    assert page.inner_text("#uPoint")==f"{today-timedelta(days=1)} · 0 Token"
 
 
 def check_option_actions(page):
@@ -684,7 +774,7 @@ def editor_controls(page):
         }
     }""")
     assert states[0]==["订阅登录 · 已启用",True,0],states
-    assert states[1][0]=="订阅登录 · 未配置"
+    assert states[1][0]=="未配置"
     assert states[3][0]=="API Key · 已启用"
     assert [s[1:] for s in states[1:]]==[[False,0],[False,0],[False,1],[True,1]],states
     # Account badges follow the enabled channel, not the currently selected tab.
@@ -726,8 +816,21 @@ def editor_controls(page):
     assert badges["api"]+badges["custom"]==[["API Key · 已启用",True]]*8
     assert badges["plan"]==[[p+" · 已启用",True] for p in ("Token Plan","Ark Plan","Token Plan")]
     assert badges["pending"]==[["订阅登录 · 已启用",False]]*2
-    assert all(b.split(" · ")[-1] in {"未配置","未启用","已启用"}
-               for b in page.locator("#picks button small").all_text_contents())
+    def check_badge_labels(unconfigured,disabled,enabled):
+        labels=page.locator("#picks button small").all_text_contents()
+        assert all(b==unconfigured or b.endswith((" · "+disabled," · "+enabled)) for b in labels),labels
+        # No default method should leak into an unconfigured service, even with multiple tabs.
+        empty=page.evaluate("""() => {
+            const saved={state,enabled}
+            try {
+                state={};enabled=[];listServices()
+                return Array.from(document.querySelectorAll('#picks button small'), b=>b.textContent)
+            } finally {
+                state=saved.state;enabled=saved.enabled;listServices()
+            }
+        }""")
+        assert empty and set(empty)=={unconfigured},empty
+    check_badge_labels("未配置","未启用","已启用")
     assert page.text_content("#app + p.notice")=="仅第一项固定保留，60 秒未选择时使用。外部服务会收到必要内容。OpenAI API 和 Claude API 按用量计费。"
     def submit(route):
         data=route.request.post_data_json
@@ -782,8 +885,7 @@ def editor_controls(page):
     assert not page.is_checked("#trigger-first") and page.is_enabled("#save")
     assert page.inner_text("#directLabel")=="Default model" and not calls
     check_option_actions(page)
-    assert all(" · " in b and b.split(" · ")[-1] in {"Enabled","Disabled","Not configured"}
-               for b in page.locator("#picks button small").all_text_contents())
+    check_badge_labels("Not configured","Disabled","Enabled")
     assert page.inner_text("#save")=="Save all" and page.inner_text("#saveOptions")=="Save options"
     assert page.inner_text("#preview")=="Preview options" and "AliBailian DeepSeek" in page.text_content("#bailianPreview")
     assert page.text_content("#app + p.notice").startswith("Only the first option is fixed and used after 60 seconds")
@@ -923,11 +1025,15 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.click("#uRefresh")
         page.locator("#uDay").filter(has_text=f"{today} · 未返回").wait_for()
         assert page.inner_text("#uPoint")==f"{today} · 未返回"
+        assert page.inner_text("#uRingTotal")=="—"
+        assert not page.is_visible("#uShareNote")
         assert page.is_visible("#uGap") and page.locator("#uPlot i.gap").count()==1
         usage.record("Sample","reported-zero",dict(usage=dict(total_tokens=0)),True)
         page.click("#uRefresh")
         page.locator("#uDay").filter(has_text=f"{today} · 0 Token").wait_for()
         assert page.inner_text("#uPoint")==f"{today} · 0 Token"
+        assert page.inner_text("#uRingTotal")=="0"
+        assert not page.is_visible("#uShareNote")
         assert not page.is_visible("#uGap") and page.locator("#uPlot i.idle").count()==6
         usage.summary(clear=True)
         for n in range(4):usage.record("ZCode",f"model-{n}",dict(usage=dict(total_tokens=12+n)),True)
@@ -973,6 +1079,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert "Refresh every 10 seconds" in page.inner_text("#uAutoLabel")
         assert page.inner_text("#uDay")==f"{today} · 85 Token"
         assert page.inner_text("#uPoint")==f"{today} · 85 Token"
+        assert page.inner_text("#uRingTotal")=="85"
+        assert page.is_visible("#uShareNote")
         assert page.inner_text("#uUnit")=="Daily reported tokens"
         page.clock.fast_forward(86400000)
         tomorrow=today+timedelta(days=1)
@@ -1031,13 +1139,16 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert page.inner_text("#uPoint")==f"{today-timedelta(days=1)} · 21,000 Token"
         page.clock.fast_forward(11000)
         page.locator("#uModels").filter(has_text="160,208").wait_for()
+        assert page.inner_text("#uRingTotal")=="160,208"
         assert plot.evaluate("node=>node===document.activeElement")
         assert page.inner_text("#uPoint")==f"{today-timedelta(days=1)} · 21,000 Token"
+        model_share_periods(page,tomorrow)
+        wave_trend(page,tomorrow)
         for width in (1440,851,390,320):
             page.set_viewport_size({"width":width,"height":860})
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         assert not errors,errors
-        print("PASS card previews, daily trend, labeled scales, missing data, keyboard and hover, draft key toggles, storage paths, model labels, scoped saves, editor signals, three service states, option action layout, Antigravity model swap, model removal/restore, Token Plan discovery (mocked), draft language changes, headless usage, local day, hover reset, rollover, empty state, live updates, provider names, pending requests, paired titles, pause, manual refresh, recovery, coverage, 7/30 days, widths, English")
+        print("PASS card previews, smooth daily trend, labeled scales, missing data, keyboard and hover, draft key toggles, storage paths, model labels, scoped saves, editor signals, three service states, option action layout, Antigravity model swap, model removal/restore, Token Plan discovery (mocked), draft language changes, headless usage, local day, hover reset, rollover, empty state, live updates, provider names, pending requests, paired titles, pause, manual refresh, recovery, coverage, 7/30 days, widths, English")
         browser.close()
     finally:
         server.terminate()

@@ -68,7 +68,7 @@ Par défaut, le programme sauvegarde puis met à jour le fichier utilisateur `~/
 
 **Save options** enregistre la liste des cartes et garde en brouillon les modifications de visibilité. Cochez les cases à droite des cartes pour [en supprimer plusieurs](docs/gallery.md#批量删除选项). Vérifiez les noms avant de confirmer. Le premier choix est protégé. Le nombre d’options et la [capacité restante](docs/install.md#预览与保存) figurent au-dessus de la liste.
 
-La [liste des services](docs/service-sign-in.png) affiche le mode de connexion et l’un des trois états « Non configuré », « Désactivé » ou « Activé ». Les détails d’OpenAI distinguent la session en cours des appels indépendants. BigModel (Chine continentale) et Z.AI (international) partagent la même entrée ZCode. **Restore defaults** rétablit les services intégrés manquants en conservant vos réglages et vos cartes.
+Avant la configuration, la [liste des services](docs/service-sign-in.png) indique seulement « Non configuré ». Une fois le service configuré, elle affiche le mode de connexion suivi de « Désactivé » ou « Activé ». Les détails d’OpenAI distinguent la session en cours des appels indépendants. BigModel (Chine continentale) et Z.AI (international) partagent la même entrée ZCode. **Restore defaults** rétablit les services intégrés manquants en conservant vos réglages et vos cartes.
 
 Pour passer de l’abonnement à la clé API ou inversement, activez le mode souhaité et enregistrez. Les rôles restent en place. **Désactiver directement un service supprime les cartes associées.** Pour masquer une combinaison temporairement, désactivez simplement l’option.
 
@@ -123,9 +123,9 @@ Les tests utilisent des messages synthétiques et des services locaux simulés. 
 
 ## Utilisation des services externes
 
-La vue d’utilisation, en haut à droite, comptabilise **uniquement les appels aux services externes**. Sous la carte thermique annuelle, la date et le total du jour sont affichés par défaut selon l’heure locale. Survolez une autre date pour voir ses détails. En quittant la carte, vous revenez à aujourd’hui. Les tendances et la part des modèles couvrent les 7 ou 30 derniers jours, sans modifier le total annuel.
+La vue d’utilisation, en haut à droite, comptabilise **uniquement les appels aux services externes**. Sous la carte thermique annuelle, la date et le total du jour sont affichés par défaut selon l’heure locale. Survolez une autre date pour voir ses détails. En quittant la carte, vous revenez à aujourd’hui. Choisissez **Today** pour consulter le nombre d’appels du jour et la part de chaque modèle. Les vues sur 7 et 30 jours indiquent les tendances et la répartition par modèle. Le total annuel reste inchangé.
 
-L’axe vertical indique le nombre total de jetons déclarés chaque jour par les services externes. Survolez un point, touchez-le ou utilisez les flèches gauche et droite pour consulter une journée. Un trait orange en pointillé indique une activité sans décompte de jetons. L’illustration utilise des données fictives.
+Le graphique en aires montre le total des jetons déclarés chaque jour par les services externes. La courbe lissée passe par chaque valeur quotidienne. Survolez un point, touchez-le ou utilisez les flèches gauche et droite pour consulter une journée. Un trait orange en pointillé indique une activité sans décompte de jetons. L’illustration utilise des données fictives.
 
 <picture>
   <source media="(max-width: 600px)" srcset="docs/analytics-en-mobile.png">
