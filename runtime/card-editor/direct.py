@@ -2,6 +2,7 @@
 import json, re, os, shutil, sys, http.client, subprocess, tempfile
 from pathlib import Path
 import subscriptions
+import task_fit
 
 CLAUDE='Claude API'
 BAILIAN='Alibaba Cloud Model Studio'
@@ -53,6 +54,8 @@ def read(service):
         cfg={k:data[k] for k in ('model','url','effort')}
         if service in BACKUP_SERVICES:
             cfg.update(backup=data.get('backup',''),backupEffort=data.get('backupEffort',''))
+            if service in task_fit.BAILIAN:
+                cfg.update({k: data[k] for k in task_fit.FIELDS if k in data})
         return cfg,key
     except (KeyError,ValueError,TypeError):return {},''
 
@@ -176,6 +179,7 @@ def change(d):
     cfg=dict(model=model,url=url,effort=effort)
     if s in BACKUP_SERVICES:
         cfg.update(backup_settings(d,model,choices))
+    cfg.update(task_fit.preferences(s, d))
     key=d['key'].strip()
     if not key:
         old,key=read(s)
@@ -222,4 +226,5 @@ def ask(flag,task,policy=None):
     if policy=='alt':
         if s not in BACKUP_SERVICES or not cfg.get('backup'):raise ValueError('No backup configured')
         cfg=dict(cfg,model=cfg['backup'],effort=cfg.get('backupEffort',''))
+    task_fit.verify(s, policy, cfg['model'], cfg.get('effort', ''), enabled=cfg.get('taskFit'))
     return request(s,cfg,key,task)

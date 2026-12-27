@@ -82,6 +82,17 @@ Antigravity 的主备模型需要分属不同额度组。ZCode 订阅共享资�
 
 ![示例中分别为 Claude 和 Gemini 选择了默认与备选思考强度。](posters/05-fallback.png)
 
+### 智能调用
+
+同一张由 Codex 主导、百炼执行的卡片，主模型为 `qwen4-max`，备选为 `glm-5.4`。选择「文档编写」时主模型得分 82.4，备选 78.9。改为「代码修复」后分别为 58.3 和 64.7，选中备选。下图来自临时配置，预演未调用模型。[查看权重和限制](install.md#智能调用)
+
+<p>
+  <picture>
+    <source media="(max-width: 700px)" srcset="task-fit-mobile.png">
+    <img src="task-fit.png" width="100%" alt="主备模型各自的六维能力图。桌面截图预演代码修复并选择 GLM-5.4，移动截图预演文档编写并选择 Qwen4-Max。">
+  </picture>
+</p>
+
 ### 预演额度不足
 
 勾选「模拟默认模型额度用尽」检查备用路径。智能切换只在明确报告额度不足且满足条件时重试一次，下一次任务仍从默认模型开始。

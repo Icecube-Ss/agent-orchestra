@@ -92,6 +92,12 @@ Antigravity retries **once** only after an explicit quota error. The next task s
 
 Bailian and Ark can pin a primary or backup per role. Generated names reflect the selected model. The role summary in the picker shows just the service, while the call preview shows the model and reasoning effort separately. [Compare the names](docs/gallery.md#按模型策略显示名称)
 
+### Choose an execution model by task
+
+In Services, configure a primary and backup for Bailian, Ark, or Antigravity. Enable **Task-based selection** and save. When Codex leads and Ark executes, the card shows “Ark”. The lead identifies the task type and the tool uses local scores to pick one model before sending. If the pair lacks comparable scores, you choose for that run.
+
+[See a preview](docs/task-fit.png) · [Scoring and dispatch rules (Chinese)](docs/install.md#智能调用)
+
 ## Supported clients
 
 The **host** is where you enter your task. Clients share settings and cards, but each controls how it prompts you. Using ZCode as a reviewer is different from starting the task in ZCode. [Install, disable or remove an integration](docs/hosts.md)

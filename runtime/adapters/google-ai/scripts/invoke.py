@@ -111,6 +111,9 @@ def main():
     if args.card_policy=='smart' and not cross_pool(model,fallback):parser.error('No cross-pool backup')
     if args.card_policy=='alt':model=fallback
     if args.card_policy in ('main','alt'):fallback=''
+    if os.environ.get("AO_EXECUTION_PIN"):
+        import task_fit
+        task_fit.verify("Antigravity", args.card_policy, model, "", enabled=route.get("taskFit"))
     if not task or not model.strip():
         parser.error("Empty task or model")
     data, code = run_task(task, model, fallback)

@@ -92,6 +92,12 @@ Antigravity ne fait qu’**une seule nouvelle tentative** et seulement si le ser
 
 Pour Bailian et Ark, chaque rôle peut utiliser un modèle principal ou secondaire fixe. Les noms générés suivent le modèle choisi. Le récapitulatif des rôles indique seulement le service. L’aperçu des appels affiche le modèle et l’effort de raisonnement à part. [Comparer les noms](docs/gallery.md#按模型策略显示名称)
 
+### Choisir le modèle d’exécution selon la tâche
+
+Pour Bailian, Ark ou Antigravity, choisissez un modèle principal et un modèle de secours, activez **Task-based selection** et enregistrez. Si Codex dirige la tâche et qu’Ark l’exécute, la carte affiche simplement « Ark ». Le modèle qui dirige la tâche en précise la nature. L’outil compare ensuite les scores locaux et choisit un seul modèle avant l’envoi. Si les scores ne sont pas comparables, vous choisissez le modèle pour cette tâche.
+
+[Voir l’aperçu](docs/task-fit.png) · [Règles de sélection et d’envoi en chinois](docs/install.md#智能调用)
+
 ## Clients compatibles
 
 Le **client hôte** est celui dans lequel vous saisissez la tâche. Les cartes et les réglages sont communs, mais chaque client choisit comment poser la question. Confier une relecture à ZCode et lancer une tâche depuis ZCode sont deux opérations différentes. [Installer, désactiver ou retirer une intégration](docs/hosts.md)

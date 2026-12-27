@@ -65,7 +65,11 @@ def main():
         call=actions.add_parser(operation)
         call.add_argument("turn")
         if operation in ("select","send"):call.add_argument("card",type=int)
-        if operation=="send":call.add_argument("step",type=int)
+        if operation=="send":
+            import task_fit
+            call.add_argument("step",type=int)
+            call.add_argument("--task-kind",choices=task_fit.WEIGHTS)
+            call.add_argument("--selection",choices=["main","alt"])
     commands.add_parser("agy")
     commands.add_parser("agy-hook").add_argument("mode",choices=["chat","web"])
     commands.add_parser("choose")

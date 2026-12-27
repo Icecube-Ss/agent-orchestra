@@ -53,6 +53,7 @@ jobs:
           python -m pip install playwright
           if ! command -v google-chrome >/dev/null; then python -m playwright install chromium; fi
           python -B -X utf8 tests/usage_browser.py
+          python -B -X utf8 tests/task_fit_browser.py
           python -B -X utf8 tests/host_browser.py
       - name: Verify the DSH package with a disposable Web profile
         if: runner.os == 'Linux' && matrix.python == '3.13'

@@ -203,6 +203,19 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 <div class="bar"><h2 id="provider"></h2><button type="button" id="on" aria-describedby="local">启用服务</button></div>
 <div id="connectionMode" role="note" hidden><strong></strong><span></span></div>
 <p id="customMeta" hidden></p><button id="editExt" hidden></button><p id="apiOnlyNote" hidden><span class="keyOnly" id="keyOnlyLabel"></span><span id="keyOnlyHelp"></span></p><p id="local" role="status"></p><button id="cliDetails" hidden></button><div id="setup">
+<div id="fitHead" hidden>
+ <div class="bar"><label><input type="checkbox" id="taskFit" name="taskFit" autocomplete="off" aria-describedby="fitHelp"><span id="fitLabel"></span></label><span id="fitSource"></span></div>
+ <small id="fitHelp"></small>
+</div>
+<div id="fitReserveRow" class="cols" hidden>
+ <div><label for="fitReserve"></label><select id="fitReserve" name="reserve" autocomplete="off" aria-describedby="fitReserveHelp"></select><input id="reserveCustom" name="reserveID" aria-describedby="fitReserveHelp" hidden autocomplete="off" spellcheck="false" maxlength="127"></div>
+ <div><label for="fitReserveEffort"></label><select id="fitReserveEffort" name="reserveEffort" autocomplete="off"></select></div>
+</div>
+<div id="fitMoves" hidden><button type="button" id="fitSwap"></button><small id="fitReserveHelp" role="status"></small></div>
+<div id="fitTrial" hidden>
+ <div class="bar"><label for="fitType"></label><select id="fitType" name="previewTask" autocomplete="off"></select></div>
+ <output id="fitResult" for="fitType"></output><div id="fitBars"></div><small id="fitWeight"></small>
+</div>
 <div id="modelState" hidden>
 <div role="status" aria-atomic="true">
 <div id="savedModel"><strong></strong><span></span><span></span></div>
@@ -665,6 +678,76 @@ header #msg{max-width:min(26rem,100%);overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){button:active:enabled{transform:none}}
 @media(prefers-contrast:more){:root,:root[data-appearance]{--line:currentColor;--edge:currentColor;--sel:currentColor;--note:var(--ink)}}
 @media(forced-colors:active){button[aria-pressed=true]{outline:2px solid Highlight}button:disabled{opacity:1}}
+/* Inline capability figures and execution-only model selection. */
+#setup{container:connection / inline-size}
+#fitHead{margin:14px 0 4px;padding-top:8px;border-top:1px solid var(--edge)}
+#fitHead label{display:flex;align-items:center;gap:8px;min-height:44px;margin:0;cursor:pointer;font-size:1rem;font-weight:650}
+#fitHead label:hover{color:var(--accent)}
+#fitHead label,#fitSwap{touch-action:manipulation}
+#fitReserveRow select,#fitReserveRow input,#fitSwap,#fitType{min-height:44px}
+#modelState .fitTag{display:block;font-size:.84rem;color:var(--success)}
+#setup #fitReserveHelp.err{color:var(--red)}
+#taskFit{accent-color:var(--success)}
+#fitHead:has(:checked) label{color:var(--success)}
+#setup #fitHelp{margin:0;line-height:1.55}
+#fitSource{font-size:.8rem;color:var(--note)}
+#setup .fitRow{display:grid;align-items:center;margin:0;padding:12px 0;gap:8px 16px;grid-template-columns:minmax(0, .92fr) minmax(0,1.35fr);border-bottom:1px solid var(--edge)}
+#setup .fitRow>div:nth-child(2){grid-area:2/1}
+#setup .fitRow label{min-height:0;margin-bottom:5px;font-size:.88rem}
+#setup .fitRow select{padding-inline-start:9px;font-size:.94rem}
+#setup .fitRow:has(.fitGraph:empty){grid-template-columns:1fr 1fr}
+#setup .fitRow:has(.fitGraph:empty)>div:nth-child(2){grid-area:auto}
+.fitGraph{grid-area:1/2/3/3;margin:0;min-width:0;container:radar / inline-size;--tone:var(--accent)}
+.fitGraph:empty{display:none}
+.fitGraph[data-slot="1"]{--tone:var(--success)}
+.fitGraph[data-slot="2"]{--tone:var(--brand)}
+.fitGraph figcaption{color:var(--note);text-align:center;line-height:1.6;font-size:.875rem}
+.fitRadar{display:grid;grid-template-columns:1fr 39% 1fr;grid-template-rows:repeat(3,1fr);align-items:center;font-variant-numeric:tabular-nums;max-width:28rem;margin:auto;min-height:8.75rem}
+.fitRadar svg{width:100%;grid-area:1/2/4/3;color:var(--tone);max-height:10rem;align-self:center}
+.fitRadar .grid{stroke:var(--line);fill:none;stroke-width:1}
+.fitRadar polygon.shape{fill:color-mix(in srgb,var(--tone) 19%,transparent);stroke:currentColor;stroke-width:2.3}
+.fitRadar circle{fill:currentColor;stroke:var(--inset);stroke-width:1.7}
+.fitRadar span{display:flex;align-items:center;justify-content:flex-end;gap:5px;font-size:.805rem;line-height:1.35;text-align:right;flex-wrap:wrap}
+.fitRadar .right{justify-content:flex-end;flex-direction:row-reverse;text-align:left}
+.fitRadar strong{font-size:.93rem;color:var(--tone)}
+#setup #fitReserveRow[hidden]{display:none!important}
+#fitMoves{display:contents}
+#fitMoves button{margin-inline-start:8px}
+#fitReserveRow:not([hidden])~button{margin-top:12px}
+#fitTrial{margin:16px 0 12px;padding:16px;overflow-wrap:anywhere;border-radius:10px;background:var(--panel);border:1px solid var(--edge)}
+#fitTrial .bar{gap:6px}
+#fitTrial label{margin:0;min-height:0;font-weight:650}
+#fitType{width:auto;max-width:100%;font-size:.9rem}
+#fitResult{display:block;font-weight:650;color:var(--success);margin-top:6px}
+#fitTrial[data-paused=true] #fitResult{color:var(--ink)}
+#fitTrial #fitWeight{margin-top:6px;font-size:.82rem}
+#fitBars{display:grid;gap:5px}
+#fitBars>div{display:grid;grid-template-columns:minmax(0,1fr) 4ch;gap:4px 12px;align-items:center;font-size:.865rem;line-height:1.3;margin-top:6px;font-variant-numeric:tabular-nums}
+#fitBars strong{grid-area:1/2/3/3;text-align:right}
+#fitBars i{height:5px;overflow:hidden;background:var(--edge);border-radius:3px}
+#fitBars i::before{content:"";display:block;height:100%;width:var(--score);background:var(--accent)}
+#fitBars>div+div i::before{background:var(--success)}
+@container radar (width < 21rem){
+ .fitRadar span,.fitRadar .right{flex-direction:column;gap:2px;align-items:center;text-align:center}
+ .fitRadar{grid-template-columns:1fr 42% 1fr;min-height:9.8rem}
+}
+@container connection (width >= 50rem){
+ #setup .fitRow:not(:has(.fitGraph:empty)){grid-template-columns:minmax(0,1.25fr) minmax(0,2.15fr) minmax(0,1fr)}
+ #setup .fitRow:not(:has(.fitGraph:empty))>div:nth-child(2){grid-area:1/3}
+ .fitGraph{grid-area:1/2}
+}
+@container connection (width < 35rem){
+ #setup .fitRow{grid-template-columns:1fr 1fr}
+ #setup .fitRow>div:nth-child(2){grid-area:auto}
+ .fitGraph{grid-area:2/1/3/3}
+}
+@container connection (width < 26rem){
+ #setup .fitRow,#setup .fitRow:has(.fitGraph:empty){grid-template-columns:minmax(0,1fr)}
+ .fitGraph{grid-area:3/1}
+ #fitMoves button{display:block;margin:8px 0 0}
+ #fitTrial{padding:10px}
+}
+@media(forced-colors:active){.fitRadar .grid{stroke:GrayText}.fitRadar polygon.shape{fill:none;stroke:CanvasText}.fitRadar circle{fill:CanvasText}}
 </style>
 <script>
 
@@ -1091,6 +1174,7 @@ function modelHead(model,fallback){
 }
 function cardName(x,s,slot){
  if(s!==bailian&&s!==ark)return pretty(s)
+ if((slot==='execute'||!slot&&x.execute===s)&&fitOn(x,s))return s===ark?'Ark':'AliBailian'
  const slots=slot?[slot]:['lead','execute','review'].filter(k=>k==='review'?x.review.includes(s):x[k]===s)
  const prefix=s===ark?'Ark ':'AliBailian ',fallback=s===ark?profile.vendor:profile.bailianVendor||'Qwen'
  const names=slots.map(k=>prefix+modelHead(strategy(x,k,s).selectedModel,fallback))
@@ -1114,7 +1198,227 @@ function visible(x){
 let routeService=''
 // Keep per-channel model edits in memory. A draft never contains a key or URL.
 const modelDrafts=new Map()
+// A service opt-in overlays the executor only. Keep the stored card policy intact.
+const fitTypes=()=>({
+ doc:bi('文档编写','Writing'),code:bi('代码修复','Code repair'),build:bi('编程实现','Implementation'),
+ data:bi('数据分析','Data analysis'),research:bi('资料调研','Research'),reason:bi('逻辑推理','Reasoning'),long:bi('长程任务','Long tasks')
+})
+const fitAxes=()=>english?['Reasoning','Coding','Data','Long tasks','Browser','Research']:['逻辑推理','代码修复','数据分析','长程执行','网页操作','资料研究']
+const fitService=s=>!!profile?.taskCatalog&&(s===ark||isBailian(s)||s==='Antigravity')
+const fitDraft=s=>modelDrafts.get(s)||savedFields(s)
+const fitOn=(row,s)=>row.lead!==s&&fitService(channel(s))&&fitDraft(channel(s)).taskFit===true
+function fitOptions(s,fields){
+ if(!fitService(s))return {}
+ return {taskFit:fields.taskFit===true,...(s==='Antigravity'?{}:{reserve:fields.reserve||'',reserveEffort:fields.reserveEffort||''})}
+}
 function modelFields(s){
+ const fields=connectionFields(s)
+ if(!fitService(s))return fields
+ const extra=s===fitEditing?{taskFit:$('taskFit').checked,reserve:reserveValue(),reserveEffort:$('fitReserveEffort').value}:fitDraft(s)
+ return {...fields,...fitOptions(s,extra)}
+}
+function fitScore(s,row,slot){
+ const data=profile.taskCatalog
+ const model=[row.model,row.backup,row.reserve][slot]
+ let key=(model||'').toLowerCase()
+ if(s===ark)key=data.ark[key]||key
+ if(s==='Antigravity'){
+  const level=slot?row.backupLevel:row.level
+  const variant=profile.subscriptions[s]?.variantIds?.[model]?.[level]||
+   (slot?row.backupId:row.primaryId)
+  key=(variant||'').toLowerCase()
+  key=data.ag[key.replace(/-(low|medium|high|xhigh|max|ultra)$/,'')]||key
+ }
+ return Object.hasOwn(data.scores,key)?data.scores[key]:null
+}
+function fitFigure(box,s,row,slot){
+ const model=[row.model,row.backup,row.reserve][slot],values=fitScore(s,row,slot)
+ box.replaceChildren()
+ box.dataset.slot=slot
+ box.removeAttribute('aria-label')
+ if(!model)return
+ if(!values){
+  const missing=document.createElement('figcaption')
+  missing.textContent=bi('本期未收录该型号','No scores for this version')
+  box.append(missing)
+  return
+ }
+ box.setAttribute('aria-label',model+bi(' · 六项能力，满分 100 分',' · Six scores out of 100'))
+ const chart=document.createElement('div')
+ chart.className='fitRadar'
+ const svg=(tag,attrs)=>{
+  const node=document.createElementNS('http://www.w3.org/2000/svg',tag)
+  for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v)
+  return node
+ }
+ const point=(i,n)=>{
+  const a=(i-2)*Math.PI/3
+  return [(80+.68*n*Math.cos(a)).toFixed(2),(68+.68*n*Math.sin(a)).toFixed(2)]
+ }
+ const plot=svg('svg',{viewBox:'0 0 160 136','aria-hidden':'true',focusable:'false'})
+ const polygon=(v,c)=>svg('polygon',{class:c,points:v.map((n,i)=>point(i,n).join(',')).join(' ')})
+ for(const v of [25,50,75,100])plot.append(polygon(Array(6).fill(v),'grid'))
+ const axes=fitAxes()
+ values.forEach((value,i)=>{
+  const [x,y]=point(i,100),right=i>0&&i<4
+  plot.append(svg('line',{class:'grid',x1:80,y1:68,x2:x,y2:y}))
+  const item=document.createElement('span'),n=document.createElement('strong')
+  item.style.gridArea=[1,1,2,3,3,2][i]+' / '+(right?3:1)
+  if(right)item.className='right'
+  n.textContent=value.toFixed(1)
+  item.append(axes[i]+' ',n)
+  chart.append(item)
+ })
+ plot.append(polygon(values,'shape'))
+ values.forEach((v,i)=>{
+  const [cx,cy]=point(i,v)
+  plot.append(svg('circle',{cx,cy,r:3.5}))
+ })
+ chart.append(plot);box.append(chart)
+}
+function fitCompare(s,row,kind){
+ const weights=profile.taskCatalog.weights[kind]
+ if(!row.model)return {text:bi('请先选择主模型','Choose a primary model'),pause:true}
+ if(!row.backup)return {text:bi('仅有主模型 · ','Only primary · ')+row.model}
+ if(row.backup.toLowerCase()===row.model.toLowerCase())
+  return {text:bi('请为主备选择不同型号','Choose two distinct models'),pause:true}
+ if(!weights)return {text:bi('任务不明确，本轮需要手动指定型号','Task unclear. Choose a model for this run.'),pause:true}
+ const models=[row.model,row.backup],points=models.map((_,j)=>fitScore(s,row,j))
+ if(points.some(x=>!x)){
+  const absent=models.filter((_,i)=>!points[i]).join(' / ')
+  return {text:absent+bi(' 缺少同版评分，执行前需要你指定本轮型号。',' has no matching scores. Choose a model before sending.'),pause:true}
+ }
+ // Round just once at the same precision used by task_fit.score.
+ const scores=points.map(v=>Math.round(v.reduce((sum,x,i)=>sum+Math.round(x*10)*weights[i],0)/100)/10)
+ const ix=scores[1]>scores[0]?1:0
+ const text=(ix?bi('选用备选模型','Use backup'):bi('选用主模型','Use primary'))+' · '+models[ix]+
+  (scores[0]===scores[1]?bi('（同分）',' (tie)'):'')
+ return {text,scores,models}
+}
+function fitPreview(){
+ if(!fitEditing||pick!==fitEditing)return
+ const fields=fitDraft(pick),kind=$('fitType').value
+ const trial=$('fitTrial')
+ trial.hidden=!fields.taskFit
+ if(trial.hidden)return
+ const result=fitCompare(pick,fields,kind)
+ trial.dataset.paused=!!result.pause
+ $('fitResult').textContent=result.text
+ $('fitBars').replaceChildren()
+ result.scores?.forEach((score,i)=>{
+  const row=document.createElement('div'),model=document.createElement('span'),bar=document.createElement('i'),n=document.createElement('strong')
+  model.textContent=(i?bi('备选','Backup'):bi('主模型','Primary'))+' · '+result.models[i]
+  bar.style.setProperty('--score',score+'%')
+  n.textContent=score.toFixed(1)
+  row.append(model,bar,n);$('fitBars').append(row)
+ })
+ const axes=fitAxes(),weights=profile.taskCatalog.weights[kind]
+ const note=weights?.map((w,i)=>[w,axes[i]]).filter(([w])=>w).sort((a,b)=>b[0]-a[0]).map(([w,a])=>a+' '+w+'%').join(' · ')
+ $('fitWeight').textContent=(result.scores?note+bi('。','. ')+(kind==='doc'?bi('写作能力为间接估算。','Writing is an indirect estimate. '):''):'')+
+  bi('仅作本机预演，不发送任务。','Local preview only. No task is sent.')
+}
+
+
+let fitEditing=''
+function reserveValue(){
+ const pick=$('fitReserve')
+ return pick.value==='@custom'?$('reserveCustom').value.trim():pick.value
+}
+function setReserve(prefix,model='',effort='',keepCustom=false){
+ const menu=$('fitReserve'),edit=$('reserveCustom'),level=$('fitReserveEffort')
+ const ids=Array.from($(prefix+'PrimarySelect').options,o=>o.value).filter(v=>v&&v!=='@custom')
+ const custom=!!model&&!ids.includes(model)||keepCustom&&menu.value==='@custom'
+ const absent=bi('不启用次选','No reserve')
+ menu.replaceChildren(new Option(absent,''),...ids.map(id=>new Option(id,id)),new Option(bi('自定义 ID…','Custom ID…'),'@custom'))
+ menu.value=custom?'@custom':model
+ edit.hidden=!custom
+ edit.setAttribute('aria-label',bi('次选模型 ID','Reserve model ID'))
+ if(edit!==document.activeElement||!keepCustom)edit.value=custom?model:''
+ const levels=prefix==='ark'&&Object.hasOwn(profile.arkPresets,model)?profile.arkPresets[model]:Object.keys(profile.arkNames)
+ level.replaceChildren(new Option(L('自动（跟随服务商默认值）'),''),...levels.map(v=>new Option(L(profile.arkNames[v])+' · '+v,v)))
+ level.value=model&&levels.includes(effort)?effort:''
+ level.disabled=!model
+ const backup=$(prefix+'Backup').value.trim()
+ menu.disabled=!backup&&!model&&!custom
+ $('fitSwap').disabled=!backup||!model||backup.toLowerCase()===model.toLowerCase()
+}
+function fitView(){
+ const service=!$('setup').hidden&&fitService(pick)?pick:''
+ const changed=fitEditing!==service
+ fitEditing=service
+ const ag=service==='Antigravity',third=service&&!ag
+ $('fitHead').hidden=$('fitTrial').hidden=!service
+ $('fitReserveRow').hidden=$('fitMoves').hidden=!third
+ const prefix=service===ark?'ark':'direct'
+ const main=ag?$('zmodel').parentNode.parentNode:$(prefix+'PrimarySelect').parentNode.parentNode
+ const second=ag?$('backupRow'):$(prefix+'BackupSelect').parentNode.parentNode
+ const parts=service?[main,second,...(third?[$('fitReserveRow')]:[])]:[]
+ for(const old of $('setup').querySelectorAll('.fitRow')){
+  if(parts.includes(old))continue
+  old.classList.remove('fitRow')
+  old.querySelector('.fitGraph')?.remove()
+ }
+ if(!service)return
+ const row=fitDraft(service),ct=profile.taskCatalog
+ if(main.previousElementSibling!==$('fitHead'))main.before($('fitHead'))
+ $('taskFit').checked=!!row.taskFit
+ $('fitLabel').textContent=bi('智能调用','Task-based selection')
+ $('fitSource').textContent=ct.release?ct.source+' · '+ct.release+bi(' · 满分 100',' · Out of 100'):
+  bi('评分文件不可用，请重新安装','Score file unavailable. Reinstall to restore it.')
+ $('fitHelp').textContent=bi('主导方按任务从主备中选一款执行。仅在主导与执行分开时生效，缺分时由你选择，失败不重试。','The lead classifies the task. A separate executor uses one of the two models. Missing scores require your choice. No automatic retries.')
+ if(third){
+  $('fitReserveRow').querySelector('label[for=fitReserve]').textContent=bi('次选模型','Reserve model')
+  $('fitReserveRow').querySelector('label[for=fitReserveEffort]').textContent=bi('次选思考强度','Reserve effort')
+  $('fitSwap').textContent=bi('互换备选与次选','Swap backup and reserve')
+  const note=$('fitReserveHelp'),issue=reserveIssue(row)
+  note.classList.toggle('err',!!issue)
+  note.textContent=issue||(!row.backup?bi('选择备选后可配置次选。','Choose a backup to configure a reserve.'):
+   bi('次选移至主备后才参与调用。','Move the reserve into the first two slots before using it.'))
+  if(second.nextElementSibling!==$('fitReserveRow'))second.after($('fitReserveRow'))
+  const swap=$(prefix+'Swap')
+  if(swap.nextElementSibling!==$('fitMoves'))swap.after($('fitMoves'))
+  setReserve(prefix,row.reserve,row.reserveEffort,!changed&&document.activeElement===$('reserveCustom'))
+  cardLabelHint(prefix)
+ }
+ parts.forEach((el,slot)=>{
+  el.classList.add('fitRow')
+  let box=el.querySelector('.fitGraph')
+  if(!box){box=document.createElement('figure');box.className='fitGraph';el.append(box)}
+  fitFigure(box,service,row,slot)
+ })
+ const anchor=ag?$('zbox').querySelector('.actions'):$(prefix+'Alternate').nextElementSibling
+ if(anchor.previousElementSibling!==$('fitTrial'))anchor.before($('fitTrial'))
+ const kind=$('fitType').value
+ $('fitTrial').querySelector('label').textContent=bi('选型预演','Preview model choice')
+ $('fitType').replaceChildren(...Object.entries(fitTypes()).map(([k,v])=>new Option(v,k)))
+ $('fitType').value=kind||'doc'
+ fitPreview()
+}
+$('taskFit').onchange=stageModel
+$('fitType').onchange=fitPreview
+$('fitReserve').onchange=()=>{
+ const edit=$('reserveCustom'),custom=$('fitReserve').value==='@custom'
+ edit.value=''
+ edit.hidden=!custom
+ $('fitReserveEffort').value=''
+ if(custom)edit.focus({preventScroll:true})
+ stageModel()
+}
+$('reserveCustom').oninput=()=>{$('fitReserveEffort').value='';stageModel()}
+$('fitReserveEffort').onchange=stageModel
+$('fitSwap').onclick=()=>{
+ const prefix=pick===ark?'ark':'direct'
+ const field=$(prefix+'Backup'),level=$(prefix+'BackupEffort')
+ const old=field.value.trim(),effort=level.value,next=$('fitReserveEffort').value
+ field.value=reserveValue()
+ field.oninput()
+ level.value=next
+ chooserByPrefix.get(prefix).sync()
+ setReserve(prefix,old,effort)
+ stageModel()
+}
+
+function connectionFields(s){
  if(s===zkey)return {provider:$('zkProfile').value,model:$('zkModel').value}
  if(s===ark)return {model:$('modelid').value.trim(),arkLevels:arkLevels(),arkEffort:$('arkEffort').value,...backupData('ark')}
  if(profile.direct[s])return {model:$('directModel').value.trim(),effort:$('directEffort').value,
@@ -1125,8 +1429,9 @@ function modelFields(s){
 function savedFields(s,p=profile){
  if(s===zkey)return p.zkey||{}
  if(s===ark)return {model:p.model,arkLevels:p.arkPresets[p.model]||p.arkLevels||[],arkEffort:p.arkEffort,
-  backup:p.arkBackup,backupEffort:p.arkBackupEffort}
- return p.subscriptions[s]?.route||p.direct[s]||{}
+  backup:p.arkBackup,backupEffort:p.arkBackupEffort,...fitOptions(s,p)}
+ const rec=p.subscriptions[s]?.route||p.direct[s]||{}
+ return {...rec,...fitOptions(s,rec)}
 }
 function matchesModel(s,fields,p=profile){
  const saved=savedFields(s,p)
@@ -1140,7 +1445,17 @@ function needsConnection(s){
  // Direct services share one form. Switching services discards its unsaved key and URL.
  return formService===s&&(!!$('directKey').value||$('directUrl').value.trim()!==(isBailian(s)?aliBase(cfg.url):cfg.url))
 }
+function reserveIssue(row){
+ if(row?.reserve){
+  if(!row.backup)return bi('请先选择备选模型，或清空次选。','Choose a backup or clear the reserve.')
+  if([row.backup,row.model].some(m=>m.toLowerCase()===row.reserve.toLowerCase()))
+   return bi('次选模型不能与主备模型重复。','The reserve must differ from the primary and backup.')
+ }
+ return ''
+}
 function modelIssue(s){
+ const issue=reserveIssue(modelDrafts.get(s))
+ if(issue)return issue
  if(s==='Antigravity'&&!profile.subscriptions[s].live)
   return bi('模型列表不可用，请重新检测后再保存。','Refresh the model list before saving.')
  if(needsConnection(s))
@@ -1151,13 +1466,20 @@ function modelRow(row,label,r,paired){
  const [state,main,backup]=row.children
  const describe=(name,level)=>[name,level].filter(Boolean).join(' · ')
  state.textContent=label
+ if(r?.taskFit){
+  const tag=document.createElement('span')
+  tag.className='fitTag';tag.textContent=bi('智能调用','Task-based')
+  state.append(tag)
+ }
  const name=r?.model||(profile.subscriptions[pick]?L('跟随客户端'):bi('未选择','Not selected'))
  const first=pick===zkey?describe(profile.zkeys[r?.provider]?.name,name):describe(name,r?.level||r?.effort||r?.arkEffort)
  main.textContent=!r?bi('未配置','Not configured'):paired?bi('默认 ','Primary ')+first:first
  backup.hidden=!r||!paired
  backup.textContent=backup.hidden?'':r.backup?bi('备选 ','Backup ')+describe(r.backup,r.backupLevel||r.backupEffort):L('不启用备选')
+ if(r?.reserve)backup.textContent+=bi(' · 次选 ',' · Reserve ')+describe(r.reserve,r.reserveEffort)
 }
 function showModelState(){
+ fitView()
  const draft=modelDrafts.get(pick),saved=savedFields(pick)
  const client=!!profile.subscriptions[pick]
  const configured=client||(pick===zkey?saved.model:pick===ark?profile.configured:profile.direct[pick]?.configured)
@@ -1175,15 +1497,17 @@ function showModelState(){
 }
 function stageModel(){
  const fields=modelFields(pick)
+ const modeChanged=fitService(pick)&&fields.taskFit!==fitDraft(pick).taskFit
  if(matchesModel(pick,fields))modelDrafts.delete(pick)
  else modelDrafts.set(pick,fields)
  $('feedback').textContent=''
  showModelState()
- refreshSaveState()
+ if(modeChanged&&rows.length)update()
+ else refreshSaveState()
 }
 // Listen after dependent menus have rebuilt their choices and reasoning levels.
 $('setup').addEventListener('change',e=>{
- if(e.target.closest('#zbox,#zkBox,#arkLevels')||['arkEffort','arkBackupEffort','directEffort','directBackupEffort'].includes(e.target.id))stageModel()
+ if((!['fitType','taskFit'].includes(e.target.id)&&e.target.closest('#zbox,#zkBox,#arkLevels'))||['arkEffort','arkBackupEffort','directEffort','directBackupEffort'].includes(e.target.id))stageModel()
 })
 $('setup').addEventListener('input',e=>{
  if(['modelid','arkBackup','directModel','directBackup'].includes(e.target.id))stageModel()
@@ -1239,7 +1563,7 @@ function backups(model,level){
   return
  }
  $('poolHelp').textContent=
-   bi('当前额度组 · '+(pool||'—')+'。仅可选择其他额度组。明确额度不足时重试一次，下次仍先用默认模型。','Quota group · '+(pool||'—')+'. Retry once in a different group only on confirmed quota exhaustion. New tasks start with the primary model.')
+   bi('当前额度组 · '+(pool||'—')+'。仅可选择其他额度组。仅「智能切换」在明确额度不足时重试一次。','Quota group · '+(pool||'—')+'. Only Quota fallback retries once in a different group on confirmed quota exhaustion.')
  if(ag&&model&&!allowed(model))$('poolHelp').textContent+=bi(' 原备选不符合条件，已排除。',' Previous fallback excluded.')
  opt.disabled=!main
  opt.value=main&&allowed(model)&&Object.hasOwn(info.models,model)?model:''
@@ -1268,7 +1592,7 @@ $('zmodel').onchange=()=>{
  backups($('backup').value,$('backupLevel').value)
 }
 $('backup').onchange=()=>{setLevels('backupLevel',$('backup').value,'');updateAgSwap()}
-$('clearz').onclick=()=>{routeForm(routeService,true);stageModel()}
+$('clearz').onclick=()=>{routeForm(routeService,true);if(fitService(routeService))$('taskFit').checked=false;stageModel()}
 $('savez').onclick=()=>saveOneModel(routeService)
 function arkLevels(){
  return Array.from($('arkLevels').querySelectorAll('input:checked'),el=>el.value)
@@ -1571,6 +1895,7 @@ function modelMenus(prefix,primary,backup,main,refresh){
    }
    bindModelPicker(menu,ctx)
   }
+  if(fitEditing===service&&pick===service&&keepCustom)setReserve(prefix,reserveValue(),$('fitReserveEffort').value,true)
  }
  primary.oninput=()=>{
   if(prefix==='ark')arkSettings()
@@ -1585,6 +1910,10 @@ function modelMenus(prefix,primary,backup,main,refresh){
 function cardLabelHint(prefix){
  if(prefix!=='ark'&&!isBailian(pick))return
  const isArk=prefix==='ark',channelName=isArk?'Ark ':'AliBailian '
+ if(fitService(pick)&&fitDraft(pick).taskFit){
+  $(isArk?'vendorHint':'bailianPreview').textContent=bi('由其他主导方分配执行时，卡片只显示 ','When a separate lead assigns execution, the card shows only ')+channelName.trim()
+  return
+ }
  const fallback=isArk?profile.vendor:profile.bailianVendor||'Qwen'
  const first=modelHead($(isArk?'modelid':'directModel').value,fallback)
  const backup=$(prefix+'Backup').value.trim()
@@ -1673,6 +2002,14 @@ function resetTest(){
 for(const event of ['input','change'])$('setup').addEventListener(event,resetTest)
 for(const id of ['clearark','directCancel','arkSwap','directSwap','check'])$(id).addEventListener('click',resetTest)
 async function postModel(data){
+ // Preserve the pre-opt-in payload for connections with no task-based settings.
+ if(data.taskFit===false&&!data.reserve){
+  const saved=savedFields(data.service||ark)
+  if(!saved.taskFit&&!saved.reserve){
+   data={...data}
+   delete data.taskFit;delete data.reserve;delete data.reserveEffort
+  }
+ }
  const res=await fetch('/models',{method:'POST',headers:{'X-Session':token,'Content-Type':'application/json'},body:JSON.stringify(data)})
  const result=await res.json()
  if(!res.ok)throw Error(result)
@@ -1737,7 +2074,7 @@ function change(data,msg){
 $('vendor').onchange=()=>change({action:'vendor',vendor:$('vendor').value},L('模型商名称已自动保存'))
 $('clearark').onclick=()=>{
  modelDrafts.delete(ark)
- fillSettings();showModelState();refreshSaveState()
+ fillSettings();showModelState();update()
  $('feedback').textContent=L('已还原未保存的接口设置')
 }
 for(const [id,action] of [['testkey','test'],['saveark','ark']])$(id).onclick=async()=>{
@@ -1865,7 +2202,7 @@ function directForm(s,keep=false,resetModel=false){
 }
 $('directCancel').onclick=()=>{
  modelDrafts.delete(pick)
- directForm(pick);showModelState();refreshSaveState()
+ directForm(pick);showModelState();update()
  $('feedback').textContent=L('已取消修改')
 }
 for(const action of ['directTest','directSave'])$(action).onclick=async()=>{
@@ -1933,7 +2270,7 @@ function restoreModel(s){
 }
 $('undoModel').onclick=()=>{
  restoreModel(pick)
- refreshSaveState()
+ update()
  const control=routeService?'zmodel':pick===zkey?'zkModel':pick===ark?'arkPrimarySelect':
   $('directPrimarySelect').hidden?'directModel':'directPrimarySelect'
  $(control).focus({preventScroll:true})
@@ -2306,7 +2643,7 @@ appearance.onchange=applyAppearance
 systemDark.addEventListener('change',applyAppearance)
 applyAppearance()
 let modes
-localized(()=>{modes={main:bi('固定默认模型','Primary only'),alt:bi('固定备选模型','Backup only'),smart:bi('智能切换','Quota fallback')}})
+localized(()=>{modes={main:bi('固定默认模型','Primary only'),alt:bi('固定备选模型','Backup only'),smart:bi('智能切换','Quota fallback'),task_fit:bi('智能调用','Task-based selection')}})
 function strategy(x,slot,who){
  const local=who===services[0],via=local?who:channel(who)||who,sub=profile.subscriptions[via],r=sub?.route||profile.direct[via]||{}
  const ag=via==='Antigravity',key=slot+'|'+via
@@ -2316,7 +2653,7 @@ function strategy(x,slot,who){
  const main=local?bi('沿用会话中的模型和强度','Current model and effort'):describe(model,via===ark?profile.arkEffort:r.level||r.effort)
  const alt=backup?describe(backup,via===ark?profile.arkBackupEffort:r.backupLevel||r.backupEffort):''
  const smart=!!alt&&!!sub&&via!=='ZCode'&&(!ag||2===new Set([sub.pools?.[model],sub.pools?.[backup]].filter(Boolean)).size)
- const mode=x.policies?.[key]||(smart?'smart':'main')
+ const mode=slot==='execute'&&fitOn(x,who)?'task_fit':x.policies?.[key]||(smart?'smart':'main')
  const invalid=mode==='alt'&&!alt||mode==='smart'&&!smart
  return {slot,who,via,key,local,main,alt,smart,mode,invalid,ag,selectedModel:mode==='alt'?backup:model}
 }
@@ -2356,6 +2693,10 @@ $('preview').onclick=()=>{
 }
 function drawPolicies(){
  const x=current(),roles=rolesFor(x)
+ for(const opt of $('execute').options){
+  if(opt.value===ark||opt.value===bailian)
+   opt.textContent=cardName(x,opt.value,'execute')+(usable(opt.value)?'':L('（暂停）'))
+ }
  for(const checkbox of $('review').querySelectorAll('input')){
   if(checkbox.value===ark||checkbox.value===bailian)checkbox.nextSibling.textContent=cardName(x,checkbox.value,checkbox.disabled?null:'review')
  }
@@ -2380,15 +2721,17 @@ function drawPolicies(){
   if(a.alt)pick.add(new Option(modes.alt,'alt'))
   if(a.smart)pick.add(new Option(modes.smart,'smart'))
   if(a.invalid)pick.add(new Option(bi('原策略不可用','Unavailable'),a.mode,true,true))
+  if(a.mode==='task_fit')pick.replaceChildren(new Option(modes.task_fit,'task_fit'))
   pick.value=a.mode;pick.disabled=pick.length===1
   hint.textContent=a.invalid?bi('请重新选择策略，原策略无法调用。','Choose a valid policy before running.'):a.mode==='smart'?a.main+' → '+a.alt:a.mode==='alt'?a.alt:a.main+(!a.alt&&!a.local?bi(' · 无备选',' · No backup'):'')
+  if(a.mode==='task_fit')hint.textContent=bi('主导方判断任务类型，执行前选型。','The lead classifies the task before execution.')
   if(a.invalid)hint.className='err'
   pick.onchange=()=>{(x.policies??={})[a.key]=pick.value;update();$(pick.id)?.focus()}
   box.replaceChildren(label,pick,hint)
  }
  $('forecast').hidden=i===0
  $('simulateText').textContent=bi('模拟默认模型额度用尽','Simulate primary quota exhaustion')
- $('simulateRow').hidden=!roles.some(a=>a.alt)
+ $('simulateRow').hidden=!roles.some(a=>a.alt&&a.mode!=='task_fit')
  const simulated=!$('simulateRow').hidden&&$('simulate').checked
  const out=$('forecastRows');out.replaceChildren()
  for(const a of roles){
@@ -2398,6 +2741,7 @@ function drawPolicies(){
   row.textContent=roleTitle(a.slot)+' · '+service
   const blocked=simulated&&a.alt&&a.mode==='main'
   detail.textContent=a.invalid?bi('策略不可用，停止调用','Unavailable, stop'):blocked?bi('额度不足，停止调用','Quota exhausted, stop'):a.local?a.main:modes[a.mode]+' · '+(a.mode==='alt'?a.alt:a.mode==='smart'&&simulated?a.alt+bi('（仅重试一次）',' (one retry)'):a.main)
+  if(a.mode==='task_fit')detail.textContent=bi('智能调用 · 执行前确定模型','Task-based · Chosen before execution')
   row.append(detail);out.append(row)
  }
  const note=document.createElement('small')
@@ -2420,7 +2764,7 @@ function update(){
  num.textContent=!x.enabled?bi('停用','Off'):!works(x)?L('待查'):String(++n).padStart(2,'0')
  const text=document.createElement('span')
  text.textContent=visible(x)||L('未命名')
- const chosen=rolesFor(x).filter(a=>x.policies?.[a.key])
+ const chosen=rolesFor(x).filter(a=>a.mode==='task_fit'||x.policies?.[a.key])
  if(chosen.length){
   const detail=document.createElement('small')
   detail.textContent=chosen.map(a=>roleTitle(a.slot)+' · '+cardName(x,a.who,a.slot)+' · '+(a.invalid?bi('不可用','Unavailable'):modes[a.mode])).join(' / ')
@@ -2433,7 +2777,7 @@ function update(){
  $('count').textContent=n+L(' 项已启用')+(pending.length?' · '+pending.map(pretty).join('、')+L(' 登录待确认'):'')
  $('tip').textContent=n===1?L('仅使用')+profile.host+L('，不会弹卡。可在「服务与接入」中补齐组合。'):enabled.filter(usable).length===1?L('双人协作 · 可保留常用选项，停用其余分工。'):L('点击选项编辑名称和分工。')
  drawCapacity()
- $('summary').textContent=i===0?L('固定默认项，由')+profile.host+L('独立执行。'):L('实际分工 · ')+visible({...current(),label:nameOf(current(),true)})+(channel(current().execute)==='OpenAI API'?L('。OpenAI API 仅返回文本，单独计费。'):current().execute==='Ark DeepSeek'?L('。Ark DeepSeek 输出文本或补丁，无法直接操作本机。'):'')
+ $('summary').textContent=i===0?L('固定默认项，由')+profile.host+L('独立执行。'):L('实际分工 · ')+visible({...current(),label:nameOf(current(),true)})+(channel(current().execute)==='OpenAI API'?L('。OpenAI API 仅返回文本，单独计费。'):current().execute==='Ark DeepSeek'?L('。Ark DeepSeek 输出文本或补丁，无法直接操作本机。').replace('Ark DeepSeek',cardName(current(),ark,'execute')):'')
  const routes=[...new Set([current().lead,current().execute,...current().review])].filter(groupOf).map(s=>{const via=channel(s);return cardName(current(),role(s))+' → '+(!via?bi('未启用','Disabled'):planServices.includes(via)?via:keyOnlyService(via)?bi('按量 API','Metered API'):via===groupOf(s).key?via+bi('（可能计费）',' (may incur charges)'):bi('订阅','Subscription'))})
  $('cardRoute').hidden=!routes.length
  $('cardRoute').textContent=bi('实际调用渠道 · ','Task route · ')+routes.join(' / ')

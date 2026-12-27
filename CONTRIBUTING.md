@@ -23,6 +23,7 @@ python -B -X utf8 -m unittest discover -s tests -p "test_*.py"
 python -m pip install playwright
 python -m playwright install chromium
 python -B -X utf8 tests/usage_browser.py
+python -B -X utf8 tests/task_fit_browser.py
 python -B -X utf8 tests/host_browser.py
 python -B -X utf8 tests/preview.py
 ```
