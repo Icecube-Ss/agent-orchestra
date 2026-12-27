@@ -84,6 +84,9 @@ def detect():
         # Reuse already detected model IDs for menu labels. No extra credential lookup.
         if s in (direct.BAILIAN,direct.ALI_PLAN,direct.ARK_PLAN):
             out[s].update(model=cfg.get('model',''),backup=cfg.get('backup',''))
+            if cfg.get('taskFit') is True:
+                out[s].update(taskFit=True, effort=cfg.get('effort', ''),
+                              backupEffort=cfg.get('backupEffort', ''), url=cfg.get('url', ''))
     mark(direct.CODE,False,'尚未检查登录')
     out.update(external.status())
     return out

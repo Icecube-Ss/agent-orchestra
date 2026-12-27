@@ -56,7 +56,7 @@ def catalogs(cfg,z,levels):
     saved=cfg.get('routes',{})
     def item(s,models,active='',default=None):
         return dict(models=models,active=active,route=primary_only(s,saved.get(s,default or {})))
-    return {AG:dict(item(AG,{k:list(v) for k,v in ag['models'].items()},default=DEFAULT),live=ag['live'],pools={k:model_pool(v) for k,v in ag['models'].items()}),
+    return {AG:dict(item(AG,{k:list(v) for k,v in ag['models'].items()},default=DEFAULT),live=ag['live'],variantIds=ag['models'],pools={k:model_pool(v) for k,v in ag['models'].items()}),
             Z:item(Z,{m:levels(m) for m in z['models']},z['active'],dict(model=cfg.get('zmodel',''),level=cfg.get('effort',''))),
             CX:item(CX,codex()),
             CC:item(CC,{'opus':['low','medium','high','xhigh','max'],'sonnet':['low','medium','high'],'haiku':[]})}

@@ -1,5 +1,6 @@
 """Local model preferences. No key material is written to the profile."""
 import os,json,re,tempfile,http.client,uuid
+import task_fit
 from pathlib import Path
 import client_hosts, providers, subscriptions
 BASE=Path(__file__).resolve().parent
@@ -101,7 +102,7 @@ def public():
         # A damaged optional menu must not block editing or overwrite the file.
         cfg['hiddenModels']={}
         cfg['menuError']=True
-    return dict(**cfg,zkeys=providers.zchannels.keys(providers.zchannels.config()),subscriptions=subscriptions.catalogs(cfg,z,levels),direct=providers.direct.profiles(),arkNames=ARK_LEVELS,arkPresets=ARK_PRESETS,host=host(),scoped=client_hosts.scoped(host()),z=z,levels={m:levels(m) for m in z['models']},configured=bool(providers.credential(TARGET)))
+    return dict(**cfg,taskCatalog=task_fit.catalog(),zkeys=providers.zchannels.keys(providers.zchannels.config()),subscriptions=subscriptions.catalogs(cfg,z,levels),direct=providers.direct.profiles(),arkNames=ARK_LEVELS,arkPresets=ARK_PRESETS,host=host(),scoped=client_hosts.scoped(host()),z=z,levels={m:levels(m) for m in z['models']},configured=bool(providers.credential(TARGET)))
 
 def check_ark(url,model):
     if url!=URL:raise ValueError('仅允许 Ark 北京区域官方 Chat 接口，请检查地址')
@@ -143,6 +144,7 @@ def change(d):
         service=d['service']
         catalogs=subscriptions.catalogs(cfg,zinfo(),levels)
         route=subscriptions.validate(service,d,catalogs[service])
+        route.update(task_fit.preferences(service, d))
         cfg.setdefault('routes',{})[service]=route
         if service=='ZCode':cfg.update(zmodel=route['model'],effort=route['level'])
         persist(cfg)
@@ -168,6 +170,7 @@ def change(d):
         prefs=ark_preferences(model,d)
         secondary=providers.direct.backup_settings(d,model,ARK_PRESETS.get(d.get('backup','').strip(),ARK_LEVELS))
         prefs.update(arkBackup=secondary['backup'],arkBackupEffort=secondary['backupEffort'])
+        prefs.update(task_fit.preferences(ARK, d, ARK_PRESETS))
         key=d['key'].strip()
         if key and (not key.isascii() or not key.isprintable() or len(key)<12):raise ValueError('请检查 API Key 格式')
         if action=='test':
@@ -177,6 +180,8 @@ def change(d):
             import vault as win32cred
             win32cred.CredWrite(dict(Type=1,TargetName=TARGET,UserName=model,CredentialBlob=key,Persist=2),0)
         elif not providers.credential(TARGET):raise ValueError('请先填写 API Key')
+        for field in task_fit.FIELDS:
+            cfg.pop(field, None)
         cfg.update(model=model,url=URL,**prefs)
     else:raise ValueError('未知操作')
     persist(cfg)
@@ -216,7 +221,8 @@ def card_labels(row,cfg,state):
             model=cfg.get('arkBackup' if alt else 'model')
         else:
             model=state.get(via,{}).get('backup' if alt else 'model')
-        name=prefix+model_head(model,fallback)
+        smart_execution = slot == 'execute' and row.get('task_fit')
+        name = prefix.strip() if smart_execution else prefix + model_head(model, fallback)
         if name not in labels.setdefault(service,[]):labels[service].append(name)
     return {service:' / '.join(names) for service,names in labels.items()}
 
@@ -224,7 +230,15 @@ def card_labels(row,cfg,state):
 def render(rows,agent=None,*,state=None):
     agent=agent or host()
     cfg=load()
+    # Only the emitted snapshot changes. Saved names and fixed policies survive toggling.
+    revision = None
+    seen = set()
     for x in rows:
+        if x['execute'] in task_fit.SUPPORTED:
+            if revision is None:
+                options = BASE/'options.json'
+                revision = task_fit.digest(options.read_text(encoding='utf-8-sig') if options.exists() else '')
+            x = task_fit.decorate(x, cfg, state or {}, revision)
         label=x['label']
         involved=[x['lead'],x['execute'],*x['review']]
         # Distinguish a separately invoked CLI from the local host before substituting HOST.
@@ -234,4 +248,9 @@ def render(rows,agent=None,*,state=None):
             label=re.sub(r'Codex(?! CLI)|当前会话区模型',lambda _:agent,label)
         for service,name in card_labels(x,cfg,state or {}).items():
             label=label.replace(service,name)
+        base, n = label, 1
+        while label.casefold() in seen:
+            n += 1
+            label = f'{base} · {n}'
+        seen.add(label.casefold())
         yield dict(x,label=label)

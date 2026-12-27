@@ -60,8 +60,11 @@ def main():
     task = read_task()
     if not task:
         parser.error("缺少任务")
+    effort = saved.get('arkEffort','') if saved.get('model')==model else ''
+    if os.environ.get("AO_EXECUTION_PIN"):
+        import task_fit
+        task_fit.verify("Ark DeepSeek", args.card_policy, model, effort, enabled=saved.get("taskFit"))
     if os.name!='nt' or not model.startswith('ep-') or saved.get('model')==model:
-        effort = saved.get('arkEffort','') if saved.get('model')==model else ''
         return ask_model(model, task, args.dry_run, effort)
     runner = Path(os.environ["APPDATA"]) / "npm/node_modules/@volcengine/ark-cli/scripts/run.js"
     node = shutil.which("node")

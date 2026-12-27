@@ -272,6 +272,11 @@
   "请检查 API Key": "Check the API key format.",
   "请检查备选模型 ID": "Check the backup model ID.",
   "备选模型须与默认模型不同": "Choose a different model for the backup.",
+  "请先选择备选模型，再设置次选模型": "Choose a backup before setting a reserve.",
+  "请检查次选模型 ID": "Check the reserve model ID.",
+  "次选模型不能与主备模型重复": "Choose a reserve that differs from the primary and backup.",
+  "请选择该模型支持的思考强度": "Choose a reasoning level supported by this model.",
+  "缺少次选模型": "Choose a reserve before setting its effort.",
   "请核对模型支持的档位": "Check the reasoning levels supported by this model.",
   "未收到标准 Chat 响应": "The provider did not return a standard chat response.",
   "操作失败，请检查网络、模型配置和系统凭据服务": "Check the network, model settings and system credential store."
