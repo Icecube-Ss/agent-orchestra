@@ -58,6 +58,10 @@ with tempfile.TemporaryDirectory(prefix="AO 中文 ") as tmp:
     assert "输入：打开协作卡片设置" in instructions and "ui_language" in instructions
     assert "send “Open collaboration card settings”" in instructions
     assert instructions.index("跳过协作模式检查和弹卡") < instructions.index("collaboration_card_gate.py")
+    for flag in ("--verify-move", "--task-size", "--status", "--stop"):
+        assert flag in instructions
+    for module in ("agy_monitor.py", "agy_moves.py"):
+        assert (root/"card-editor"/module).is_file()
     for notice in (
         "协作卡在 60 秒内未收到回复，本轮由 Codex 独立执行，不调用外部模型。",
         "最终答复中也必须单独写明「协作卡超时（60 秒），本轮由 Codex 独立完成，未调用外部模型。」",

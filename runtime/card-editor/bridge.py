@@ -16,7 +16,7 @@ import editor
 import model_settings
 import providers
 import task_fit
-from provider_step import child_env, invoke
+from provider_step import AntigravityStopped, child_env, invoke
 from orchestra_core import HOST, steps
 from task_input import SECRET
 
@@ -240,6 +240,8 @@ def mcp():
                 arguments=params.get("arguments",{})
                 data=menu(turn=arguments.get("turn")) if params["name"]=="orchestra_menu" else send_step(arguments,approve)
                 emit(id=rid,result=dict(content=[dict(type="text",text=json.dumps(data,ensure_ascii=False))]))
+            except AntigravityStopped as exc:
+                emit(id=rid,result=dict(isError=True,content=[dict(type="text",text=json.dumps(exc.detail))]))
             except Exception:
                 emit(id=rid,result=dict(isError=True,content=[dict(type="text",text="Invalid or changed request, or service failed. Check settings. Do not retry automatically.")]))
         else:
