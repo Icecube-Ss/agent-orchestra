@@ -227,7 +227,7 @@ def card_labels(row,cfg,state):
     return {service:' / '.join(names) for service,names in labels.items()}
 
 
-def render(rows,agent=None,*,state=None):
+def render(rows,agent=None,*,state=None,english=False):
     agent=agent or host()
     cfg=load()
     # Only the emitted snapshot changes. Saved names and fixed policies survive toggling.
@@ -248,6 +248,10 @@ def render(rows,agent=None,*,state=None):
             label=re.sub(r'Codex(?! CLI)|当前会话区模型',lambda _:agent,label)
         for service,name in card_labels(x,cfg,state or {}).items():
             label=label.replace(service,name)
+        if x.get("lead_review"):
+            label += " · Lead review" if english else " · 主导方复核"
+            if x["lead"] != HOST:
+                label += " (+1 external request)" if english else "（额外调用 1 次）"
         base, n = label, 1
         while label.casefold() in seen:
             n += 1

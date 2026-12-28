@@ -75,6 +75,17 @@ def main():
     commands.add_parser("choose")
     commands.add_parser("web")
     commands.add_parser("run")
+    flow=commands.add_parser("card-step",allow_abbrev=False,help="Run a selected Codex lead-review step")
+    flow.add_argument("turn")
+    flow.add_argument("card",type=int)
+    flow.add_argument("step",type=int,choices=(1,2,3))
+    consent=flow.add_mutually_exclusive_group()
+    consent.add_argument("--send",action="store_true")
+    consent.add_argument("--confirm-review",action="store_true")
+    flow.add_argument("--task-kind")
+    flow.add_argument("--selection",choices=("main","alt"))
+    flow.add_argument("--task-size",choices=("simple","complex"))
+    flow.add_argument("--verify-move",nargs=2,action="append",default=[])
     commands.add_parser("usage").add_argument("--clear",action="store_true")
     migrate=commands.add_parser("import-plan")
     migrate.add_argument("path",type=Path)
@@ -104,7 +115,14 @@ def main():
             import webbrowser
             if not webbrowser.open(url):sys.exit("Browser unavailable. Use settings --iab in a private terminal.")
         return
-    if args.command=="usage":
+    if args.command=="card-step":
+        import bridge
+        try:
+            result=bridge.codex_step(args)
+        except bridge.AntigravityStopped as exc:
+            print(json.dumps(exc.detail))
+            sys.exit(1)
+    elif args.command=="usage":
         import usage
         if args.clear and (not sys.stdin.isatty() or input("清空本机用量记录？输入 CLEAR 确认。 ")!="CLEAR"):
             sys.exit("Cancelled")

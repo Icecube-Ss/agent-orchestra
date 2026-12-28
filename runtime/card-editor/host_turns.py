@@ -1,6 +1,7 @@
 """Short-lived host contexts. Never store prompts, choices' labels, paths or raw client IDs."""
 from contextlib import closing
 import hashlib
+import os
 from pathlib import Path
 import re
 import sqlite3
@@ -91,6 +92,8 @@ def resolve(agent,turn,scope,card=None):
                        (agent,turn,int(time.time())-3600)).fetchone()
     if not row or not row[2]:raise ValueError("Inactive turn")
     sid,folder,rev,choice=row
+    if agent=="Codex" and digest(os.environ.get("CODEX_THREAD_ID",""))!=sid:
+        raise ValueError("Different Codex thread")
     if card is not None and choice is not None and choice!=card:raise ValueError("Different card")
     def match(rules,value):
         return next((k for k in rules if digest(k)==value),"")

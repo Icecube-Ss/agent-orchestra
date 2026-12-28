@@ -1,5 +1,6 @@
 """Installed editor, scope, picker and confirmation. Only disposable profiles and loopback."""
 from concurrent.futures import ThreadPoolExecutor
+import json
 import os
 import queue
 import re
@@ -70,6 +71,85 @@ def card_layout(page):
     page.unroute("**/options",examples)
     page.reload()
     page.wait_for_selector("#app")
+
+
+def lead_review(page, f):
+    """Exercise real card saves and reloads. Only provider availability is simulated."""
+    original = f.options.read_bytes()
+    data = json.loads(original)
+    host = data["rows"][0]["lead"]
+    data["enabled"] = ["Codex CLI"]
+    data["rows"] = data["rows"][:1] + [
+        dict(label="二人分工", lead=host, execute="Codex CLI", review=[], enabled=True)]
+
+    def available(route):
+        response = route.fetch()
+        if not response.ok:
+            return route.fulfill(response=response)
+        body = response.json()
+        for key in ("Codex CLI", "ZCode"):
+            body["state"][key]["ok"] = True
+        route.fulfill(response=response, json=body)
+
+    def reopen():
+        page.reload()
+        page.click("#list > :nth-child(2) button")
+
+    page.route("**/options", available)
+    try:
+        f.options.write_text(json.dumps(data, ensure_ascii=False), encoding="utf8")
+        reopen()
+        note = page.locator("#leadReviewNote")
+        assert note.is_visible() and page.is_disabled("#saveOptions")
+        assert page.inner_text("#reviewTitle") == "主导方复核"
+        assert page.locator("fieldset:has(> #reviewTitle) input").count() == 0
+        assert "由 Antigravity 复核 Codex CLI 的执行结果" not in page.inner_text("#fields")
+        assert "仅启用 1 个外部服务" in page.inner_text("#leadReviewNote")
+        assert "额外调用" not in page.inner_text("#leadReviewNote")
+        assert "主导方复核" in page.inner_text("#summary")
+        assert "主导方复核" in page.inner_text("#list")
+        assert page.locator("#forecastRows > div").count() == 3
+        fits(page)
+        page.click("#preview")
+        page.locator("#previewList label").last.click()
+        assert page.locator("#previewRoles span").all_text_contents() == ["Antigravity", "Codex CLI", "Antigravity"]
+        assert "主导方复核" in page.inner_text("#previewRoles")
+        page.keyboard.press("Escape")
+        page.fill("#name", "双人分工")
+        page.click("#saveOptions")
+        page.locator("#cardMsg").filter(has_text="选项已保存").wait_for()
+        reopen()
+        assert page.input_value("#name") == "双人分工" and note.is_visible()
+        assert page.locator("#forecastRows > div").count() == 3
+        page.fill("#name", "二人分工")
+        page.click("#save")
+        page.locator("#msg").filter(has_text="已保存，下次弹卡生效").wait_for()
+        reopen()
+        assert note.is_visible() and "skip_lead_review" not in json.loads(f.options.read_bytes())["rows"][1]
+        page.select_option("#lead", "Codex CLI")
+        assert not note.is_visible() and page.locator("#review input:enabled").count() == 1
+        page.select_option("#execute", host)
+        assert note.is_visible() and "额外调用 1 次" in note.inner_text()
+        assert "额外调用 1 次" in page.inner_text("#list")
+        page.click("#language")
+        page.locator("#language:enabled").filter(has_text="简体中文").wait_for()
+        assert page.inner_text("#reviewTitle") == "Lead review"
+        assert "may incur charges" in note.inner_text()
+        assert page.locator("fieldset:has(> #reviewTitle) input").count() == 0
+        fits(page)
+        page.click("#language")
+        page.locator("#language:enabled").filter(has_text="English").wait_for()
+        data["enabled"].append("ZCode")
+        f.options.write_text(json.dumps(data, ensure_ascii=False), encoding="utf8")
+        reopen()
+        assert not note.is_visible() and "独立复核" in page.inner_text("#reviewTitle")
+        page.check('#review input[value="ZCode"]')
+        assert "ZCode" in page.inner_text("#summary") and "主导方复核" not in page.inner_text("#summary")
+    finally:
+        page.unroute("**/options", available)
+        f.options.write_bytes(original)
+        page.reload()
+        page.wait_for_selector("#app")
 
 
 def test(f, browser, children):
@@ -149,6 +229,7 @@ def test(f, browser, children):
     page.click("#language")
     synced()
     card_layout(page)
+    lead_review(page, f)
     for client in sorted(client_hosts.PORTABLE):
         event = dict(prompt="Open collaboration card settings", hook_event_name="UserPromptSubmit",
                      cwd=str(f.work), session_id="local-session")

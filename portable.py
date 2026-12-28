@@ -74,12 +74,15 @@ def _normalize(data):
             check(slot in ("lead", "execute", "review") and name in FIXED | SMART)
             check(mode in ("main", "alt") or (mode == "smart" and name in SMART))
             safe[key] = mode
+        check(type(row.get("skip_lead_review", False)) is bool)
         result.append(dict(lead=service(row["lead"]), execute=service(row["execute"]),
                            review=[service(s) for s in row["review"]],
                            enabled=row["enabled"], policies=safe))
+        if row.get("skip_lead_review"):
+            result[-1]["skip_lead_review"] = True
     first = result[0]
     check(first["enabled"] and first["lead"] == first["execute"] == HOST
-          and not first["review"] and not first["policies"])
+          and not first["review"] and not first["policies"] and not first.get("skip_lead_review"))
     wanted = data["requested" if imported else "enabled"]
     check(isinstance(wanted, list) and HOST not in wanted and len(wanted) <= 500)
     requested = list(dict.fromkeys(service(s) for s in wanted))

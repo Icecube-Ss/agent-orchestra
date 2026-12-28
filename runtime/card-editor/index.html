@@ -296,7 +296,11 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 <input id="name" style="margin:8px 0" maxlength="100" aria-describedby="hint"><p id="hint">名称只用于显示，实际分工以下方设置为准。</p>
 <div class="policyPair"><div><label for="lead">项目主导</label><select id="lead"></select></div><div id="leadPolicy"></div></div>
 <div class="policyPair"><div><label for="execute">实际执行</label><select id="execute"></select></div><div id="executePolicy"></div></div>
-<fieldset><legend>独立复核 · 可多选</legend><div id="review" class="row"></div><div id="reviewPolicies"></div></fieldset>
+<fieldset>
+ <legend id="reviewTitle"></legend>
+ <p id="leadReviewNote" role="status" hidden></p>
+ <div id="review" class="row"></div><div id="reviewPolicies"></div>
+</fieldset>
 <div id="forecast"><div class="bar"><strong id="forecastTitle"></strong><label id="simulateRow"><input id="simulate" type="checkbox"><span id="simulateText"></span></label></div><div id="forecastRows" aria-live="polite"></div></div></fieldset>
 <div id="summary" aria-live="polite"></div><p id="cardRoute" hidden></p>
 <div class="bar" id="optionActions"><div class="row"><button id="up">↑ 上移</button><button id="down">↓ 下移</button></div><button id="enabled" type="button"></button><button id="saveOptions" type="button" aria-describedby="cardMsg" disabled>保存选项</button><button id="del" type="button" aria-haspopup="dialog" aria-controls="deleteCards">删除选项</button></div>
@@ -519,6 +523,7 @@ section{border:1px solid var(--edge);border-radius:16px;padding:20px;box-shadow:
 #guide label[for],.policyPair label{min-height:32px;margin-bottom:4px}
 #guide .row,#cardEditor .row,#cardEditor .bar{gap:8px}
 #review.row{gap:0 16px}
+#leadReviewNote{overflow-wrap:anywhere;line-height:1.6}
 #app{gap:16px;margin:16px 0;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
 #cardChoices,#cardEditor{display:flex;flex-direction:column;min-width:0;gap:8px}
 #cardChoices>.bar,#cardEditor>.bar:first-child{border-bottom:1px solid var(--edge);padding-bottom:12px;margin-bottom:4px}
@@ -1112,6 +1117,9 @@ const role=s=>groupOf(s)?.sub||s
 const channel=s=>enabled.find(v=>role(v)===role(s))
 const usable=s=>s===services[0]||!!state[channel(s)]?.ok
 const works=x=>[x.lead,x.execute,...x.review].every(usable)
+// Mirror compile_cards. A temporarily offline third service must not add a call.
+const offersLeadReview=x=>enabled.length===1&&x.lead!==x.execute&&!x.review.length&&works(x)
+const leadReviewOn=x=>offersLeadReview(x)&&!x.skip_lead_review
 const bailian='Alibaba Cloud Model Studio',cli='Codex CLI'
 const mmPlan='MiniMax Token Plan',mmAPI='MiniMax API'
 const mini=s=>s===mmPlan||s===mmAPI
@@ -2659,7 +2667,12 @@ function strategy(x,slot,who){
 }
 function roleService(s){return s===bailian?'AliBailian':s===ark?'Ark':pretty(s)}
 function rolesFor(x){return [strategy(x,'lead',x.lead),strategy(x,'execute',x.execute),...x.review.map(s=>strategy(x,'review',s))]}
-function roleTitle(slot){return {lead:bi('项目主导','Lead'),execute:bi('实际执行','Execution'),review:bi('独立复核','Review')}[slot]}
+function roleTitle(slot){return {lead:bi('项目主导','Lead'),execute:bi('实际执行','Execution'),review:bi('独立复核','Review'),lead_review:bi('主导方复核','Lead review')}[slot]}
+function optionLabel(x){
+ const label=visible(x)
+ if(!label||!leadReviewOn(x))return label
+ return label+' · '+roleTitle('lead_review')+(x.lead===services[0]?'':bi('（额外调用 1 次）',' (+1 external request)'))
+}
 // Use the current draft, not the saved menu. Previewing never calls a provider or saves edits.
 $('preview').onclick=()=>{
  const options=rows.filter(x=>x.enabled&&works(x))
@@ -2672,10 +2685,12 @@ $('preview').onclick=()=>{
   bi('本轮使用哪种协作模式？选择外部服务会发送必要内容。OpenAI API和Claude API 可能按量计费，如需修改配置项请在输入框输入：打开协作卡片设置','Which collaboration mode would you like to use this turn? External services receive the content they need. OpenAI API and Claude API usage may incur charges. To change settings, send “Open collaboration card settings” on its own.'):
   bi('将使用当前会话','Use the current session')
  function show(x){
-  out.replaceChildren(...['lead','execute','review'].map(slot=>{
+  out.replaceChildren(...['lead','execute',leadReviewOn(x)?'lead_review':'review'].map(slot=>{
    const row=document.createElement('div'),key=document.createElement('small'),value=document.createElement('span')
    key.textContent=roleTitle(slot)
-   value.textContent=slot==='review'?(x.review.map(roleService).join(bi('、',', '))||bi('未安排独立复核','No independent review assigned')):roleService(x[slot])
+   if(slot==='lead_review')value.textContent=roleService(x.lead)
+   else if(slot==='review')value.textContent=x.review.map(roleService).join(bi('、',', '))||bi('未安排独立复核','No independent review assigned')
+   else value.textContent=roleService(x[slot])
    row.append(key,value)
    return row
   }))
@@ -2684,7 +2699,7 @@ $('preview').onclick=()=>{
   const label=document.createElement('label'),radio=document.createElement('input')
   radio.type='radio';radio.name='previewChoice';radio.checked=j===0
   radio.onchange=()=>show(x)
-  label.append(radio,visible(x)||L('未命名'))
+  label.append(radio,optionLabel(x)||L('未命名'))
   return label
  }))
  show(options[0])
@@ -2693,6 +2708,15 @@ $('preview').onclick=()=>{
 }
 function drawPolicies(){
  const x=current(),roles=rolesFor(x)
+ const byLead=offersLeadReview(x)
+ $('leadReviewNote').hidden=!byLead
+ $('reviewTitle').textContent=byLead?roleTitle('lead_review'):L('独立复核 · 可多选')
+ if(byLead){
+  const reason=bi('仅启用 1 个外部服务，默认由主导方复核，不计为独立复核。','With one external service enabled, the lead reviews by default. This does not count as an independent review.')
+  const cost=bi('复核会额外调用 1 次外部服务，需另行确认，可能计费。',' Review adds one external request, requires separate confirmation and may incur charges.')
+  const note=x.skip_lead_review?bi('此选项已设置为跳过复核。','Review is off for this option.'):reason+(x.lead===services[0]?'':cost)
+  if($('leadReviewNote').textContent!==note)$('leadReviewNote').textContent=note
+ }
  for(const opt of $('execute').options){
   if(opt.value===ark||opt.value===bailian)
    opt.textContent=cardName(x,opt.value,'execute')+(usable(opt.value)?'':L('（暂停）'))
@@ -2734,7 +2758,8 @@ function drawPolicies(){
  $('simulateRow').hidden=!roles.some(a=>a.alt&&a.mode!=='task_fit')
  const simulated=!$('simulateRow').hidden&&$('simulate').checked
  const out=$('forecastRows');out.replaceChildren()
- for(const a of roles){
+ const forecast=leadReviewOn(x)?[...roles,{...roles[0],slot:'lead_review'}]:roles
+ for(const a of forecast){
   const row=document.createElement('div'),detail=document.createElement('small')
   // The selected model is already shown on the right.
   const service=roleService(a.who)
@@ -2763,7 +2788,7 @@ function update(){
  if(!works(x))b.title=[x.lead,x.execute,...x.review].filter(s=>!usable(s)).map(s=>pretty(s)+' · '+(channel(s)?L(state[channel(s)]?.note):L('未启用'))).join('，')
  num.textContent=!x.enabled?bi('停用','Off'):!works(x)?L('待查'):String(++n).padStart(2,'0')
  const text=document.createElement('span')
- text.textContent=visible(x)||L('未命名')
+ text.textContent=optionLabel(x)||L('未命名')
  const chosen=rolesFor(x).filter(a=>a.mode==='task_fit'||x.policies?.[a.key])
  if(chosen.length){
   const detail=document.createElement('small')
@@ -2777,7 +2802,7 @@ function update(){
  $('count').textContent=n+L(' 项已启用')+(pending.length?' · '+pending.map(pretty).join('、')+L(' 登录待确认'):'')
  $('tip').textContent=n===1?L('仅使用')+profile.host+L('，不会弹卡。可在「服务与接入」中补齐组合。'):enabled.filter(usable).length===1?L('双人协作 · 可保留常用选项，停用其余分工。'):L('点击选项编辑名称和分工。')
  drawCapacity()
- $('summary').textContent=i===0?L('固定默认项，由')+profile.host+L('独立执行。'):L('实际分工 · ')+visible({...current(),label:nameOf(current(),true)})+(channel(current().execute)==='OpenAI API'?L('。OpenAI API 仅返回文本，单独计费。'):current().execute==='Ark DeepSeek'?L('。Ark DeepSeek 输出文本或补丁，无法直接操作本机。').replace('Ark DeepSeek',cardName(current(),ark,'execute')):'')
+ $('summary').textContent=i===0?L('固定默认项，由')+profile.host+L('独立执行。'):L('实际分工 · ')+optionLabel({...current(),label:nameOf(current(),true)})+(channel(current().execute)==='OpenAI API'?L('。OpenAI API 仅返回文本，单独计费。'):current().execute==='Ark DeepSeek'?L('。Ark DeepSeek 输出文本或补丁，无法直接操作本机。').replace('Ark DeepSeek',cardName(current(),ark,'execute')):'')
  const routes=[...new Set([current().lead,current().execute,...current().review])].filter(groupOf).map(s=>{const via=channel(s);return cardName(current(),role(s))+' → '+(!via?bi('未启用','Disabled'):planServices.includes(via)?via:keyOnlyService(via)?bi('按量 API','Metered API'):via===groupOf(s).key?via+bi('（可能计费）',' (may incur charges)'):bi('订阅','Subscription'))})
  $('cardRoute').hidden=!routes.length
  $('cardRoute').textContent=bi('实际调用渠道 · ','Task route · ')+routes.join(' / ')
@@ -2795,7 +2820,8 @@ function render(keepSimulation=false){
  for(let key of ['lead','execute']){
  let el=$(key);el.replaceChildren(...services.filter(s=>usable(s)||x[key]===s).map(s=>new Option(cardName(x,s,key)+(usable(s)?'':L('（暂停）')),s)));el.value=x[key]
  el.onchange=()=>{const auto=isAuto(x);x[key]=el.value;x.review=x.review.filter(s=>s!==x.lead&&s!==x.execute);if(auto)x.label=nameOf(x);render();el.focus()}}
- $('review').replaceChildren(...services.filter(s=>usable(s)||x.review.includes(s)).map(s=>{
+ const reviewers=offersLeadReview(x)?[]:services.filter(s=>usable(s)||x.review.includes(s))
+ $('review').replaceChildren(...reviewers.map(s=>{
  let l=document.createElement('label'),b=document.createElement('input')
  b.type='checkbox';b.value=s;b.checked=x.review.includes(s);b.disabled=s===x.lead||s===x.execute
  b.onchange=()=>{const auto=isAuto(x);x.review=b.checked?[...x.review,s]:x.review.filter(v=>v!==s);if(auto)x.label=nameOf(x);$('name').value=visible(x);update()}

@@ -1,8 +1,10 @@
 """Isolated runtime tests. No API accounts, desktop windows or external requests."""
+from contextlib import closing
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import os
 from pathlib import Path
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -27,9 +29,11 @@ class Stub(BaseHTTPRequestHandler):
 
     def do_POST(self):
         self.server.paths.append(self.path)
-        self.rfile.read(int(self.headers["Content-Length"]))
+        payload=json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.server.payloads.append(payload)
+        response=self.server.replies.pop(0) if self.server.replies else "response"
         body = {
-            "/v1/chat/completions": dict(choices=[{"message":{"content":"response"}}], usage=dict(total_tokens=17)),
+            "/v1/chat/completions": dict(choices=[{"message":{"content":response}}], usage=dict(total_tokens=17)),
             "/v1/messages": dict(content=[{"text":"response"}],usage=dict(input_tokens=3,output_tokens=2,cache_read_input_tokens=11)),
             "/v1/models/demo:generateContent": dict(candidates=[{"content":{"parts":[{"text":"response"}]}}],
                                                    usageMetadata=dict(totalTokenCount=13)),
@@ -62,6 +66,8 @@ class Runtime(unittest.TestCase):
     def stub(self):
         server=HTTPServer(("127.0.0.1",0),Stub)
         server.paths=[]
+        server.payloads=[]
+        server.replies=[]
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
         threading.Thread(target=server.serve_forever,daemon=True).start()
@@ -202,6 +208,80 @@ class Runtime(unittest.TestCase):
                 self.assertEqual(json.loads(proc.communicate(timeout=8)[0])["card"],2)
             finally:
                 if proc.poll() is None:proc.kill()
+
+    def test_installed_codex_lead_review_roundtrip(self):
+        """Use real installed gate, CLI, separate adapter processes and a loopback provider."""
+        from antigravity_fixture import isolated_env
+        server=self.stub()
+        service="external:demo"
+        self.env=isolated_env(self.home)
+        thread=self.env["CODEX_THREAD_ID"]=str(uuid.uuid4())
+        self.cfg.with_name("vault.py").write_text("def CredRead(*args): raise FileNotFoundError\n"
+            "def CredWrite(*args): raise AssertionError\nCredDelete=CredWrite\n",encoding="utf8")
+        folder=self.home/".codex/sessions/2026/01/01"
+        folder.mkdir(parents=True)
+        events=[dict(type="session_meta",payload=dict(id=thread,cwd=str(self.home))),
+                dict(type="event_msg",payload=dict(type="task_started",turn_attribution=dict(turn_trigger="composer"))),
+                dict(type="response_item",payload=dict(role="user",content=[dict(text="Example request")]))]
+        (folder/f"rollout-{thread}.jsonl").write_text("\n".join(map(json.dumps,events)),encoding="utf8")
+        data=json.loads(self.cfg.read_bytes())
+        data["directory"]=dict(items={service:dict(id="demo",name="Demo",model="demo",url=self.url,protocol="chat")})
+        data["enabled"]=[service]
+        data["rows"].extend([dict(label="Local lead",lead=HOST,execute=service,review=[],enabled=True),
+                             dict(label="External lead",lead=service,execute=HOST,review=[],enabled=True)])
+        self.cfg.write_text(json.dumps(data),encoding="utf8")
+
+        def choose(index):
+            gate=self.launch.parent/"scripts/collaboration_card_gate.py"
+            output=subprocess.check_output(self.cmd[:-1]+[str(gate),"--card"],env=self.env,timeout=15)
+            flow=json.loads(output.splitlines()[1])[index-1]["review_flow"]
+            self.assertEqual(flow["card"],index)
+            def step(n,text,*flags,ok=True):
+                reply=self.run_cli("card-step",flow["turn"],str(index),str(n),*flags,
+                                   data=text.encode(),success=ok)
+                return json.loads(reply) if ok else None
+            return step
+
+        server.replies=["Sum = 5","Verify the total.",json.dumps(dict(verdict="changes_requested",
+                        evidence="Expected 5 but the delivered total was 6."))]
+        step=choose(2)
+        self.assertEqual(step(1,"Verify sum")["role"],"lead")
+        self.assertFalse(step(2,"Add 2 and 3")["sent"])
+        executed=step(2,"Add 2 and 3","--send")
+        self.assertEqual(executed["response"],"Sum = 5")
+        self.assertEqual(executed["lead_review"]["status"],"pending")
+        report=json.dumps(dict(ref=executed["lead_review"]["ref"],verdict="pass",evidence="2+3 equals 5."))
+        reviewed=step(3,report)["lead_review"]
+        self.assertEqual((reviewed["reviewer"],reviewed["verdict"]),("Codex","pass"))
+        step(3,report,ok=False)
+        self.assertEqual(len(server.payloads),1)
+
+        step=choose(3)
+        planned=step(1,"Plan a check for 2+3","--send")["lead_review"]
+        self.assertIn("验收要求",server.payloads[-1]["messages"][0]["content"])
+        active=step(2,planned["ref"])["lead_review"]
+        report=dict(ref=active["ref"],criteria="Sum 2 and 3",result="Delivered total = 6")
+        step(3,json.dumps(dict(report,status="failed")),"--confirm-review",ok=False)
+        text=json.dumps(dict(report,status="success"))
+        self.assertFalse(step(3,text,"--send")["sent"])
+        self.assertEqual(len(server.payloads),2)
+        reviewed=step(3,text,"--confirm-review")["lead_review"]
+        self.assertEqual((reviewed["reviewer"],reviewed["status"],reviewed["verdict"]),
+                         (service,"completed","changes_requested"))
+        self.assertIn("Expected 5",reviewed["evidence"])
+        step(3,text,"--confirm-review",ok=False)
+        self.assertEqual(len(server.payloads),3)
+        sent=server.payloads[-1]["messages"][0]["content"]
+        self.assertIn(report["result"],sent)
+        self.assertIn(report["criteria"],sent)
+        self.assertIn("只读复核",sent)
+        self.assertNotIn(active["ref"],sent)
+        with closing(sqlite3.connect(self.db)) as db:
+            self.assertEqual([r[0] for r in db.execute("SELECT role FROM events ORDER BY rowid")],
+                             ["execute","lead","lead_review"])
+        state=self.cfg.with_name("host-turns.sqlite3").read_bytes()
+        for private in ("Delivered total", "Expected 5", "Sum 2 and 3", "Add 2 and 3"):
+            self.assertNotIn(private.encode(),state)
 
     def test_mcp_stubs(self):
         server=self.stub()

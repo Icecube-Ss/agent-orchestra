@@ -96,7 +96,7 @@ def _warn():
 def record(service, model, payload, ok, attempt=None, *, test=False, started=False, interrupted=False):
     try:
         role = "test" if test else os.getenv("ORCHESTRA_ROLE")
-        role = role if role in ("lead", "execute", "both", "review", "test") else "unknown"
+        role = role if role in ("lead", "execute", "both", "review", "lead_review", "test") else "unknown"
         key = uuid.UUID(attempt).hex if attempt else uuid.uuid4().hex
         with _write() as db:
             if service == "Antigravity":

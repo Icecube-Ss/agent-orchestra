@@ -52,7 +52,8 @@ def validate(rows):
         raise ValueError('请保留首项「当前会话区模型」')
     labels=set()
     for i,x in enumerate(rows,1):
-        if not isinstance(x,dict) or (x.keys()-{'policies'})!=rows[0].keys() or type(x['enabled']) is not bool:
+        if (not isinstance(x,dict) or (x.keys()-{'policies','skip_lead_review'})!=rows[0].keys()
+                or type(x['enabled']) is not bool or type(x.get('skip_lead_review',False)) is not bool):
             raise ValueError('选项格式不正确')
         policies=x.get('policies',{})
         if not isinstance(policies,dict):raise ValueError('Invalid policies')
@@ -318,5 +319,5 @@ if __name__=='__main__':
         state=providers.detect()
         if providers.direct.CODE in enabled:state[providers.direct.CODE]['ok']=providers.direct.claude()
         if providers.CLI in enabled:state[providers.CLI]['ok']=providers.subscribed()
-        print(json.dumps(list(model_settings.render(menu(rows,enabled,state),state=state)),ensure_ascii=False))
+        print(json.dumps(list(model_settings.render(menu(rows,enabled,state),state=state,english=english())),ensure_ascii=False))
     else:serve()

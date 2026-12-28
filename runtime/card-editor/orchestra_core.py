@@ -47,6 +47,12 @@ def compile_cards(rows, enabled, ready):
         else:
             snapshot = dict(row, lead=routes[lead], execute=routes[execute],
                             review=[routes[s] for s in reviews])
+            # Count configured routes, not transient readiness. A service outage must
+            # never turn a card into an additional (possibly billable) request.
+            snapshot.pop("lead_review", None)
+            skip = snapshot.pop("skip_lead_review", False)
+            if len(routes) == 2 and lead != execute and not reviews and not skip:
+                snapshot["lead_review"] = True
             saved = snapshot.pop("policies", {})
             allowed = {slot + "|" + name for slot, name in slots(snapshot)}
             selected = {k: v for k, v in saved.items() if k in allowed}
@@ -64,6 +70,10 @@ def steps(snapshot):
             result[0]["role"] = "both"
         else:
             result.append(dict(role=slot, service=name, policy=policy))
+    if snapshot.get("lead_review"):
+        # A return to the lead uses the original route and policy. Independent
+        # reviewers remain disjoint from both participants, including aliases.
+        result.append(dict(result[0], role="lead_review"))
     return result
 
 

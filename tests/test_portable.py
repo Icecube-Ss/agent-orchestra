@@ -48,6 +48,50 @@ class Core(unittest.TestCase):
         row["enabled"] = False
         self.assertEqual(compile_one(row, ["ZCode"]), (None,"disabled"))
 
+    def test_only_one_external_service_reviews_after_separate_execution(self):
+        row = dict(lead=HOST, execute="Codex CLI", review=[], enabled=True)
+        shot, reason = compile_one(row, ["Codex CLI"])
+        self.assertEqual(reason, "ready")
+        self.assertEqual(shot["review"], [])
+        self.assertTrue(shot["lead_review"])
+        self.assertNotIn("lead_review", row)
+        self.assertEqual([(p["role"], p["service"]) for p in steps(shot)],
+                         [("lead", HOST), ("execute", "Codex CLI"), ("lead_review", HOST)])
+        # The extra step takes the lead's actual channel and policy, never an old reviewer policy.
+        reverse = dict(row, lead="Alibaba Cloud Model Studio", execute=HOST,
+                       policies={"lead|AliBailian Token Plan":"alt", "review|AliBailian Token Plan":"main"})
+        parts = steps(compile_one(reverse, ["AliBailian Token Plan"])[0])
+        self.assertEqual(parts[-1], dict(role="lead_review", service="AliBailian Token Plan", policy="alt"))
+
+    def test_lead_review_guardrails_and_opt_out(self):
+        row = dict(lead=HOST, execute="Codex CLI", review=[], enabled=True)
+        for draft, enabled in ((dict(row, skip_lead_review=True), ["Codex CLI"]),
+                               (dict(row, execute=HOST), ["Codex CLI"]),
+                               (dict(row, lead="Codex CLI"), ["Codex CLI"]),
+                               (row, ["Codex CLI", "ZCode"]),
+                               (dict(row, review=["ZCode"]), ["Codex CLI", "ZCode"])):
+            card, _ = compile_one(draft, enabled)
+            self.assertNotIn("lead_review", card)
+            self.assertNotIn("lead_review", [p["role"] for p in steps(card)])
+        # A transient failure of a second enabled service must not create an extra call.
+        card, _ = compile_one(row, ["Codex CLI", "ZCode"], ["Codex CLI"])
+        self.assertNotIn("lead_review", card)
+        self.assertEqual(compile_one(row, ["Codex CLI"], []), (None, "unavailable"))
+        self.assertEqual(compile_one(dict(row, review=[HOST]), ["Codex CLI"]), (None, "conflict"))
+        self.assertEqual(compile_one(dict(row, review=["ZCode"]), ["Codex CLI"]), (None, "unbound"))
+
+    def test_portable_lead_review_opt_out(self):
+        data = lab.example()
+        data["enabled"] = ["Codex CLI"]
+        row = dict(lead=HOST, execute="Codex CLI", review=[], enabled=True)
+        data["rows"] = [data["rows"][0], row, dict(row, skip_lead_review=True)]
+        report = lab.report(lab.normalize(lab.normalize(data)))
+        self.assertEqual([len(c["steps"]) for c in report["cards"]], [1, 3, 2])
+        self.assertEqual(report["cards"][1]["steps"][-1]["role"], "lead_review")
+        row["skip_lead_review"] = "false"
+        with self.assertRaises(ValueError):
+            lab.normalize(data)
+
     def test_alias_conflict_and_duplicate_reviews(self):
         row = lab.example()["rows"][1]
         row["review"] = ["ZCode", "ZCode API Key"]

@@ -71,7 +71,7 @@ def session_file(root, thread):
             matches.append(path)
     return matches[0] if len(matches) == 1 else None
 
-def check(steer=False):
+def check(steer=False, *, context=None):
     thread = str(uuid.UUID(os.environ["CODEX_THREAD_ID"]))
     root = Path(os.environ.get("CODEX_HOME") or Path.home()/".codex")/"sessions"
     path = session_file(root, thread)
@@ -95,6 +95,8 @@ def check(steer=False):
                 projects=card_scope.inventory(root.parent,thread=thread)
                 cwd=next((x['path'] for x in projects or [] if x['id']==thread),cwd)
             if not card_scope.allows(scope,thread,cwd): return 'SKIP'
+            if context is not None:
+                context.extend((thread,card_scope.folder(cwd or "")))
             switches=scope['triggers']
             result=decision(records,switches,steer)
             if result!='CHECK_HISTORY': return result
@@ -113,20 +115,25 @@ def check(steer=False):
             sys.path.pop(0)
 
 def prepare(steer=False):
-    if check(steer) != "SHOW":
+    context=[]
+    if check(steer,context=context) != "SHOW":
         return "SKIP"
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"card-editor"))
-        import editor
-        rows,enabled=editor.config()
-        providers=editor.providers
-        state=providers.detect()
-        if providers.direct.CODE in enabled:state[providers.direct.CODE]['ok']=providers.direct.claude()
-        if providers.CLI in enabled:state[providers.CLI]['ok']=providers.subscribed()
-        menu=list(editor.model_settings.render(editor.menu(rows,enabled,state),state=state))
+        import bridge, editor, host_turns
+        english=editor.english()
+        snapshot=bridge.menu(context=context,agent="Codex",include_rows=True)
+        menu=snapshot["rows"]
         if len(menu)<2:return "SKIP"
+        if any(row.get("lead_review") for row in menu):
+            turn,_=host_turns.claim("Codex",context)
+            if not host_turns.bind(turn,snapshot["revision"]):
+                return "SKIP_MENU_ERROR"
+            for index,row in enumerate(menu,1):
+                if row.get("lead_review"):
+                    row["review_flow"]=dict(turn=turn,card=index)
         # A presentation hint on the snapshot only. Leave saved roles and labels intact.
-        if editor.english():
+        if english:
             menu[0]=dict(menu[0],ui_language="en")
         return "SHOW\n"+json.dumps(menu,ensure_ascii=False,separators=(',',':'))
     except Exception:

@@ -106,10 +106,10 @@ dialog::backdrop{background:#030b20a8}dialog p,dialog ol{margin:16px 0}dialog li
 <script type="application/json" id="report">{"demo":true,"dryRun":true,"readiness":"assumed","scopeMode":"global-only","cards":[{"number":1,"status":"ready","steps":[{"role":"both","service":"当前会话区模型","policy":"inherit"}],"otherChannelPolicy":[],"roles":[]},{"number":2,"status":"ready","steps":[{"role":"both","service":"当前会话区模型","policy":"inherit"},{"role":"review","service":"ZCode","policy":"inherit"}],"otherChannelPolicy":[],"roles":[]},{"number":3,"status":"ready","steps":[{"role":"lead","service":"当前会话区模型","policy":"inherit"},{"role":"execute","service":"ZCode","policy":"inherit"},{"role":"review","service":"Antigravity","policy":"smart"}],"otherChannelPolicy":[],"roles":[]},{"number":4,"status":"ready","steps":[{"role":"lead","service":"当前会话区模型","policy":"inherit"},{"role":"execute","service":"DeepSeek API","policy":"main"},{"role":"review","service":"ZCode","policy":"inherit"}],"otherChannelPolicy":[],"roles":[]},{"number":5,"status":"ready","steps":[{"role":"both","service":"Antigravity","policy":"inherit"},{"role":"review","service":"当前会话区模型","policy":"inherit"}],"otherChannelPolicy":[],"roles":[]}],"services":["ZCode","Antigravity","DeepSeek API"],"conflicts":[],"omitted":{"folders":0,"threads":0},"modes":{"desktop":{"first":[["skip","single"],["native","ready"]],"follow":[["skip","single"],["native","ready"]],"queue":[["skip","timing"],["skip","timing"]],"steer":[["skip","timing"],["skip","timing"]],"background":[["skip","source"],["skip","source"]]},"web":{"first":[["skip","single"],["web","ready"]],"follow":[["skip","single"],["web","ready"]],"queue":[["skip","timing"],["skip","timing"]],"steer":[["skip","timing"],["skip","timing"]],"background":[["skip","source"],["skip","source"]]},"terminal":{"first":[["skip","single"],["terminal","ready"]],"follow":[["skip","single"],["terminal","ready"]],"queue":[["skip","timing"],["skip","timing"]],"steer":[["skip","timing"],["skip","timing"]],"background":[["skip","source"],["skip","source"]]},"none":{"first":[["skip","single"],["skip","unsupported"]],"follow":[["skip","single"],["skip","unsupported"]],"queue":[["skip","timing"],["skip","timing"]],"steer":[["skip","timing"],["skip","timing"]],"background":[["skip","source"],["skip","source"]]}}}</script>
 <script>
 const $=id=>document.getElementById(id), data=JSON.parse($('report').textContent)
-const names={lead:'项目主导',execute:'实际执行',both:'主导并执行',review:'独立复核'}
+const names={lead:'项目主导',execute:'实际执行',both:'主导并执行',review:'独立复核',lead_review:'主导方复核'}
 const modes={native:'原生卡片',terminal:'终端菜单',web:'本机网页',skip:'不弹卡'}
 const why={disabled:'此卡片已停用。',conflict:'复核方与主导或执行方重复。',unbound:'服务尚未启用，需先完成接入。',channels:'两个渠道同时启用，请选择其中一个。',unavailable:'所需服务不可用，其他卡片不受影响。',source:'后台任务跳过协作选择。',scope:'全局默认不弹卡。',timing:'当前发送时机未开启。',single:'仅当前会话可用，无需选择。',unsupported:'宿主没有交互入口，保留当前会话。'}
-const glyphs={lead:'M12 21V4M12 4L4 12M12 4l8 8',execute:'M6 4l13 8-13 8Z',both:'M5 4v16M10 5l10 7-10 7Z',review:'M4 12l5 5L20 6'}
+const glyphs={lead:'M12 21V4M12 4L4 12M12 4l8 8',execute:'M6 4l13 8-13 8Z',both:'M5 4v16M10 5l10 7-10 7Z',review:'M4 12l5 5L20 6',lead_review:'M4 12l5 5L20 6'}
 const policy={main:'固定默认',alt:'指定备选',smart:'智能切换',inherit:'沿用服务设置'}
 const channel=s=>s==='当前会话区模型'?'当前会话':s.startsWith('external:')?'第三方 API':s.includes('Plan')?'套餐':/API|Ark DeepSeek|Alibaba/.test(s)?'按量 API':['ZCode','Antigravity','Codex CLI','Claude Code'].includes(s)?'订阅':'外部服务'
 const name=s=>s==='当前会话区模型'?($('surface').value==='desktop'?'Codex':'当前宿主'):s.startsWith('external:')?'外部服务 '+s.split('-').pop():s
@@ -179,9 +179,10 @@ function render(){
  $('summary').textContent=count+' / '+data.cards.length+' 项模拟可选'
  $('cards').replaceChildren(...data.cards.map(x=>{
   const n=el('button','','choice'),body=el('span',''),r=availability(x)
-  const assigned=x.steps.length?x.steps:x.roles, a=assigned.filter(t=>t.role!=='review'),b=assigned.filter(t=>t.role==='review')
+  const assigned=x.steps.length?x.steps:x.roles, isReview=t=>t.role==='review'||t.role==='lead_review'
+  const a=assigned.filter(t=>!isReview(t)),b=assigned.filter(isReview)
   body.append(el('strong',a.map(t=>name(t.service)+(t.role==='lead'?' 主导':t.role==='execute'?' 执行':b.length?' 主导并执行':' 独立处理')).join(' · ')),
-    el('small',r!=='ready'?why[r]:b.length?b.map(t=>name(t.service)).join('、')+' 独立复核':'无需独立复核'))
+    el('small',r!=='ready'?why[r]:b.length?b.map(t=>name(t.service)).join('、')+' '+names[b[0].role]:'无需独立复核'))
   n.append(el('span',num(x.number),'num'),body,el('span','','check'))
   n.setAttribute('aria-pressed',String(pick===x.number))
   n.onclick=()=>{pick=x.number;render();$('cards').children[pick-1].focus({preventScroll:true})}
@@ -202,6 +203,7 @@ function render(){
  }))
  const ext=c.steps.filter(t=>channel(t.service)!=='当前会话')
  $('notice').textContent=!ok?'本轮不会按这张卡片调用服务。':!ext.length?'仅由当前会话处理。':ext.some(t=>channel(t.service).includes('API'))?'正式调用会发送必要内容，API 可能按量计费。':'正式调用会发送必要内容，并使用对应套餐额度。'
+ if(ok&&ext.some(t=>t.role==='lead_review'))$('notice').textContent+=' 主导方复核会额外调用 1 次外部服务，需另行确认。'
  if(ok&&c.otherChannelPolicy.length)$('notice').textContent+=' '+c.otherChannelPolicy.join('、')+' 沿用当前服务设置，其他渠道的策略未套用。'
  $('mode').textContent=modes[mode];$('host').textContent=mode==='skip'?'无外部调用':'预演中 · 未连接宿主'
  $('preview').disabled=!ok
