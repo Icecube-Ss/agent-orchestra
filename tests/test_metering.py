@@ -171,7 +171,7 @@ class Metering(unittest.TestCase):
     def test_antigravity_quota_retry_and_spawn_failure(self):
         ag=self.adapter("google-ai")
         ag.CLI="example"
-        with patch.object(subprocess,"run",side_effect=[
+        with patch.object(ag.agy_monitor,"run",side_effect=[
                 reply(status="ERROR",error="quota exhausted"),
                 reply(status="SUCCESS",response="yes",usage=dict(totalTokenCount=11)),
                 OSError("failed to start")]):
@@ -203,7 +203,7 @@ class Metering(unittest.TestCase):
             with (
                 patch.object(sys, "argv", ["adapter", *args]),
                 patch.object(task_input, "read_task", return_value="example"),
-                patch.object(subprocess, "run", side_effect=replies) as run,
+                patch.object(ag.agy_monitor, "run", side_effect=replies) as run,
                 patch.object(sys, "stderr", io.TextIOWrapper(io.BytesIO())),
                 redirect_stdout(output),
             ):

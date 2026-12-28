@@ -78,6 +78,9 @@ def _write():
                    role TEXT, ok INTEGER, tokens INTEGER)""")
         db.execute("""CREATE TABLE IF NOT EXISTS pending (
                    id TEXT PRIMARY KEY, day TEXT, service TEXT, model TEXT, expires INTEGER)""")
+        # Only the current, redacted status is available while the adapter runs.
+        db.execute("""CREATE TABLE IF NOT EXISTS agy_active (
+                   id TEXT PRIMARY KEY, progress TEXT, stop INTEGER DEFAULT 0)""")
         yield db
 
 
@@ -90,12 +93,19 @@ def _warn():
             pass
 
 
-def record(service, model, payload, ok, attempt=None, *, test=False, started=False):
+def record(service, model, payload, ok, attempt=None, *, test=False, started=False, interrupted=False):
     try:
         role = "test" if test else os.getenv("ORCHESTRA_ROLE")
         role = role if role in ("lead", "execute", "both", "review", "test") else "unknown"
         key = uuid.UUID(attempt).hex if attempt else uuid.uuid4().hex
         with _write() as db:
+            if service == "Antigravity":
+                db.execute("DELETE FROM agy_active WHERE id=?", (key,))
+            if interrupted:
+                # Use the existing "no receipt" bucket immediately. Don't invent
+                # a failure, a token count or a new entry after a history clear.
+                db.execute("UPDATE pending SET expires=0 WHERE id=?", (key,))
+                return
             if started and not db.execute("DELETE FROM pending WHERE id=?", (key,)).rowcount:
                 return  # Explicitly cleared, or this attempt already finished.
             db.execute("INSERT OR IGNORE INTO events VALUES (?,?,?,?,?,?,?)",
@@ -113,6 +123,7 @@ class Attempt:
         self.timeout, self.test = timeout, test
         self.payload = None
         self.ok = True
+        self.interrupted = False
         self.started = False
 
     def __enter__(self):
@@ -121,6 +132,10 @@ class Attempt:
                 db.execute("INSERT INTO pending VALUES (?,?,?,?,?)",
                            (self.key, date.today().isoformat(), identifier(self.service),
                             identifier(self.model), int(time.time()) + self.timeout + 60))
+                if self.service == "Antigravity":
+                    db.execute("DELETE FROM agy_active WHERE id NOT IN (SELECT id FROM pending WHERE expires>?)",
+                               (int(time.time()),))
+                    db.execute("INSERT INTO agy_active (id) VALUES (?)", (self.key,))
             self.started = True
         except (sqlite3.Error, OSError, ValueError, OverflowError):
             _warn()  # Still try to record the final response.
@@ -128,7 +143,7 @@ class Attempt:
 
     def __exit__(self, exc_type, exc, tb):
         record(self.service, self.model, self.payload, self.ok and exc_type is None,
-               self.key, test=self.test, started=self.started)
+               self.key, test=self.test, started=self.started, interrupted=self.interrupted)
 
 
 def summary(clear=False):
@@ -143,6 +158,8 @@ def summary(clear=False):
                 db.execute("DELETE FROM events")
             if "pending" in tables:
                 db.execute("DELETE FROM pending")
+            if "agy_active" in tables:
+                db.execute("DELETE FROM agy_active")
             return []
         if "events" not in tables:
             return []
