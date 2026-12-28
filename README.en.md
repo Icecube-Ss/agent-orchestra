@@ -70,7 +70,7 @@ The default installer backs up and updates `~/.codex/AGENTS.md` for your user ac
 
 Before setup, the [service list](docs/service-sign-in.png) shows only **Not configured**. After setup, it shows the sign-in method followed by **Disabled** or **Enabled**. OpenAI details distinguish the current session from separate calls. BigModel (mainland China) and Z.AI (international) share the ZCode entry. **Restore defaults** brings back missing built-in entries without changing existing settings or cards.
 
-To switch between a subscription and an API key, enable the destination and save. Roles are preserved. **Disabling the service directly removes its cards.** Use **Disable option** to hide a single combination temporarily.
+To switch between a subscription and an API key, open the destination tab, click **Switch to…** and save. Roles are preserved. **Disabling the service directly removes its cards.** Use **Disable option** to hide a single combination temporarily.
 
 [Preview options](docs/option-preview.png) · [What gets saved](docs/install.md#预览与保存) · [Keys and storage](docs/install.md#密钥与存储位置) · [When and where to ask](docs/gallery.md#时机与范围) · [Full editor](docs/orchestra-settings.png)
 

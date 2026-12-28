@@ -200,7 +200,10 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
 <div id="channels" hidden><div class="row" role="group" aria-label="接入渠道">
 <button id="tabSub">订阅配置</button><button id="tabKey">API Key 配置</button></div>
 <p id="routeWarning"></p></div>
-<div class="bar"><h2 id="provider"></h2><button type="button" id="on" aria-describedby="local">启用服务</button></div>
+<div class="bar"><h2 id="provider"></h2><div class="row">
+ <button type="button" id="switchRoute" hidden></button>
+ <button type="button" id="on" aria-describedby="local">启用服务</button>
+</div></div>
 <div id="connectionMode" role="note" hidden><strong></strong><span></span></div>
 <p id="customMeta" hidden></p><button id="editExt" hidden></button><p id="apiOnlyNote" hidden><span class="keyOnly" id="keyOnlyLabel"></span><span id="keyOnlyHelp"></span></p><p id="local" role="status"></p><button id="cliDetails" hidden></button><div id="setup">
 <div id="fitHead" hidden>
@@ -2133,7 +2136,7 @@ function aliHints(){
  $('keyOnlyHelp').textContent=bi('保存后调用渠道 · ','Route after saving · ')+current+bi('。','. ')+(plan?
   bi('仅限交互使用。','Interactive use only.'):
   bi('此地址按量计费。','This URL uses metered billing.'))+
-  (active===pick?'':bi('如需切换，保存接入设置后点击「启用服务」，再点「一键整体保存」。',' To switch, save the connection, enable the service and click “Save all”.'))
+  (!active||active===pick?'':bi('如需切换，保存接入设置后点击「切换到…」，再点「一键整体保存」。',' To switch, save the connection, click “Switch to…” and then “Save all”.'))
  $('directKey').placeholder=profile.direct[pick].configured?L('已保存，留空沿用原密钥'):plan?bi('套餐专属 API Key','Token Plan API key'):bi('普通 API Key','Regular API key')
  $('testCost').textContent=plan?bi('密钥保存在系统凭据库。测试会消耗套餐额度。','Keys stay in the system credential store. Testing uses plan quota.'):L('密钥仅保存到本机凭据管理器。测试会发起一次可能计费的请求。')
 }
@@ -2297,7 +2300,7 @@ function channelUI(){
  $('tabKey').onclick=()=>selectService(g.key,'tabKey')
  const chosen=channel(pick)
  const plan=(g.sub===cli&&subscribedCLI()?bi('本会话已启用订阅。保存后的独立调用渠道 · ','ChatGPT subscription active for this session. Separate service after saving · '):bi('保存后调用渠道 · ','Route after saving · '))+(keyOnlyService(chosen)?bi('按量 API','Metered API'):chosen||bi('未启用','Disabled'))+bi('。','. ')
- const task=bi('订阅和 API Key 只能启用一个。切换时直接在目标页点击「启用服务」，再点「一键整体保存」。原渠道自动关闭，卡片名称和分工不变。请勿先点「停用服务」，该操作会删除关联选项。','Only one channel can be active. Enable the desired channel and click “Save all” to replace the previous one while keeping card names and roles. Do not disable the old service first, as that deletes its cards. ')
+ const task=bi('同一服务只能启用一个渠道。要保留卡片和分工，在目标页点击「切换到…」，再点「一键整体保存」。直接停用服务会删除关联选项。','Only one channel can be active. To keep the cards and roles, click “Switch to…” on the desired tab and then “Save all”. Disabling the service deletes its cards. ')
  const settings=bi('切换标签页不会切换渠道。API Key 可能计费，调用失败不切换渠道。','Tabs only change the view. API keys may incur charges. Failed calls never switch channels.')+(mini(pick)?bi('Token Plan 内模型共享额度。',' Token Plan models share a quota.'):'')
  const test=pick===g.key&&profile.direct[pick]?bi('确认「测试连接」会单独发送一次请求，可能计费。',' Confirming a connection test sends a separate request that may incur charges.'):''
  $('routeWarning').textContent=plan+task+settings+test
@@ -2357,6 +2360,31 @@ function listServices(){
  }))
 }
 
+function switchLabel(target){
+ if(target===mmPlan||target===aliPlan)return bi('切换到 Token Plan','Switch to Token Plan')
+ if(keyOnlyService(target))return bi('切换到按量 API','Switch to metered API')
+ if(groupOf(target)?.key===target)return bi('切换到 API Key','Switch to API Key')
+ return bi('切换到订阅登录','Switch to subscription')
+}
+function showActivation(target,activeRoute,compact){
+ // The service switch controls the active channel, even while another form is open.
+ const toggle=$('on'),swap=$('switchRoute')
+ toggle.hidden=compact&&!activeRoute
+ toggle.textContent=activeRoute?L('停用服务'):L('启用服务')
+ toggle.classList.toggle('disable-service',!!activeRoute)
+ toggle.disabled=!activeRoute&&!state[target].ok
+ toggle.setAttribute('aria-pressed',String(!!activeRoute))
+ toggle.onclick=event=>{if(event.detail<2&&!busy)setChannel(activeRoute||target,!activeRoute)}
+ swap.hidden=!activeRoute||activeRoute===target
+ swap.onclick=null
+ const note=keyOnlyService(role(target))?'keyOnlyHelp':'routeWarning'
+ toggle.setAttribute('aria-describedby',swap.hidden?'local':note)
+ if(swap.hidden)return
+ swap.textContent=switchLabel(target)
+ swap.disabled=!state[target].ok
+ swap.setAttribute('aria-describedby',note+' local')
+ swap.onclick=event=>{if(event.detail<2&&!busy)setChannel(target,true)}
+}
 function connections(){
  const availableEntries=listed()
  if(!availableEntries.includes(role(pick)))pick=preferredService(availableEntries[0]||'')
@@ -2375,6 +2403,7 @@ function connections(){
  $('overview').textContent=L('服务与接入　·　')+agent+' ＋ '+enabled.filter(usable).length+L(' 个外部服务')
  listServices()
  if(!pick){pathService='';maskKeys();showStorage();return}
+ const activeRoute=channel(pick)
  channelUI()
  $('apiOnlyNote').hidden=!keyOnlyService(pick)
  const mode=$('connectionMode')
@@ -2389,7 +2418,9 @@ function connections(){
   mode.lastElementChild.textContent=detail
  }
  $('keyOnlyLabel').textContent=bi('仅 API Key','API key only')
- $('keyOnlyHelp').textContent=bi('本页使用按量密钥，调用可能产生费用。','This page uses a metered API key. Calls may incur charges.')
+ $('keyOnlyHelp').textContent=activeRoute===arkPlan?
+  bi('当前渠道为 Ark Plan。此页仅可配置按量 API，切换后调用可能产生费用。','Ark Plan is active. This form configures the metered API. Switching may incur charges.'):
+  bi('本页使用按量密钥，调用可能产生费用。','This page uses a metered API key. Calls may incur charges.')
  $('note').hidden=true; $('provider').textContent=planServices.includes(pick)?pretty(role(pick)):pretty(pick);$('arkbox').hidden=pick!==ark
  $('directBox').hidden=!profile.direct[pick]
  if(formService!==pick){resetTest();directForm(pick)}
@@ -2406,17 +2437,11 @@ function connections(){
  if(!sub)routeService=''
  showModelState()
  $('instructions').hidden=compact
- $('on').hidden=compact&&!channel(cli)
+ showActivation(pick,activeRoute,compact)
  $('cliDetails').hidden=!compact
  $('cliDetails').textContent=bi('查看独立 Codex CLI 设置','View separate Codex CLI settings')
  $('local').textContent=compact?bi('当前会话已在使用 Codex。只有需要另开独立的只读任务时，才需要配置 Codex CLI。','This session already uses Codex. Configure Codex CLI only for separate read-only tasks.'):L('本机检测 · ')+L(state[pick].note)
- const active=enabled.includes(pick)
- $('on').textContent=active?L('停用服务'):L('启用服务')
- $('on').classList.toggle('disable-service',active)
- $('on').disabled=!active&&!state[pick].ok
- $('on').setAttribute('aria-pressed',String(active))
- const target=pick
- $('on').onclick=event=>{if(event.detail<2&&!busy)setChannel(target,!active)}
+ const active=activeRoute===pick
  $('pair').disabled=!active||!state[pick].ok
  $('solo').disabled=!state[pick].ok||!!groupOf(pick)&&!active
  let [title,price,steps,cmd,links]=custom?[bi('只向以上地址发送任务。','Tasks go to the endpoint above.'),bi('调用可能按量计费。','Usage charges may apply.'),[],'',catalog[custom.id]?[[bi('官方文档','Documentation'),catalog[custom.id].docs]]:[]]:guides[pick],box=$('steps')
@@ -2482,7 +2507,7 @@ function setChannel(target,enable){
  if(enable){
   if(target===arkPlan||previous===target||!state[target]?.ok)return
   const group=groupOf(target)
-  if(group&&!planServices.includes(target)&&(group.key===target||keyOnlyService(target))&&!confirm(bi('保存后，所有分配给 '+group.sub+' 的卡片任务都将通过 '+target+' 调用，可能产生费用。继续吗？','After saving, all '+group.sub+' roles will use '+target+' and may incur charges. Continue?')))return
+  if(group&&!planServices.includes(target)&&(group.key===target||keyOnlyService(target))&&!confirm(bi('保存后，所有分配给 '+(previous||group.sub)+' 的卡片任务都将通过 '+target+' 调用，可能产生费用。继续吗？','After saving, all '+(previous||group.sub)+' roles will use '+target+' and may incur charges. Continue?')))return
   if(previous)enabled=enabled.map(s=>s===previous?target:s)
   else{
    enabled.push(target)
@@ -3092,6 +3117,7 @@ async function sync(save,{cardsOnly=false,onlyModel=''}={}){
  catalog=data.catalog||{}
  ;({rows,rev,defaults,services,enabled,state,profile,scope}=data)
  groups=Object.entries(data.channels).map(([sub,key])=>({sub,key,name:groupNames[sub]}))
+ if(!base)pick=preferredService(role(pick))
  services=services.filter(s=>role(s)===s)
  for(const x of rows){
   x.lead=role(x.lead);x.execute=role(x.execute);x.review=x.review.map(role)
