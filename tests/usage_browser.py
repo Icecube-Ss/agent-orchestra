@@ -951,7 +951,7 @@ def editor_controls(page):
     calls=[]
     state=page.evaluate("() => structuredClone(state)")
     profile=page.evaluate("() => structuredClone(profile)")
-    # A confirmed host sign-in is a positive status, independent of external activation.
+    # Signing in to the host never enables its separate service.
     states=page.evaluate("""() => {
         const saved={host:profile.host,state,enabled}
         const sub='Codex CLI',key='OpenAI API'
@@ -974,7 +974,7 @@ def editor_controls(page):
             listServices()
         }
     }""")
-    assert states[0]==["订阅登录 · 已启用",True,0],states
+    assert states[0]==["订阅登录 · 未启用",False,0],states
     assert states[1][0]=="未配置"
     assert states[3][0]=="API Key · 已启用"
     assert [s[1:] for s in states[1:]]==[[False,0],[False,0],[False,1],[True,1]],states
@@ -1011,7 +1011,7 @@ def editor_controls(page):
     }""")
     assert badges["login"]==[["订阅登录 · 已启用",True]]*4,badges
     assert badges["idle"]==["订阅登录 · 未启用",False]
-    assert badges["host"]==["订阅登录 · 已启用",True]
+    assert badges["host"]==["订阅登录 · 未启用",False]
     assert badges["keyless"]==["本地免密 · 已启用",True]
     assert badges["inactive"]==[["Token Plan · 未启用",False]]+[["API Key · 未启用",False]]*2
     assert badges["api"]+badges["custom"]==[["API Key · 已启用",True]]*8

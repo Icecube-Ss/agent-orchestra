@@ -87,8 +87,8 @@ def lead_review(page, f):
         if not response.ok:
             return route.fulfill(response=response)
         body = response.json()
-        for key in ("Codex CLI", "ZCode"):
-            body["state"][key]["ok"] = True
+        for key in ("Codex CLI", "ZCode", "Antigravity"):
+            body["state"][key].update(ok=True, loginConfirmed=True)
         route.fulfill(response=response, json=body)
 
     def reopen():
@@ -100,6 +100,24 @@ def lead_review(page, f):
         f.options.write_text(json.dumps(data, ensure_ascii=False), encoding="utf8")
         reopen()
         note = page.locator("#leadReviewNote")
+        # The signed-in Antigravity host is distinct from its optional CLI route.
+        cli = page.locator("#picks button").filter(has_text="Antigravity CLI")
+        cli.click()
+        def check_route(active):
+            badge = cli.locator("small")
+            assert badge.inner_text() == "订阅登录 · " + ("已启用" if active else "未启用")
+            assert ("connected" in (badge.get_attribute("class") or "").split()) == active
+            assert page.inner_text("#on") == ("停用服务" if active else "启用服务")
+            assert page.get_attribute("#on", "aria-pressed") == str(active).lower()
+            assert f"＋ {2 if active else 1} 个外部服务" in page.inner_text("#overview")
+            assert note.is_visible() != active
+        check_route(False)
+        page.click("#on")
+        check_route(True)
+        page.once("dialog", lambda dialog: dialog.accept())
+        page.click("#on")
+        check_route(False)
+        reopen()
         assert note.is_visible() and page.is_disabled("#saveOptions")
         assert page.inner_text("#reviewTitle") == "主导方复核"
         assert page.locator("fieldset:has(> #reviewTitle) input").count() == 0

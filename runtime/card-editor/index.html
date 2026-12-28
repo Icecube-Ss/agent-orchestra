@@ -2328,21 +2328,18 @@ function serviceBadge(badge,s,ids){
  }
  const subscription=Object.hasOwn(profile.subscriptions,route)
  const signedIn=subscription&&subscriptionLogin(route)
- const currentSession=!active&&signedIn&&(route===cli?subscribedCLI():profile.host===route)
  const pending=subscription&&state[route]?.ok&&!signedIn
  const local=items[route]&&!items[route].ref
  const method=subscription?bi('订阅登录','Subscription'):
   [mmPlan,aliPlan].includes(route)?'Token Plan':route===arkPlan?'Ark Plan':
   local?bi('本地免密','Local, no key'):'API Key'
- const status=currentSession||active?L('已启用'):L('未启用')
+ const status=active?L('已启用'):L('未启用')
  badge.textContent=method+' · '+status
- if(currentSession)badge.title=route===cli?
-  bi('当前 Codex 会话已启用。独立 Codex CLI 和 API 调用未启用。','Active in this Codex session. Separate Codex CLI and API calls are disabled.'):
-  bi('仅在当前会话启用，独立调用渠道未启用。','Only this session is active. Separate calls are disabled.')
+ if(!active&&signedIn)badge.title=bi('已检测到订阅登录，尚未启用独立调用。','Subscription sign-in detected. Separate calls are disabled.')
  else if(pending)badge.title=bi('登录待确认，请在客户端登录后重新检测。','Sign-in unconfirmed. Sign in through the client and check again.')
  else if(active&&!usable(active))badge.title=bi('渠道已启用，当前暂不可用。请检查接入设置。','The channel is enabled but unavailable. Check the connection settings.')
  else if(signedIn)badge.title=route==='ZCode'?bi('已检测到本机 ZCode 订阅登录记录，未联网验证有效期。','Local ZCode subscription sign-in detected. Expiry has not been checked online.'):bi('已检测到订阅登录会话，未检查套餐余额。','Subscription sign-in detected. Quota has not been checked.')
- badge.classList.toggle('connected',!!(currentSession||active&&usable(active)&&!pending))
+ badge.classList.toggle('connected',!!(active&&usable(active)&&!pending))
 }
 function listServices(){
  const entries=listed()
