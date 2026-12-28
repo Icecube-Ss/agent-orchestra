@@ -81,8 +81,7 @@ def _receipt(result, progress, moves):
             reason = "timeout"
         elif status not in ("SUCCESS", "ERROR"):
             reason = "missing_result" if not data else "invalid_result"
-        elif status == "SUCCESS" and (result.returncode or not isinstance(data.get("response"), str)
-                                      or not data["response"].strip()):
+        elif status == "SUCCESS" and not agy_monitor.complete_response(data, result.returncode):
             reason = "incomplete_report"
 
     if moves:
@@ -168,7 +167,7 @@ def run_task(task, model, fallback=None, *, task_size=None, verify_move=()):
             raise SystemExit("Prompt exceeds Windows command length. Shorten the input.")
         import usage
         with usage.Attempt("Antigravity", selected, timeout) as meter:
-            progress = agy_monitor.Progress(meter.key, timeout)
+            progress = agy_monitor.Progress(meter.key, timeout, move_only=bool(moves))
             result = agy_monitor.run(command, progress)
             data, ok, quota = _receipt(result, progress, moves)
             meter.payload = data

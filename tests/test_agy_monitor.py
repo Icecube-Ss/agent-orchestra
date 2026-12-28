@@ -326,6 +326,48 @@ class MonitorTests(unittest.TestCase):
         self.assertTrue(Path("sibling").is_file())
         self.assertFalse(Path("late").exists())
 
+    def test_empty_success_stops_descendants_before_handoff(self):
+        # The tool redirects both pipes. EOF from the CLI does not mean this writer has exited.
+        child = (
+            "from pathlib import Path\nimport time\nPath('ready').touch()\n"
+            "for _ in range(400):\n"
+            "    if Path('handoff').is_file():\n"
+            "        Path('late-write').touch()\n"
+            "        break\n"
+            "    time.sleep(.02)\n"
+        )
+        script = (
+            "import subprocess\nfrom pathlib import Path\n"
+            f"subprocess.Popen([sys.executable, '-c', {child!r}], stdin=subprocess.DEVNULL, "
+            "stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, "
+            "creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))\n"
+            "for _ in range(300):\n"
+            "    if Path('ready').is_file(): break\n"
+            "    time.sleep(.02)\n" + final(response="  ")
+        )
+        data, code = self.simulate(script)
+        self.assertTrue(Path("ready").is_file())
+        self.assertNotEqual(code, 0)
+        self.assertEqual(data["reason"], "incomplete_report")
+        self.assertTrue(data["progress"]["cleanup_confirmed"])
+        Path("handoff").touch()
+        time.sleep(.4)
+        self.assertFalse(Path("late-write").exists())
+
+    def test_preserve_background_services_only_on_a_full_success(self):
+        for result, stop in ((final(), True), (final(response=1), True),
+                             (final(response="done", denied_actions=[{"action":"command"}]), True),
+                             (final(response="done"), False)):
+            with self.subTest(result=result), patch.object(monitor, "_finish", wraps=monitor._finish) as finish:
+                self.simulate(result)
+                self.assertEqual(finish.call_args.args[2], stop)
+        moves = self.prepare()[:1]
+        source, target = moves[0]
+        with patch.object(monitor, "_finish", wraps=monitor._finish) as finish:
+            data, code = self.simulate(f"os.rename({source!r}, {target!r})\n" + final(response="moved"), moves=moves)
+            self.assertTrue(finish.call_args.args[2])
+            self.assertEqual((data["execution_status"], code), ("completed", 0))
+
     def test_nested_step_keeps_interruption_and_single_attempt(self):
         body = dict(status="INTERRUPTED", execution_status="partial", report_status="interrupted",
                     reason="cancelled", response="private-text", verification=dict(pairs=["moved", "unknown"]))

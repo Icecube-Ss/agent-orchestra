@@ -73,8 +73,9 @@ def _failure(info, name):
 
 
 class Progress:
-    def __init__(self, key, timeout):
+    def __init__(self, key, timeout, *, move_only=False):
         self.key, self.timeout = key, timeout
+        self.move_only = move_only
         self.start = self.last = self.sent = time.monotonic()
         self.phase = "启动"
         self.last_tool = self.issue = self.reason = ""
@@ -258,6 +259,12 @@ def _finish(process, job, stop):
     return os.name != "nt"  # Without a Windows job, descendants cannot be confirmed stopped.
 
 
+def complete_response(receipt, returncode):
+    """The process supervisor and report parser must agree on completed replies."""
+    return bool(returncode == 0 and isinstance(receipt, dict) and receipt.get("status") == "SUCCESS"
+                and isinstance(receipt.get("response"), str) and receipt["response"].strip())
+
+
 def run(command, progress):
     """Drain both pipes concurrently, including when the CLI is completely silent."""
     process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -329,7 +336,10 @@ def run(command, progress):
         progress.reason = "cancelled"
     finally:
         quit_reading.set()
-        stop = bool(progress.reason or process.poll() != 0 or not receipt or receipt.get("status") != "SUCCESS")
+        # A pure move cannot authorize a background service. Reap any remaining
+        # writers before comparing file manifests, even with a complete report.
+        stop = bool(progress.reason or progress.stop or progress.move_only
+                    or not complete_response(receipt, process.poll()) or receipt.get("denied_actions"))
         progress.cleanup_confirmed = _finish(process, job, stop)
     return subprocess.CompletedProcess([], process.returncode,
                                        json.dumps(receipt).encode() if receipt else b"", bytes(diagnostic))
