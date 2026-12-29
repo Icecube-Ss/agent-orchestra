@@ -211,7 +211,11 @@ html:lang(en) #panel,html:lang(en) .cols{overflow-wrap:anywhere}
  <small id="fitHelp"></small>
 </div>
 <div id="fitReserveRow" class="cols" hidden>
- <div><label for="fitReserve"></label><select id="fitReserve" name="reserve" autocomplete="off" aria-describedby="fitReserveHelp"></select><input id="reserveCustom" name="reserveID" aria-describedby="fitReserveHelp" hidden autocomplete="off" spellcheck="false" maxlength="127"></div>
+ <div>
+  <div class="reserveTitle"><label for="fitReserve"></label><small id="reserveMatch" role="status" aria-live="polite"></small></div>
+  <select id="fitReserve" name="reserve" autocomplete="off" aria-describedby="reserveMatch fitReserveHelp"></select>
+  <input id="reserveCustom" name="reserveID" aria-describedby="reserveMatch fitReserveHelp" hidden autocomplete="off" spellcheck="false" maxlength="127">
+ </div>
  <div><label for="fitReserveEffort"></label><select id="fitReserveEffort" name="reserveEffort" autocomplete="off"></select></div>
 </div>
 <div id="fitMoves" hidden><button type="button" id="fitSwap"></button><small id="fitReserveHelp" role="status"></small></div>
@@ -702,6 +706,11 @@ header #msg{max-width:min(26rem,100%);overflow-wrap:anywhere}
 #setup .fitRow{display:grid;align-items:center;margin:0;padding:12px 0;gap:8px 16px;grid-template-columns:minmax(0, .92fr) minmax(0,1.35fr);border-bottom:1px solid var(--edge)}
 #setup .fitRow>div:nth-child(2){grid-area:2/1}
 #setup .fitRow label{min-height:0;margin-bottom:5px;font-size:.88rem}
+#setup .reserveTitle{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin-bottom:5px}
+#setup .reserveTitle label{margin:0}
+#setup #reserveMatch{margin:0 0 0 auto;text-align:right;line-height:1.5;color:var(--success);overflow-wrap:anywhere}
+#setup #reserveMatch:empty{display:none}
+#setup #reserveMatch.err{color:var(--red)}
 #setup .fitRow select{padding-inline-start:9px;font-size:.94rem}
 #setup .fitRow:has(.fitGraph:empty){grid-template-columns:1fr 1fr}
 #setup .fitRow:has(.fitGraph:empty)>div:nth-child(2){grid-area:auto}
@@ -1332,19 +1341,43 @@ function fitPreview(){
 
 let fitEditing=''
 function reserveValue(){
- const pick=$('fitReserve')
- return pick.value==='@custom'?$('reserveCustom').value.trim():pick.value
+ const edit=$('reserveCustom')
+ return edit.hidden?$('fitReserve').value:edit.value.trim()
+}
+function reserveHint(prefix,model,ids,editing){
+ const hint=$('reserveMatch'),key=model.toLowerCase()
+ const same=id=>!!key&&key===(id||'').trim().toLowerCase()
+ const primary=same($(prefix==='ark'?'modelid':'directModel').value)
+ const backup=same($(prefix+'Backup').value)
+ const conflict=primary||backup
+ const message=primary?bi('与主模型重复','Same as primary'):
+  backup?bi('与备选模型重复','Same as backup'):
+  same(savedFields(pick).reserve)?(editing?bi('与已保存 ID 相同','Matches saved ID'):bi('已保存','Saved')):
+  ids.some(same)?bi('已在候选列表','Already listed'):
+  key&&fitScore(pick,{reserve:model},2)?bi('已匹配评分','Scores found'):''
+ if(hint.textContent!==message)hint.textContent=message
+ hint.classList.toggle('err',conflict)
+ for(const id of ['fitReserve','reserveCustom'])$(id).setAttribute('aria-invalid',String(conflict))
 }
 function setReserve(prefix,model='',effort='',keepCustom=false){
  const menu=$('fitReserve'),edit=$('reserveCustom'),level=$('fitReserveEffort')
  const ids=Array.from($(prefix+'PrimarySelect').options,o=>o.value).filter(v=>v&&v!=='@custom')
- const custom=!!model&&!ids.includes(model)||keepCustom&&menu.value==='@custom'
+ // Reflect this slot's ID without adding it to a provider's discovered catalog.
+ const editing=keepCustom&&!edit.hidden
+ reserveHint(prefix,model,ids,editing)
+ if(model&&!ids.includes(model)&&/^(?!sk-|ark-|ghp_|github_pat_|bearer-)[a-z0-9][a-z0-9._:-]{0,126}$/i.test(model)
+    &&!profile.hiddenModels?.[pick]?.some(id=>id.toLowerCase()===model.toLowerCase())){
+  const index=ids.findIndex(id=>id.toLowerCase()===model.toLowerCase())
+  if(index<0)ids.push(model)
+  else ids[index]=model
+ }
+ const custom=model?!ids.includes(model):editing
  const absent=bi('不启用次选','No reserve')
  menu.replaceChildren(new Option(absent,''),...ids.map(id=>new Option(id,id)),new Option(bi('自定义 ID…','Custom ID…'),'@custom'))
  menu.value=custom?'@custom':model
- edit.hidden=!custom
+ edit.hidden=!custom&&!editing
  edit.setAttribute('aria-label',bi('次选模型 ID','Reserve model ID'))
- if(edit!==document.activeElement||!keepCustom)edit.value=custom?model:''
+ if(!editing)edit.value=custom?model:''
  const levels=prefix==='ark'&&Object.hasOwn(profile.arkPresets,model)?profile.arkPresets[model]:Object.keys(profile.arkNames)
  level.replaceChildren(new Option(L('自动（跟随服务商默认值）'),''),...levels.map(v=>new Option(L(profile.arkNames[v])+' · '+v,v)))
  level.value=model&&levels.includes(effort)?effort:''
