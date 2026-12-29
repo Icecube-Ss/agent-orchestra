@@ -53,6 +53,7 @@ with tempfile.TemporaryDirectory(prefix="AO 中文 ") as tmp:
     # Codex writes the chat response from its installed instructions. A notice
     # in the settings page or a tool log alone cannot explain an expired reply.
     instructions=original.decode("utf8")
+    assert "lead_review" in instructions and "主导方复核不算独立复核" in instructions
     for command in ("打开协作设置","打开协作卡片设置","打开写作设置","Open collaboration card settings"):
         assert "「"+command+"」" in instructions
     assert "输入：打开协作卡片设置" in instructions and "ui_language" in instructions
@@ -112,9 +113,20 @@ with tempfile.TemporaryDirectory(prefix="AO 中文 ") as tmp:
         language.write_text("en",encoding="utf8")
         localized=json.loads(gate()[1])
         assert localized[0].pop("ui_language")=="en" and localized==json.loads(result[1])
+        saved["rows"].append(dict(label="Split",lead="Codex CLI",execute=host,review=[],enabled=True))
+        saved=api(saved)
+        split=json.loads(gate()[1])[-1]
+        assert split["lead"]=="OpenAI API" and split["lead_review"] is True and split["review"]==[]
+        assert split["label"]=="Split · Lead review (+1 external request)"
         simulate("打开协作卡片设置")
         assert gate()==["SKIP"]
         language.unlink()
+        simulate("test")
+        assert json.loads(gate()[1])[-1]["label"]=="Split · 主导方复核（额外调用 1 次）"
+        saved["rows"][-1]["skip_lead_review"]=True
+        saved=api(saved)
+        split=json.loads(gate()[1])[-1]
+        assert split["label"]=="Split" and "lead_review" not in split and "skip_lead_review" not in split
         # A delayed card reply can arrive bundled with a separate question.
         # Neither one is a new independent request, even after reinstallation.
         replies=[dict(questionItemId=json.dumps(["request_user_input_async",name,0]),answer=answer)

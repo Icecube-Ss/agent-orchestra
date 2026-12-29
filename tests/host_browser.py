@@ -1,5 +1,6 @@
 """Installed editor, scope, picker and confirmation. Only disposable profiles and loopback."""
 from concurrent.futures import ThreadPoolExecutor
+import json
 import os
 import queue
 import re
@@ -70,6 +71,185 @@ def card_layout(page):
     page.unroute("**/options",examples)
     page.reload()
     page.wait_for_selector("#app")
+
+
+def lead_review(page, f):
+    """Exercise real card saves and reloads. Only provider availability is simulated."""
+    original = f.options.read_bytes()
+    data = json.loads(original)
+    host = data["rows"][0]["lead"]
+    data["enabled"] = ["Codex CLI"]
+    data["rows"] = data["rows"][:1] + [
+        dict(label="二人分工", lead=host, execute="Codex CLI", review=[], enabled=True)]
+
+    def available(route):
+        response = route.fetch()
+        if not response.ok:
+            return route.fulfill(response=response)
+        body = response.json()
+        for key in ("Codex CLI", "ZCode", "Antigravity"):
+            body["state"][key].update(ok=True, loginConfirmed=True)
+        route.fulfill(response=response, json=body)
+
+    def reopen():
+        page.reload()
+        page.click("#list > :nth-child(2) button")
+
+    page.route("**/options", available)
+    try:
+        f.options.write_text(json.dumps(data, ensure_ascii=False), encoding="utf8")
+        reopen()
+        note = page.locator("#leadReviewNote")
+        # The signed-in Antigravity host is distinct from its optional CLI route.
+        cli = page.locator("#picks button").filter(has_text="Antigravity CLI")
+        cli.click()
+        def check_route(active):
+            badge = cli.locator("small")
+            assert badge.inner_text() == "订阅登录 · " + ("已启用" if active else "未启用")
+            assert ("connected" in (badge.get_attribute("class") or "").split()) == active
+            assert page.inner_text("#on") == ("停用服务" if active else "启用服务")
+            assert page.get_attribute("#on", "aria-pressed") == str(active).lower()
+            assert f"＋ {2 if active else 1} 个外部服务" in page.inner_text("#overview")
+            assert note.is_visible() != active
+        check_route(False)
+        page.click("#on")
+        check_route(True)
+        page.once("dialog", lambda dialog: dialog.accept())
+        page.click("#on")
+        check_route(False)
+        reopen()
+        assert note.is_visible() and page.is_disabled("#saveOptions")
+        assert page.inner_text("#reviewTitle") == "主导方复核"
+        assert page.locator("fieldset:has(> #reviewTitle) input").count() == 0
+        assert "由 Antigravity 复核 Codex CLI 的执行结果" not in page.inner_text("#fields")
+        assert "仅启用 1 个外部服务" in page.inner_text("#leadReviewNote")
+        assert "额外调用" not in page.inner_text("#leadReviewNote")
+        assert "主导方复核" in page.inner_text("#summary")
+        assert "主导方复核" in page.inner_text("#list")
+        assert page.locator("#forecastRows > div").count() == 3
+        fits(page)
+        page.click("#preview")
+        page.locator("#previewList label").last.click()
+        assert page.locator("#previewRoles span").all_text_contents() == ["Antigravity", "Codex CLI", "Antigravity"]
+        assert "主导方复核" in page.inner_text("#previewRoles")
+        page.keyboard.press("Escape")
+        page.fill("#name", "双人分工")
+        page.click("#saveOptions")
+        page.locator("#cardMsg").filter(has_text="选项已保存").wait_for()
+        reopen()
+        assert page.input_value("#name") == "双人分工" and note.is_visible()
+        assert page.locator("#forecastRows > div").count() == 3
+        page.fill("#name", "二人分工")
+        page.click("#save")
+        page.locator("#msg").filter(has_text="已保存，下次弹卡生效").wait_for()
+        reopen()
+        assert note.is_visible() and "skip_lead_review" not in json.loads(f.options.read_bytes())["rows"][1]
+        page.select_option("#lead", "Codex CLI")
+        assert not note.is_visible() and page.locator("#review input:enabled").count() == 1
+        page.select_option("#execute", host)
+        assert note.is_visible() and "额外调用 1 次" in note.inner_text()
+        assert "额外调用 1 次" in page.inner_text("#list")
+        page.click("#language")
+        page.locator("#language:enabled").filter(has_text="简体中文").wait_for()
+        assert page.inner_text("#reviewTitle") == "Lead review"
+        assert "may incur charges" in note.inner_text()
+        assert page.locator("fieldset:has(> #reviewTitle) input").count() == 0
+        fits(page)
+        page.click("#language")
+        page.locator("#language:enabled").filter(has_text="English").wait_for()
+        data["enabled"].append("ZCode")
+        f.options.write_text(json.dumps(data, ensure_ascii=False), encoding="utf8")
+        reopen()
+        assert not note.is_visible() and "独立复核" in page.inner_text("#reviewTitle")
+        page.check('#review input[value="ZCode"]')
+        assert "ZCode" in page.inner_text("#summary") and "主导方复核" not in page.inner_text("#summary")
+    finally:
+        page.unroute("**/options", available)
+        f.options.write_bytes(original)
+        page.reload()
+        page.wait_for_selector("#app")
+
+
+def service_routes(page, f, client):
+    """Use a saved API route and signed-in clients in each host's installed settings page."""
+    original = f.options.read_bytes()
+    data = json.loads(original)
+    data["enabled"] = ["OpenAI API"]
+    data["rows"] = data["rows"][:1] + [dict(
+        label="Pair", lead=data["rows"][0]["lead"], execute="Codex CLI", review=[], enabled=True)]
+
+    def signed_in(route):
+        response = route.fetch()
+        if not response.ok:
+            return route.fulfill(response=response)
+        body = response.json()
+        for service in ("Antigravity", "ZCode", "Codex CLI", "OpenAI API"):
+            body["state"][service].update(ok=True, loginConfirmed=True)
+        route.fulfill(response=response, json=body)
+
+    def current(label, switching=False):
+        assert page.inner_text("#picks button[aria-pressed=true] small") == label + " · 已启用", client
+        assert page.inner_text("#on") == "停用服务" and page.get_attribute("#on", "aria-pressed") == "true", client
+        assert page.is_visible("#switchRoute") == switching, client
+
+    def reload_settings():
+        page.reload()
+        page.locator("#msg").filter(has_text="已同步").wait_for()
+
+    page.route("**/options", signed_in)
+    try:
+        f.options.write_text(json.dumps(data, ensure_ascii=False), encoding="utf8")
+        reload_settings()
+        current("API Key")
+        assert page.get_attribute("#tabKey", "aria-pressed") == "true", client
+        page.click("#tabSub")
+        current("API Key", switching=True)
+        assert page.inner_text("#switchRoute") == "切换到订阅登录"
+        assert page.is_disabled("#save")
+        page.click("#switchRoute")
+        current("订阅登录")
+        page.click("#tabKey")
+        current("订阅登录", switching=True)
+        assert page.inner_text("#switchRoute") == "切换到 API Key"
+        page.once("dialog", lambda dialog: dialog.dismiss())
+        page.click("#switchRoute")
+        current("订阅登录", switching=True)
+        if client == "codex":
+            page.click("#language")
+            page.locator("#language:enabled").filter(has_text="简体中文").wait_for()
+            assert page.inner_text("#switchRoute") == "Switch to API Key"
+            assert page.inner_text("#on") == "Disable service"
+            original_size = page.viewport_size
+            fits(page)
+            page.set_viewport_size(original_size)
+            page.click("#language")
+            page.locator("#language:enabled").filter(has_text="English").wait_for()
+        page.click("#save")
+        page.locator("#msg").filter(has_text="已保存，下次弹卡生效").wait_for()
+        saved = json.loads(f.options.read_bytes())
+        assert saved["enabled"] == ["Codex CLI"] and saved["rows"][1]["label"] == "Pair", client
+        reload_settings()
+        current("订阅登录")
+        # Disabling from the other tab must target the active route, with confirmation.
+        page.click("#tabKey")
+        dialogs = []
+        def cancel(dialog):
+            dialogs.append(dialog.message)
+            dialog.dismiss()
+        page.once("dialog", cancel)
+        page.click("#on")
+        assert len(dialogs) == 1 and "Codex CLI" in dialogs[0] and "OpenAI API" not in dialogs[0], client
+        current("订阅登录", switching=True)
+        assert page.is_disabled("#save")
+        for name in ("Antigravity", "ZCode"):
+            service = page.locator("#picks button").filter(has_text=name)
+            service.click()
+            assert service.locator("small").inner_text() == "订阅登录 · 未启用", client
+            assert page.inner_text("#on") == "启用服务" and page.get_attribute("#on", "aria-pressed") == "false", client
+            assert not page.is_visible("#switchRoute")
+    finally:
+        page.unroute("**/options", signed_in)
+        f.options.write_bytes(original)
 
 
 def test(f, browser, children):
@@ -149,6 +329,15 @@ def test(f, browser, children):
     page.click("#language")
     synced()
     card_layout(page)
+    lead_review(page, f)
+    service_routes(page, f, "antigravity")
+    settings((f.thread, str(f.work)), "Codex")
+    navigate()
+    synced()
+    assert page.text_content("#agentName") == "Codex"
+    service_routes(page, f, "codex")
+    children[-1].terminate()
+    children[-1].wait(timeout=5)
     for client in sorted(client_hosts.PORTABLE):
         event = dict(prompt="Open collaboration card settings", hook_event_name="UserPromptSubmit",
                      cwd=str(f.work), session_id="local-session")
@@ -164,6 +353,7 @@ def test(f, browser, children):
         page.locator("#scopeList label").wait_for()
         assert page.locator("#scopeList label").count() == 1
         assert client_hosts.LABELS[client] in page.inner_text("#scopeList")
+        service_routes(page, f, client)
         children[-1].terminate()
         children[-1].wait(timeout=5)
 
@@ -207,7 +397,8 @@ def test(f, browser, children):
         pool.shutdown(wait=False)
     assert not errors, errors
     assert not (f.editor/"usage.sqlite3").exists()
-    print("PASS local host browser, scopes, save/reload, language, usage, keyboard selection and confirmation")
+    print("PASS local host browser, service switches across", len(client_hosts.LABELS),
+          "entries, scopes, save/reload, language, usage, keyboard selection and confirmation")
 
 
 with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:

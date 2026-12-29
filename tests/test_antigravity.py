@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from unittest.mock import Mock, patch
 import uuid
@@ -52,6 +53,88 @@ class Antigravity(unittest.TestCase):
 
     def handle(self,event,mode="chat"):
         return ag.handle(event,mode,self.settings,self.browser)
+
+    def test_lead_review_is_local_or_separately_confirmed(self):
+        f = self.f
+        row = f.data["rows"][1]
+        row.update(label="Two roles", lead=LOCAL, execute="external:sample", review=[])
+        f.save()
+        first = self.handle(f.event())
+        self.assertIn("lead_review", instruction(first))
+        snapshot = bridge.menu(turn=turn(first))
+        card = snapshot["cards"][1]
+        self.assertIn("主导方复核", card["label"])
+        self.assertEqual(card["steps"][2]["display"], "Antigravity")
+        args = dict(revision=snapshot["revision"], card=2, step=3, text="Example result", turn=turn(first))
+        with patch.object(bridge, "invoke") as invoke:
+            with self.assertRaises(ValueError):
+                bridge.send_step(args, self.fail)
+            invoke.assert_not_called()
+            invoke.return_value = dict(service="external:sample", response="Actual execution result")
+            executed = bridge.send_step(dict(args, step=2), lambda _:True)
+            pending = executed["lead_review"]
+            self.assertEqual(pending["status"], "pending")
+            self.assertEqual(pending["reviewer"], "Antigravity")
+            self.assertEqual(executed["response"], "Actual execution result")
+            report = dict(ref=pending["ref"], verdict="changes_requested")
+            with self.assertRaises(ValueError):
+                bridge.send_step(dict(args, text=json.dumps(report)), self.fail)
+            report["evidence"] = "The required totals are absent."
+            args["text"] = json.dumps(report)
+            outcome = bridge.send_step(args, self.fail)
+            self.assertEqual(outcome["lead_review"], dict(status="completed", reviewer="Antigravity",
+                             verdict="changes_requested", evidence=report["evidence"]))
+            with self.assertRaises(ValueError):
+                bridge.send_step(args, self.fail)
+            invoke.assert_called_once()
+            invoke.reset_mock()
+            row.update(lead="external:sample", execute=LOCAL)
+            f.save()
+            with self.assertRaises(ValueError):
+                bridge.send_step(args, self.fail)
+            second = bridge.menu()
+            self.assertIn("额外调用", second["cards"][1]["label"])
+            def handoff():
+                plan = dict(revision=second["revision"], card=2, step=1, text="Plan only")
+                invoke.return_value = dict(service="external:sample", response="Check totals")
+                planned = bridge.send_step(plan, lambda _:True)["lead_review"]
+                active = bridge.send_step(dict(plan, step=2, text=planned["ref"]), self.fail)["lead_review"]
+                self.assertEqual(active["status"], "awaiting_execution")
+                report = dict(ref=active["ref"], status="success", criteria="Sum", result="2 + 3 = 5")
+                return dict(plan, step=3, text=json.dumps(report))
+
+            args = handoff()
+            invoke.reset_mock()
+            self.assertEqual(bridge.send_step(args, lambda _:False)["lead_review"]["status"], "cancelled")
+            with self.assertRaises(ValueError):
+                bridge.send_step(args, lambda _:True)
+            invoke.assert_not_called()
+            args = handoff()
+            invoke.reset_mock()
+            invoke.return_value = dict(service="external:sample", response="OK")
+            self.assertEqual(bridge.send_step(args, lambda _:True)["lead_review"]["status"], "incomplete")
+            part, prompt = invoke.call_args.args
+            self.assertEqual(part, second["cards"][1]["steps"][2])
+            self.assertIn("只读复核", prompt)
+            self.assertIn("2 + 3 = 5", prompt)
+            self.assertNotIn(json.loads(args["text"])["ref"], prompt)
+            args = handoff()
+            invoke.return_value = dict(service="external:other", response=json.dumps(
+                dict(verdict="pass", evidence="Looks correct to another service.")))
+            self.assertEqual(bridge.send_step(args, lambda _:True)["lead_review"]["status"], "incomplete")
+            args = handoff()
+            invoke.reset_mock()
+            with patch("lead_review.time.time", return_value=time.time()+3601):
+                with self.assertRaisesRegex(ValueError, "expired"):
+                    bridge.send_step(args, self.fail)
+            invoke.assert_not_called()
+        row["skip_lead_review"] = True
+        f.save()
+        self.assertEqual(len(bridge.menu()["cards"][1]["steps"]), 2)
+        for bad in (dict(row, skip_lead_review="true"), dict(row, lead_review=True),
+                    dict(row, review=["external:sample"])):
+            with self.assertRaises(ValueError):
+                editor.validate(editor.defaults()+[bad])
 
     def test_install_opt_in_conflicts_and_coexistence(self):
         f=self.f
@@ -196,6 +279,69 @@ class Antigravity(unittest.TestCase):
             self.assertNotIn("turn",instruction(result))
             self.assertEqual(self.browser.call_count,1)
             send.assert_not_called()
+
+    def test_installed_antigravity_lead_review_of_cli_result(self):
+        """The installed hook and MCP server talk to a disposable read-only CLI stand-in."""
+        f = self.f
+        f.data["rows"][1].update(lead=LOCAL, execute="Codex CLI", review=[], label="Pair")
+        f.data["enabled"] = ["Codex CLI"]
+        f.save()
+        fake = f.home / "codex"
+        script = """import os,sys
+from pathlib import Path
+if sys.argv[1:] == ['login','status']:
+    print('Logged in using ChatGPT')
+else:
+    assert sys.argv[1]=='exec' and sys.argv[sys.argv.index('--sandbox')+1]=='read-only'
+    assert os.environ['ORCHESTRA_ROLE']=='execute' and b'2+3' in sys.stdin.buffer.read()
+    Path(sys.argv[sys.argv.index('-o')+1]).write_text('2+3 = 6',encoding='utf8')
+"""
+        if os.name == "nt":
+            fake.with_suffix(".py").write_text(script,encoding="utf8")
+            fake.with_suffix(".cmd").write_text('@echo off\n"'+sys.executable+'" -B "%~dp0codex.py" %*\n',encoding="utf8")
+        else:
+            fake.write_text("#!"+sys.executable+"\n"+script,encoding="utf8")
+            fake.chmod(0o700)
+        f.env["PATH"] = str(f.home)
+        first = f.hook(f.event())
+        tid = turn(first)
+        with subprocess.Popen(f.mcp(),env=f.env,cwd=f.plugin,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
+                              creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0)) as proc:
+            timer=threading.Timer(30,proc.kill)
+            timer.start()
+            def send(**fields):
+                proc.stdin.write(json.dumps(dict(jsonrpc="2.0", **fields)).encode()+b"\n")
+                proc.stdin.flush()
+            def read():
+                return json.loads(proc.stdout.readline())
+            def call(i,name,**fields):
+                send(id=i,method="tools/call",params=dict(name=name,arguments=dict(turn=tid,**fields)))
+                reply=read()
+                if reply.get("method")=="elicitation/create":
+                    self.assertEqual(i,4)
+                    self.assertIn("Codex CLI",reply["params"]["message"])
+                    send(id=reply["id"],result=dict(action="accept",content=dict(send=True)))
+                    reply=read()
+                self.assertFalse(reply["result"].get("isError"),reply)
+                return json.loads(reply["result"]["content"][0]["text"])
+            try:
+                send(id=1,method="initialize",params=dict(capabilities=dict(elicitation={})))
+                self.assertIn("tools",read()["result"]["capabilities"])
+                send(method="notifications/initialized")
+                menu=call(2,"orchestra_menu")
+                args=dict(revision=menu["revision"],card=2)
+                self.assertEqual(call(3,"orchestra_step",step=1,text="Check sum",**args)["role"],"lead")
+                output=call(4,"orchestra_step",step=2,text="2+3",**args)
+                self.assertEqual(output["response"],"2+3 = 6")
+                pending=output["lead_review"]
+                self.assertEqual((pending["status"],pending["reviewer"]),("pending","Antigravity"))
+                verdict=dict(ref=pending["ref"],verdict="changes_requested",evidence="2+3 is 5, not 6.")
+                done=call(5,"orchestra_step",step=3,text=json.dumps(verdict),**args)["lead_review"]
+                self.assertEqual((done["reviewer"],done["verdict"]),("Antigravity","changes_requested"))
+            finally:
+                proc.stdin.close()
+                proc.wait(timeout=8)
+                timer.cancel()
 
     def test_installed_plugin_shell_and_mcp(self):
         f=self.f

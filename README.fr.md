@@ -70,7 +70,7 @@ Par défaut, le programme sauvegarde puis met à jour le fichier utilisateur `~/
 
 Avant la configuration, la [liste des services](docs/service-sign-in.png) indique seulement « Non configuré ». Une fois le service configuré, elle affiche le mode de connexion suivi de « Désactivé » ou « Activé ». Les détails d’OpenAI distinguent la session en cours des appels indépendants. BigModel (Chine continentale) et Z.AI (international) partagent la même entrée ZCode. **Restore defaults** rétablit les services intégrés manquants en conservant vos réglages et vos cartes.
 
-Pour passer de l’abonnement à la clé API ou inversement, activez le mode souhaité et enregistrez. Les rôles restent en place. **Désactiver directement un service supprime les cartes associées.** Pour masquer une combinaison temporairement, désactivez simplement l’option.
+Pour passer de l’abonnement à la clé API ou inversement, ouvrez l’onglet souhaité, cliquez sur **Switch to…** puis enregistrez. Les rôles restent en place. **Désactiver directement un service supprime les cartes associées.** Pour masquer une combinaison temporairement, désactivez simplement l’option.
 
 [Aperçu des choix](docs/option-preview.png) · [Enregistrement](docs/install.md#预览与保存) · [Clés et emplacements](docs/install.md#密钥与存储位置) · [Déclenchement et périmètre](docs/gallery.md#时机与范围) · [Éditeur complet](docs/orchestra-settings.png)
 
