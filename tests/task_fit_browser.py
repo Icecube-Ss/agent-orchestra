@@ -124,6 +124,40 @@ def exercise(page, folder):
     assert page.is_checked("#taskFit") and page.input_value("#fitReserve") == "deepseek-v4-pro"
     assert "AliBailian执行" in page.inner_text("#list")
     page.select_option("#fitReserve", "@custom")
+    page.fill("#reserveCustom", " DEEPSEEK-V4-PRO ")
+    assert "与已保存 ID 相同" in page.inner_text("#reserveMatch")
+    assert page.input_value("#fitReserve") == "DEEPSEEK-V4-PRO"
+    assert page.locator("#fitReserve option").evaluate_all(
+        "options => options.filter(o=>o.value.toLowerCase()==='deepseek-v4-pro').length") == 1
+    page.fill("#reserveCustom", " QWEN4-MAX ")
+    assert "与主模型重复" in page.inner_text("#reserveMatch")
+    assert page.get_attribute("#reserveCustom", "aria-invalid") == "true"
+    page.fill("#reserveCustom", "glm-5.4")
+    assert "与备选模型重复" in page.inner_text("#reserveMatch")
+    assert page.is_disabled("#fitSwap")
+    page.fill("#reserveCustom", "qwen3.8-max")
+    assert "已在候选列表" in page.inner_text("#reserveMatch")
+    assert page.get_attribute("#reserveCustom", "aria-invalid") == "false"
+    page.fill("#reserveCustom", "")
+    assert not page.inner_text("#reserveMatch")
+    # A known score is not evidence that the ID is in the provider's list.
+    page.locator("#reserveCustom").press_sequentially("glm-5.3-flash")
+    assert page.evaluate("document.activeElement.id") == "reserveCustom"
+    assert "已匹配评分" in page.inner_text("#reserveMatch")
+    assert page.input_value("#fitReserve") == "glm-5.3-flash"
+    assert page.locator("#fitReserveRow .fitRadar strong").count() == 6
+    assert not page.locator('#directPrimarySelect option[value="glm-5.3-flash"]').count()
+    page.select_option("#fitReserveEffort", "high")
+    page.click("#save")
+    page.wait_for_selector("#draftModel", state="hidden")
+    page.reload()
+    page.wait_for_selector("#app")
+    switch("Alibaba Cloud Model Studio")
+    assert page.input_value("#fitReserve") == "glm-5.3-flash"
+    assert page.inner_text("#fitReserve option:checked") == "glm-5.3-flash"
+    assert page.input_value("#fitReserveEffort") == "high"
+    assert page.is_hidden("#reserveCustom")
+    page.select_option("#fitReserve", "@custom")
     page.fill("#reserveCustom", "custom-example")
     assert "未收录" in page.inner_text("#fitReserveRow")
     page.select_option("#fitReserve", "")
